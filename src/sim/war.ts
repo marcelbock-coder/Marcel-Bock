@@ -1,6 +1,7 @@
 import { LEVELS, rules } from './levels';
 // Krieg: Armeen ziehen von Provinz zu Provinz, Nachschub läuft von der Hauptstadt aus.
 import { report } from './actions';
+import { operationOf, planOf, type Operation } from './plan';
 import { capitalOf, coreOf, km, provinces } from './geo';
 import { random } from './rng';
 import { clamp, partners, peek, relation, shift } from './relations';
@@ -149,7 +150,7 @@ export function setupUkraine(w: World) {
   declareWar(w, 'RUS', 'UKR', { RUS: 17, UKR: 13 });
   w.news = [];
   const war = warOf(w, 'UKR');
-  if (war) war.old = true;
+  if (war) { war.old = true; skirmishes(w, war); }
   w.nations.RUS.prestige += 15;
 }
 
@@ -238,6 +239,7 @@ function capture(w: World, war: War, a: Army, p: number) {
   if (side.includes(previous)) return;
   const owner = ownerOf(w, p);
   setController(w, p, side.includes(owner) ? owner : a.nation);
+  w.captures.push({ p, nation: controllerOf(w, p), day: w.day });
   const capital = capitalOf(owner);
   if (capital === p && !side.includes(owner)) report(w, 'krieg', `${w.nations[a.nation].name} erobert die Hauptstadt von ${w.nations[owner].name}.`, [a.nation, owner]);
   else if (w.player === a.nation || w.player === previous) report(w, 'krieg', `${w.nations[a.nation].name} nimmt ${provinces()[p].name} ein.`, [a.nation, previous]);
@@ -271,16 +273,26 @@ function battle(w: World, war: War) {
     }
     // Gefecht: Verteidiger haben den Geländevorteil.
     a.fighting = true;
-    const attack = power(w, a) * support(w, a.nation) * (0.75 + random(w) * 0.5);
+    if (!w.battles.some((b) => b.from === a.at && b.to === next && b.day === w.day)) w.battles.push({ war: war.id, from: a.at, to: next, nation: a.nation, day: w.day });
+    const attack = power(w, a) * support(w, a.nation) * operationOf(war, a.nation).attack * (0.75 + random(w) * 0.5);
     const foe = foes[Math.floor(random(w) * foes.length)];
     foe.fighting = true;
     // Wer eigenes Land verteidigt, kennt das Gelände.
     const home = ownerOf(w, next) !== foe.nation ? 1 : capitalOf(foe.nation) === next ? 1.8 : 1.3;
-    const defence = (foes.reduce((s, f) => s + power(w, f) * support(w, f.nation), 0) / foes.length) * home;
-    loseStrength(w, war, foe, (attack * 2.5) / home);
-    loseStrength(w, war, a, defence * 3.6);
+    const defence = (foes.reduce((s, f) => s + power(w, f) * support(w, f.nation), 0) / foes.length) * home * operationOf(war, foe.nation).defence;
+    loseStrength(w, war, foe, ((attack * 2.5) / home) * operationOf(war, foe.nation).losses);
+    loseStrength(w, war, a, defence * 3.6 * operationOf(war, a.nation).losses);
     if (foe.strength < 25) retreat(w, war, foe);
     if (a.strength < 35) a.path = [];
+  }
+  // Drohnenkrieg: Wer ihn führt, trifft Armeen in Nachbarprovinzen.
+  for (const side of [war.attackers, war.defenders]) {
+    if (planOf(war, side[0]).op !== 'drones') continue;
+    const reach = new Set(w.armies.filter((x) => side.includes(x.nation)).flatMap((x) => provinces()[x.at].n.map((q) => `${q}`)));
+    for (const x of w.armies) {
+      if (!reach.has(`${x.at}`) || side.includes(x.nation) || !sideOf(war, x.nation)) continue;
+      loseStrength(w, war, x, 0.35);
+    }
   }
   // Auffrischen kostet Geld und Menschen.
   for (const a of w.armies) {
@@ -331,16 +343,21 @@ function general(w: World, war: War, a: Army, ratio: number) {
     if (a.path.length) return;
   }
   const goal = capitalOf(foes[0]);
+  const { op, focus } = planOf(war, a.nation);
+  // Offensive wagt mehr, Verteidigung fast nichts.
+  const daring = op === 'offensive' ? 0.75 : op === 'defence' ? 1.7 : 1;
   const score = (p: number) =>
     (side.includes(ownerOf(w, p)) ? 60 : 0)
     + w.armies.filter((x) => side.includes(x.nation) && x.path.at(-1) === p).length * 8
     - w.armies.filter((x) => x.at === p && foes.includes(x.nation)).length * 6
+    + (op === 'encircle' ? provinces()[p].n.filter((q) => side.includes(controllerOf(w, q))).length * 14 : 0)
+    + (p === focus ? 80 : 0) - (focus === undefined ? 0 : km(p, focus) / 25)
     - km(a.at, p) / 40 - (goal === undefined ? 0 : km(p, goal) / 100) + random(w) * 8;
   if (front.length) {
     const best = front.map((p) => [p, score(p)] as const).sort((x, y) => y[1] - x[1])[0][0];
     // Angriffe brauchen klare Überlegenheit, sonst hält die Front.
     const free = !w.armies.some((x) => x.at === best && foes.includes(x.nation));
-    if (ratio > 1.4 || (free && ratio > 1.15) || (side.includes(ownerOf(w, best)) && ratio > 1.2)) { order(w, a, best); return; }
+    if (ratio > 1.4 * daring || (free && ratio > 1.15 * daring) || (side.includes(ownerOf(w, best)) && ratio > 1.2 * daring)) { order(w, a, best); return; }
     const post = provinces()[best].n.find((q) => side.includes(controllerOf(w, q)));
     if (post !== undefined && post !== a.at) order(w, a, post);
     return;
@@ -428,9 +445,32 @@ function capitulate(w: World, war: War, loser: string) {
 }
 
 /** Läuft jeden Tag. */
+/** Stellungskämpfe: Wo eine Armee an gegnerisches Gebiet grenzt, ist etwas los. Nur Anzeige und Abschnitte, die Verluste rechnet battle(). */
+function skirmishes(w: World, war: War) {
+  const done = new Set<number>();
+  const turn = Math.floor(w.day / 7) % 3 !== 0;
+  for (const a of w.armies) {
+    const side = sideOf(war, a.nation);
+    if (!side || done.has(a.at)) continue;
+    const foes = enemiesOf(war, a.nation);
+    const next = provinces()[a.at].n.filter((q) => foes.includes(controllerOf(w, q)));
+    if (!next.length) continue;
+    // Meist eröffnen die Angreifer das Feuer, jede dritte Woche die Verteidiger.
+    const to = next.find((q) => w.armies.some((x) => x.at === q && foes.includes(x.nation))) ?? next[0];
+    if (war.attackers.includes(a.nation) !== turn && w.armies.some((x) => x.at === to && foes.includes(x.nation))) continue;
+    if (w.battles.some((b) => b.war === war.id && b.to === to && b.day === w.day)) continue;
+    done.add(a.at);
+    w.battles.push({ war: war.id, from: a.at, to, nation: a.nation, day: w.day });
+  }
+}
+
 export function warDay(w: World) {
+  // Nur die letzten Tage aufheben.
+  w.battles = w.battles.filter((b) => w.day - b.day < 5);
+  w.captures = w.captures.filter((c) => w.day - c.day < 20);
   for (const war of [...w.wars]) {
     battle(w, war);
+    skirmishes(w, war);
     if ((w.day - war.start) % 30 === 29) replace(w, war);
     const a = strengthOf(w, war.attackers);
     const d = strengthOf(w, war.defenders);
@@ -453,6 +493,8 @@ export function warDay(w: World) {
 /** Monatlich: kriegsmüde KI sucht den Frieden. */
 export function warMonth(w: World) {
   for (const war of [...w.wars]) {
+    // Luftwaffe und Drohnen kosten den Anführer laufend Geld.
+    for (const lead of [war.attackers[0], war.defenders[0]]) w.nations[lead].treasury -= w.nations[lead].gdp * operationOf(war, lead).cost;
     for (const lead of [war.attackers[0], war.defenders[0]]) {
       if (!w.wars.includes(war) || (lead === w.player && !w.delegate)) continue;
       const other = enemiesOf(war, lead)[0];
@@ -463,6 +505,29 @@ export function warMonth(w: World) {
       if (random(w) * 100 < peaceChance(w, war, lead, kind).percent) makePeace(w, war, kind);
     }
   }
+}
+
+export function setOperation(war: War, from: string, op: Operation) {
+  if (sideOf(war, from)?.[0] !== from) return;
+  (war.plan ??= {})[from] = { ...war.plan?.[from], op };
+}
+
+/** Schwerpunkt: Alle Generäle der Seite drängen dorthin. */
+export function setFocus(war: War, from: string, province: number | null) {
+  if (sideOf(war, from)?.[0] !== from) return;
+  (war.plan ??= {})[from] = { op: war.plan?.[from]?.op ?? 'standard', focus: province ?? undefined };
+}
+
+/** Eingriff an einem Abschnitt: die zwei nächsten freien Armeen dorthin, oder alle Angreifer dort zurück. */
+export function sectorMove(w: World, war: War, from: string, province: number, move: 'reinforce' | 'retreat') {
+  if (!sideOf(war, from)) return;
+  const own = w.armies.filter((a) => a.nation === from);
+  if (move === 'retreat') {
+    for (const a of own) if (a.path[0] === province) { a.path = []; a.manual = true; }
+    return;
+  }
+  const free = own.filter((a) => !a.fighting && a.strength >= 50).sort((a, b) => km(a.at, province) - km(b.at, province));
+  for (const a of free.slice(0, 2)) if (order(w, a, province)) a.manual = true;
 }
 
 /** Selten greift ein angriffslustiger Staat einen schwachen, verfeindeten Nachbarn an. */

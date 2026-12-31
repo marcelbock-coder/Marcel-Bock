@@ -1,3 +1,4 @@
+import type { Operation, Plan } from './plan';
 import type { Op } from './intel';
 import type { Level } from './levels';
 export interface Seed { id: string; name: string; pop: number; gdp: number; lx: number; ly: number }
@@ -9,6 +10,7 @@ export interface Party { name: string; family: Family; support: number; gov: boo
 export interface Advisor { role: 'finanzen' | 'verteidigung' | 'aussen' | 'innen'; character: number; mood: number }
 export interface YearReport { year: number; gdp: number; rank: number; stability: number; prestige: number; war: boolean }
 export type Help = 'troops' | 'aid';
+export interface Battle { war: number; from: number; to: number; nation: string; day: number }
 export interface Factor { label: string; value: number }
 
 export interface Nation {
@@ -62,7 +64,7 @@ export interface Army {
   supply: number; // 0..1
   fighting: boolean;
 }
-export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; asked?: Record<string, number>; aid?: Record<string, number> }
+export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; asked?: Record<string, number>; aid?: Record<string, number>; plan?: Record<string, Plan> }
 export type PeaceKind = 'ceasefire' | 'white' | 'annex';
 
 export interface World {
@@ -84,6 +86,8 @@ export interface World {
   owner: Record<number, string>; // abgetretene Provinzen
   generals: boolean;
   nextId: number;
+  battles: Battle[]; // Gefechte der letzten Tage, für die Live-Ansicht
+  captures: { p: number; nation: string; day: number }[];
   advisors: Advisor[];
   card?: { id: string; other?: string; day: number }; // offene Entscheidung: Die Zeit steht
   seen: string[];
@@ -104,5 +108,8 @@ export type Command =
   | { type: 'card'; choice: number }
   | { type: 'spy'; op: Op; target: string }
   | { type: 'agency' }
+  | { type: 'operation'; war: number; op: Operation }
+  | { type: 'focus'; war: number; province: number | null }
+  | { type: 'sector'; war: number; province: number; move: 'reinforce' | 'retreat' }
   | { type: 'ask'; war: number; ally: string; help: Help }
   | { type: 'peace'; war: number; kind: PeaceKind };

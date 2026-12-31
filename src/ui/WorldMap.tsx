@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { runBattleFx } from '../map/battleFx';
 import { buildStyle, fillColor, relationColor } from '../map/style';
 import type { WarMap } from '../map/warLayers';
 import { cities, type City } from '../world';
@@ -25,6 +26,7 @@ interface Props {
 export function WorldMap(props: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(props);
   latest.current = props;
 
@@ -78,7 +80,8 @@ export function WorldMap(props: Props) {
       const hit = m.queryRenderedFeatures(e.point, { layers: ['countries'] })[0];
       if (hit) latest.current.onCountry((hit.properties as { id: string }).id);
     });
-    return () => m.remove();
+    const stop = runBattleFx(m, canvas.current!, () => latest.current.war.fx);
+    return () => { stop(); m.remove(); };
   }, []);
 
   useEffect(apply, [props.selected, props.alliance, JSON.stringify(props.relations)]);
@@ -88,5 +91,10 @@ export function WorldMap(props: Props) {
     if (t) map.current?.flyTo({ center: [t.lon, t.lat], zoom: t.zoom, speed: 1.4 });
   }, [props.target]);
 
-  return <div ref={box} className="map" />;
+  return (
+    <>
+      <div ref={box} className="map" />
+      <canvas ref={canvas} className="fx" aria-hidden="true" />
+    </>
+  );
 }

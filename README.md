@@ -30,6 +30,10 @@ Siegwege, Jahresbilanzen und deine Geschichte zum Speichern.
 **Geheimdienste:** Jeder Staat hat einen. Aufklären, Technik ausspähen, sabotieren oder beeinflussen; enttarnte Agenten kosten
 Vertrauen. Ohne Lagebericht sind Kasse und Truppen fremder Staaten unbekannt oder nur geschätzt.
 
+**Live-Ansicht und Kriegsrat:** Ab mittlerem Zoom siehst du Bodengefechte, Flugzeuge und Drohnen, und eroberte Provinzen leuchten
+auf (die Darstellung ist vereinfacht). Unter „Kriege“ wählst du eine Operation, setzt einen Schwerpunkt und greifst an einzelnen
+Abschnitten ein. Biologische Waffen gibt es nicht; eine Seuche kommt nur als Krisenkarte vor.
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen

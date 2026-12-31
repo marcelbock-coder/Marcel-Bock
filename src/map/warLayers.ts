@@ -1,11 +1,18 @@
 import type { FeatureCollection } from 'geojson';
 import { provinces } from '../sim/geo';
+import { planOf } from '../sim/plan';
 import { controllerOf, ownerOf, sideOf, warOf } from '../sim/war';
 import type { World } from '../sim/types';
 import { countries } from '../world';
 import { PALETTE } from './style';
 
+export type FxKind = 'boden' | 'luft' | 'drohne';
+export interface Fx {
+  battles: { key: string; from: [number, number]; to: [number, number]; color: string; kinds: FxKind[] }[];
+  captures: { key: string; at: [number, number]; color: string }[];
+}
 export interface WarMap {
+  fx: Fx;
   held: { i: number; color: string; occupied: boolean }[];
   armies: FeatureCollection;
   arrows: FeatureCollection;
@@ -14,7 +21,7 @@ export interface WarMap {
 const collection = (features: FeatureCollection['features']): FeatureCollection => ({ type: 'FeatureCollection', features });
 
 export function warMap(w: World | null, selected: number[]): WarMap {
-  if (!w) return { held: [], armies: collection([]), arrows: collection([]) };
+  if (!w) return { fx: { battles: [], captures: [] }, held: [], armies: collection([]), arrows: collection([]) };
   const color = (id: string) => (id === w.player ? '#e9b949' : PALETTE[((countries.get(id)?.color ?? 1) - 1) % PALETTE.length]);
   const held = [...new Set([...Object.keys(w.control), ...Object.keys(w.owner)].map(Number))].map((i) => ({
     i, color: color(controllerOf(w, i)), occupied: controllerOf(w, i) !== ownerOf(w, i),
@@ -55,5 +62,20 @@ export function warMap(w: World | null, selected: number[]): WarMap {
       arrows.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [at_, [q.x, q.y]] }, properties: { color: tone } });
     }
   }
-  return { held, armies: collection(armies), arrows: collection(arrows) };
+  const point = (i: number): [number, number] => [provinces()[i].x, provinces()[i].y];
+  // Wer Luft- oder Drohnenkrieg befiehlt, sieht ihn; sonst richtet sich die Darstellung nach dem Stand der Technik.
+  // Je Frontabschnitt eine Animation: die neueste.
+  const latest = [...new Map(w.battles.map((b) => [[b.from, b.to].sort().join('-'), b])).values()].slice(-24);
+  const battles = latest.flatMap((b) => {
+    const war = w.wars.find((x) => x.id === b.war);
+    if (!war) return [];
+    const op = planOf(war, b.nation).op;
+    const n = w.nations[b.nation];
+    const kinds: FxKind[] = ['boden'];
+    if (op === 'air' || n.military >= 1000) kinds.push('luft');
+    if (op === 'drones' || n.military >= 200) kinds.push('drohne');
+    return [{ key: `${b.from}-${b.to}`, from: point(b.from), to: point(b.to), color: color(b.nation), kinds }];
+  });
+  const captures = w.captures.map((c) => ({ key: `${c.p}-${c.nation}-${c.day}`, at: point(c.p), color: color(c.nation) }));
+  return { fx: { battles, captures }, held, armies: collection(armies), arrows: collection(arrows) };
 }

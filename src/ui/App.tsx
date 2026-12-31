@@ -29,6 +29,7 @@ export function App() {
   const { world } = sim;
   const [started, setStarted] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
+  const [focusWar, setFocusWar] = useState<number | null>(null);
   // Nur Armeen, die es noch gibt.
   const chosen = world ? picked.filter((id) => world.armies.some((a) => a.id === id)) : [];
   const war = useMemo(() => warMap(world, picked), [world, picked]);
@@ -59,9 +60,12 @@ export function App() {
   return (
     <>
       <WorldMap selected={countryId} alliance={alliance} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)}
-        war={war} ordering={chosen.length > 0}
+        war={war} ordering={chosen.length > 0 || focusWar !== null}
         onArmy={(nation, ids) => (nation === world?.player ? setPicked(ids) : openCountry(nation))}
-        onProvince={(to) => { sim.send({ type: 'order', armies: chosen, to }); setPicked([]); }} />
+        onProvince={(to) => {
+          if (focusWar !== null) { sim.send({ type: 'focus', war: focusWar, province: to }); setFocusWar(null); return; }
+          sim.send({ type: 'order', armies: chosen, to }); setPicked([]);
+        }} />
       {chosen.length > 0 && (
         <div className="notice">{chosen.length} {chosen.length === 1 ? 'Armee' : 'Armeen'} gewählt ({provinces()[world!.armies.find((a) => a.id === chosen[0])!.at].name}). Ziel anklicken. <button className="link" onClick={() => setPicked([])}>Abbrechen</button></div>
       )}
@@ -113,6 +117,7 @@ export function App() {
       )}
       {world && started && <CrisisCard world={world} send={sim.send} />}
       {world && started && <Newspaper world={world} onCountry={openCountry} send={sim.send}
+        front={{ choosing: focusWar, onChooseFocus: setFocusWar, onPoint: (p) => fly(provinces()[p].x, provinces()[p].y, 5.5) }}
         onShow={(w) => { const a = world.armies.find((x) => x.nation === w.defenders[0]) ?? world.armies.find((x) => x.nation === w.attackers[0]); if (a) fly(provinces()[a.at].x, provinces()[a.at].y, 4.8); }} />}
       {started && tutorial && world && <Tutorial world={world} country={countryId} running={sim.speed > 0} onDone={() => setTutorial(false)} />}
       {!started && <StartDialog onStart={begin} onLoad={sim.hasSave() ? () => { sim.load(); setStarted(true); setTutorial(false); } : null}

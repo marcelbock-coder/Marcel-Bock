@@ -116,6 +116,15 @@ export const CARDS: Record<string, Card> = {
       choice('Absagen', 'Kein Risiko, kein Gewinn', () => {}),
     ],
   },
+  epidemic: {
+    title: 'Seuchenausbruch',
+    text: () => 'Eine unbekannte Krankheit breitet sich aus. Die Kliniken füllen sich.',
+    choices: [
+      choice('Früh und streng eindämmen', 'Kostet Wirtschaftskraft, schützt das Land', (c) => { boom(c, -2, 6); stab(c, 2); }),
+      choice('Impfstoff-Forschung finanzieren', 'Teuer, bringt Technik und Ansehen', (c) => { pay(c, 0.015); c.me.tech = clamp(c.me.tech + 3, 0, 100); fame(c, 3); }),
+      choice('Abwarten', 'Riskant', (c) => { stab(c, random(c.w) < 0.5 ? -2 : -14); }),
+    ],
+  },
   strike: {
     title: 'Generalstreik angekündigt',
     text: () => 'Die Gewerkschaften wollen das Land stilllegen.',

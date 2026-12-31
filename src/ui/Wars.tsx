@@ -1,4 +1,6 @@
 import { formatDay } from '../sim/calendar';
+import { provinces } from '../sim/geo';
+import { OPERATIONS, planOf, sectors, type Operation } from '../sim/plan';
 import { exhaustion, helpChance, helpers, mayAsk, occupied, peaceChance, sideOf, warOf } from '../sim/war';
 import type { Command, PeaceKind, War, World } from '../sim/types';
 
@@ -20,7 +22,51 @@ function Side({ world, war, ids, onCountry }: { world: World; war: War; ids: str
   );
 }
 
-export function Wars({ world, send, onCountry, onShow }: { world: World; send: (c: Command) => void; onCountry: (id: string) => void; onShow: (war: War) => void }) {
+function Council({ world, war, send, onPoint, choosing, onChooseFocus }: { world: World; war: War; send: (c: Command) => void; onPoint: (province: number) => void; choosing: boolean; onChooseFocus: () => void }) {
+  const me = world.player!;
+  const side = sideOf(war, me)!;
+  const leads = side[0] === me;
+  const plan = planOf(war, me);
+  const enemies = war.attackers.includes(me) ? war.defenders : war.attackers;
+  const strength = (ids: string[]) => world.armies.filter((a) => ids.includes(a.nation)).reduce((s, a) => s + a.strength * (1 + world.nations[a.nation].tech / 100), 0);
+  const ratio = strength(side) / (strength(enemies) + 1);
+  const advised: Operation = ratio > 1.5 ? 'offensive' : ratio < 0.8 ? 'defence' : world.nations[me].treasury > 0 ? 'drones' : 'encircle';
+  const allies = side.filter((x) => x !== me);
+  return (
+    <div className="council">
+      <b>Kriegsrat</b>
+      <p className="muted">
+        Dein Verteidigungsressort: Kräfteverhältnis {num.format(ratio * 100)} %. Empfehlung: <button className="link" disabled={!leads} onClick={() => send({ type: 'operation', war: war.id, op: advised })}>{OPERATIONS[advised].name}</button>.
+        {allies.length > 0 && ` Mit dir kämpfen ${allies.map((x) => world.nations[x].name).join(', ')}; sie folgen dem gemeinsamen Plan.`}
+      </p>
+      {leads ? (
+        <>
+          <select aria-label="Operation" value={plan.op} onChange={(e) => send({ type: 'operation', war: war.id, op: e.target.value as Operation })}>
+            {Object.entries(OPERATIONS).map(([id, o]) => <option key={id} value={id}>{o.name}{o.cost ? ` (${num.format(world.nations[me].gdp * o.cost / 1000)} Mrd. $ im Monat)` : ''}</option>)}
+          </select>
+          <small>{OPERATIONS[plan.op].text}</small>
+          <div className="row">
+            <button className="link" onClick={onChooseFocus}>{choosing ? 'Jetzt Ziel auf der Karte anklicken …' : plan.focus === undefined ? 'Schwerpunkt auf der Karte wählen' : `Schwerpunkt: ${provinces()[plan.focus].name}`}</button>
+            {plan.focus !== undefined && <button className="link" onClick={() => send({ type: 'focus', war: war.id, province: null })}>aufheben</button>}
+          </div>
+        </>
+      ) : <small>Die Operation bestimmt {world.nations[side[0]].name}: {OPERATIONS[plan.op].name}.</small>}
+      {sectors(world, war, me).map((s) => (
+        <div key={s.at} className="row">
+          <button className="link" onClick={() => onPoint(s.at)}>{s.attacking ? 'Angriff' : 'Abwehr'}: {s.name}</button>
+          <span className="actions">
+            <button onClick={() => send({ type: 'sector', war: war.id, province: s.at, move: 'reinforce' })}>Verstärken</button>
+            {s.attacking && <button onClick={() => send({ type: 'sector', war: war.id, province: s.at, move: 'retreat' })}>Abbrechen</button>}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export interface FrontControls { onPoint: (province: number) => void; choosing: number | null; onChooseFocus: (war: number) => void }
+
+export function Wars({ world, send, onCountry, onShow, front }: { world: World; send: (c: Command) => void; onCountry: (id: string) => void; onShow: (war: War) => void; front: FrontControls }) {
   const mine = world.player ? warOf(world, world.player) : undefined;
   const wars = [...world.wars].sort((a) => (a.id === mine?.id ? -1 : 0));
   if (!wars.length) return <p className="muted">Zurzeit herrscht kein Krieg.</p>;
@@ -34,6 +80,7 @@ export function Wars({ world, send, onCountry, onShow }: { world: World; send: (
             <Side world={world} war={war} ids={war.attackers} onCountry={onCountry} />
             <div className="muted">gegen</div>
             <Side world={world} war={war} ids={war.defenders} onCountry={onCountry} />
+            {own && <Council world={world} war={war} send={send} onPoint={front.onPoint} choosing={front.choosing === war.id} onChooseFocus={() => front.onChooseFocus(war.id)} />}
             {own && world.player && helpers(world, war, world.player).length > 0 && (
               <div className="help">
                 <b>Um Hilfe bitten</b>

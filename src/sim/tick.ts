@@ -10,7 +10,7 @@ import { answer, drawCard } from './cards';
 import { yearly } from './chronicle';
 import { buildAgency, intelMonth, operate } from './intel';
 import { driftSupport, FAMILIES, rulingFamily } from './politics';
-import { askHelp, considerWar, declareWar, makePeace, order, peaceChance, sideOf, warDay, warMonth, warOf } from './war';
+import { askHelp, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, peaceChance, sideOf, warDay, warMonth, warOf } from './war';
 import type { Command, World } from './types';
 
 const powers = new WeakMap<World, { month: number; ids: string[] }>();
@@ -78,7 +78,13 @@ export function command(w: World, c: Command) {
   else if (c.type === 'card') answer(w, c.choice);
   else if (c.type === 'spy') operate(w, player, c.target, c.op);
   else if (c.type === 'agency') buildAgency(w, player);
-  else if (c.type === 'ask') {
+  else if (c.type === 'operation' || c.type === 'focus' || c.type === 'sector') {
+    const war = w.wars.find((x) => x.id === c.war);
+    if (!war) return;
+    if (c.type === 'operation') setOperation(war, player, c.op);
+    else if (c.type === 'focus') setFocus(war, player, c.province);
+    else sectorMove(w, war, player, c.province, c.move);
+  } else if (c.type === 'ask') {
     const war = w.wars.find((x) => x.id === c.war);
     if (war) askHelp(w, war, player, c.ally, c.help);
   }

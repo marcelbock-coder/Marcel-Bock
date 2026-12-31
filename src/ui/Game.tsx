@@ -4,7 +4,7 @@ import { formatDay } from '../sim/calendar';
 import { partners, peek } from '../sim/relations';
 import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/types';
 import { canDeclare, defendersOf, NUCLEAR } from '../sim/war';
-import { Wars } from './Wars';
+import { Wars, type FrontControls } from './Wars';
 import { known } from '../sim/intel';
 import { Intel } from './Intel';
 import { LEVELS, type Level } from '../sim/levels';
@@ -104,7 +104,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
   );
 }
 
-export function Newspaper({ world, onCountry, send, onShow }: { world: World; onCountry: (id: string) => void; send: (c: Command) => void; onShow: (war: War) => void }) {
+export function Newspaper({ world, onCountry, send, onShow, front }: { world: World; onCountry: (id: string) => void; send: (c: Command) => void; onShow: (war: War) => void; front: FrontControls }) {
   const [tab, setTab] = useState<'news' | 'wars' | 'advisors' | 'chronicle'>('news');
   const show = (t: typeof tab) => { setOpen(tab !== t || !open); setTab(t); };
   const [open, setOpen] = useState(() => window.innerWidth > 900);
@@ -119,7 +119,7 @@ export function Newspaper({ world, onCountry, send, onShow }: { world: World; on
       </div>
       {open && tab === 'advisors' && <Cabinet world={world} send={send} />}
       {open && tab === 'chronicle' && <Chronicle world={world} />}
-      {open && tab === 'wars' && <Wars world={world} send={send} onCountry={onCountry} onShow={onShow} />}
+      {open && tab === 'wars' && <Wars world={world} send={send} onCountry={onCountry} onShow={onShow} front={front} />}
       {open && tab === 'news' && (
         <>
           {world.player && <label className="check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Nur {countries.get(world.player)?.name}</label>}

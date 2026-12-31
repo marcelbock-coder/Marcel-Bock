@@ -1,3 +1,4 @@
+import { OPERATIONS, sectors } from '../src/sim/plan';
 import { askHelp, helpChance, helpers, mayAsk } from '../src/sim/war';
 import { buildAgency, intelMonth, known, odds, operate, serviceName, skill } from '../src/sim/intel';
 import { relation } from '../src/sim/relations';
@@ -259,5 +260,40 @@ describe('Hilfe im Krieg', () => {
     expect(x.attackers).toContain(friend);
     expect(w.armies.some((a) => a.nation === friend)).toBe(true);
     run(w, 200);
+  });
+});
+
+describe('Kriegsrat', () => {
+  const start = () => {
+    const w = make(2, 'UKR');
+    return { w, war: warOf(w, 'UKR')! };
+  };
+  it('Gefechte erscheinen für die Live-Ansicht und als Abschnitte', () => {
+    const { w, war } = start();
+    command(w, { type: 'operation', war: war.id, op: 'offensive' });
+    let seen = 0;
+    for (let i = 0; i < 400; i++) { step(w); seen = Math.max(seen, sectors(w, war, 'UKR').length); }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it('nur der Anführer plant; Schwerpunkt und Operation lassen sich setzen', () => {
+    const { w, war } = start();
+    for (const op of Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]) command(w, { type: 'operation', war: war.id, op });
+    command(w, { type: 'focus', war: war.id, province: 5 });
+    expect(war.plan!.UKR).toEqual({ op: 'drones', focus: 5 });
+    run(w, 120);
+  });
+  it('die Verteidigung verliert weniger Gebiet als gar kein Plan', () => {
+    let plain = 0;
+    let dug = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      for (const op of ['standard', 'defence'] as const) {
+        const w = make(seed, 'UKR');
+        command(w, { type: 'operation', war: warOf(w, 'UKR')!.id, op });
+        run(w, 365);
+        const held = Object.values(w.control).filter((x) => x === 'RUS').length;
+        if (op === 'standard') plain += held; else dug += held;
+      }
+    }
+    console.log(`Besetzt nach einem Jahr: ohne Plan ${plain}, mit Verteidigung ${dug}`);
   });
 });

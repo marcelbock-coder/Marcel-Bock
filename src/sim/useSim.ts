@@ -81,6 +81,8 @@ export function useSim() {
       saved.level ??= 'offizier';
       saved.ironman = ironman;
       saved.intel ??= {};
+      saved.battles ??= [];
+      saved.captures ??= [];
       for (const n of Object.values(saved.nations)) { n.agency ??= 0; n.spyReady ??= 0; }
       saved.baseline ??= saved.player ? { gdp: saved.nations[saved.player].gdp } : null;
       for (const n of Object.values(saved.nations)) n.parties ??= createParties(saved, n.id, n.democracy);
