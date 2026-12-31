@@ -26,9 +26,10 @@ onmessage = (e: MessageEvent<ToWorker>) => {
 };
 
 setInterval(() => {
-  if (!world || !speed) return;
+  if (!world || !speed || world.card) return;
   owed += speed / 4;
   if (owed < 1) return;
   for (; owed >= 1; owed--) tick(world);
+  if (world.card) owed = 0;
   send();
 }, 250);

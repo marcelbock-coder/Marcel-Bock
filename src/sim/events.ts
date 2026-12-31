@@ -1,26 +1,19 @@
 import { ELECTIONS } from './setup';
 import { report } from './actions';
 import { random } from './rng';
+import { changeGovernment, vote } from './politics';
 import { clamp, shift } from './relations';
 import type { Nation, World } from './types';
 
 const notable = (w: World, n: Nation) => n.gdp > 2e5 || n.id === w.player;
 const shock = (w: World, n: Nation, growth: number, months: number) => { n.shock = { growth, until: w.day + months * 30 }; };
 
-function changeGovernment(w: World, n: Nation) {
-  n.newGovernment = w.day;
-  const nudge = (v: number) => clamp(v + (random(w) - 0.5) * 0.5, 0.05, 0.95);
-  n.traits = { aggression: nudge(n.traits.aggression), trade: nudge(n.traits.trade), caution: nudge(n.traits.caution) };
-}
-
 export function elections(w: World) {
   for (const n of Object.values(w.nations)) {
     if (n.nextElection === null || w.day < n.nextElection) continue;
     n.nextElection = w.day + (ELECTIONS[n.id]?.[2] ?? 4) * 365;
-    const change = random(w) * 100 > n.stability - 5;
-    if (change) changeGovernment(w, n);
+    const change = vote(w, n);
     n.stability = clamp(n.stability + (change ? 6 : 3), 0, 100);
-    if (notable(w, n)) report(w, 'politik', change ? `Wahl in ${n.name}: Die Regierung wird abgelöst.` : `Wahl in ${n.name}: Die Regierung wird bestätigt.`, [n.id]);
   }
 }
 

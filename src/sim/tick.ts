@@ -5,6 +5,10 @@ import { monthlyEconomy } from './economy';
 import { elections, monthlyEvents } from './events';
 import { random } from './rng';
 import { clamp } from './relations';
+import { advisorMonth } from './advisors';
+import { answer, drawCard } from './cards';
+import { yearly } from './chronicle';
+import { driftSupport, FAMILIES, rulingFamily } from './politics';
 import { considerWar, declareWar, makePeace, order, peaceChance, sideOf, warDay, warMonth, warOf } from './war';
 import type { Command, World } from './types';
 
@@ -24,6 +28,8 @@ function greatPowers(w: World): string[] {
 
 /** Ein Tag. */
 export function tick(w: World) {
+  // Eine offene Krisenkarte hält die Zeit an.
+  if (w.card) return;
   w.day++;
   const first = dateOf(w.day).getUTCDate() === 1;
   if (first) {
@@ -35,7 +41,11 @@ export function tick(w: World) {
     monthlyEconomy(w);
     monthlyEvents(w);
     warMonth(w);
+    driftSupport(w);
+    advisorMonth(w);
+    drawCard(w);
   }
+  yearly(w);
   elections(w);
   warDay(w);
   // Jeder Staat denkt ungefähr alle zwei bis drei Monate nach, große öfter.
@@ -48,6 +58,9 @@ export function tick(w: World) {
     if (id === w.player && !w.delegate) return;
     const threatened = (w.neighbors[id] ?? []).some((x) => (w.relations[id < x ? `${id}|${x}` : `${x}|${id}`]?.value ?? 0) < -55);
     aiBudget(n, threatened);
+    // Die regierende Richtung färbt den Haushalt.
+    const family = rulingFamily(n);
+    if (family) for (const [k, v] of Object.entries(FAMILIES[family].budget)) n.budget[k as keyof typeof n.budget] += v;
     if (warOf(w, id)) n.budget = { industry: 20, social: 35, military: 40, research: 10 };
     aiTurn(w, id, big);
     considerWar(w, id);
@@ -60,7 +73,8 @@ export function command(w: World, c: Command) {
   if (c.type === 'action') act(w, player, c.target, c.kind, random(w));
   else if (c.type === 'budget') w.nations[player].budget = { ...c.budget };
   else if (c.type === 'delegate') w.delegate = c.on;
-  else if (c.type === 'war') declareWar(w, player, c.target);
+  else if (c.type === 'card') answer(w, c.choice);
+  else if (c.type === 'war') { if (declareWar(w, player, c.target)) w.attacked = true; }
   else if (c.type === 'generals') {
     w.generals = c.on;
     if (c.on) for (const a of w.armies) if (a.nation === player) a.manual = false;

@@ -1,4 +1,5 @@
 import { clamp, partners, peek, relation, shift } from './relations';
+import { note } from './chronicle';
 import type { ActionKind, News, World } from './types';
 
 export const ACTIONS: Record<ActionKind, string> = {
@@ -47,6 +48,10 @@ export function chance(w: World, from: string, to: string, kind: ActionKind): { 
 
 export function report(w: World, kind: News['kind'], text: string, ids: string[]) {
   w.news.push({ day: w.day, kind, text, ids });
+  // In die Chronik: eigene Schicksalsmomente und die großen Kriege der Welt.
+  const mine = !!w.player && ids.includes(w.player) && (kind === 'krieg' || kind === 'krise' || (kind === 'politik' && /Wahl|Rücktritt/.test(text)));
+  const world = kind === 'krieg' && /erklärt|kapituliert|Frieden|Waffenstillstand/.test(text);
+  if (mine || world) note(w, text);
   if (w.news.length > 400) w.news.splice(0, w.news.length - 400);
 }
 

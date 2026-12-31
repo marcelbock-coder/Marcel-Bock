@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CrisisCard } from './Politics';
 import { warMap } from '../map/warLayers';
 import { provinces } from '../sim/geo';
 import { formatDay } from '../sim/calendar';
@@ -103,6 +104,7 @@ export function App() {
           {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
         </Panel>
       )}
+      {world && started && <CrisisCard world={world} send={sim.send} />}
       {world && started && <Newspaper world={world} onCountry={openCountry} send={sim.send}
         onShow={(w) => { const a = world.armies.find((x) => x.nation === w.defenders[0]) ?? world.armies.find((x) => x.nation === w.attackers[0]); if (a) fly(provinces()[a.at].x, provinces()[a.at].y, 4.8); }} />}
       {!started && <StartDialog onStart={begin} onLoad={sim.hasSave() ? () => { sim.load(); setStarted(true); } : null} />}

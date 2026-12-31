@@ -1,6 +1,6 @@
 # Zeitenwende
 
-Weltstrategiespiel im Browser. Stand: **Phase 3, Krieg** (Einstieg 31.12.2026).
+Weltstrategiespiel im Browser. Stand: **Phase 4, Politik und Spaß** (Einstieg 31.12.2026).
 
 ```bash
 npm install
@@ -20,6 +20,10 @@ Die Ansicht „Beziehungen“ färbt die Karte aus Sicht des gewählten Staates.
 oder du klickst eine eigene Armee und dann das Ziel an. Nachschub läuft von der Hauptstadt aus; abgeschnittene Armeen schwinden.
 Unter „Kriege“ stehen Verluste, Kriegsmüdigkeit und Friedensangebote.
 
+**Politik:** Jeder Staat mit Wahlen hat Parteien; der Wahlsieger ändert Haushalt und Auftreten. Vier erfundene Berater raten und
+treten zurück, wenn man sie zu lange übergeht. Krisenkarten halten die Zeit an, bis du entschieden hast. Die Chronik zeigt vier
+Siegwege, Jahresbilanzen und deine Geschichte zum Speichern.
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen
@@ -33,4 +37,6 @@ Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölk
 - Die Straßenkarte zeigt den heutigen Stand.
 - Nur Landstreitkräfte: keine Flotten, Luftwaffe oder Atomwaffen.
 - Die Front in der Ukraine ist grob auf ganze Provinzen gerundet.
-- Nach Wahlen in der Partie werden keine neuen Personen erzeugt.
+- Nach Wahlen in der Partie werden keine neuen Personen erzeugt, nur die Regierungsparteien wechseln.
+- Parteiwerte sind grobe Spielwerte. Demokratien ohne gepflegte Liste haben allgemeine Lager statt Parteinamen.
+- Die Datei braucht einen Browser (Chrome, Edge, Firefox). Die Dateivorschau in Chat-Apps führt sie nicht aus.

@@ -64,6 +64,20 @@ details ul { margin: 0 0 6px 10px !important; color: #9fb0c9; }
 .side small { display: flex; }
 .actions .danger { border-color: #b4434a; color: #fca5a5; margin-top: 4px; }
 .notice button { margin-left: 8px; }
+.overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(5, 9, 18, 0.6); padding: 16px; }
+.card { background: #111a2e; border: 1px solid #e9b949; border-radius: 12px; padding: 20px; max-width: 440px; width: 100%; max-height: 100%; overflow: auto; }
+.card h2 { margin: 6px 0; }
+.card button { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px; font: inherit; color: inherit; background: #17233d; border: 1px solid #2c3c5e; border-radius: 8px; cursor: pointer; }
+.card button:hover { border-color: #e9b949; }
+.card button small { display: block; color: #8fa0bb; }
+.party { margin: 6px 0; }
+.party em { color: #e9b949; font-style: normal; font-size: 0.8em; margin-left: 6px; }
+.bar { height: 5px; background: #1f2b44; border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: #5b6b8a; }
+.bar i.gov { background: #e9b949; }
+.tabs { flex-wrap: wrap; row-gap: 4px; }
+aside table { width: 100%; font-size: 0.85em; border-collapse: collapse; margin-top: 8px; }
+aside td, aside th { text-align: right; padding: 2px 0; }
 @media (max-width: 1100px) { :root { --top: 118px; } }
 @media (max-width: 640px) {
   :root { --top: 218px; }

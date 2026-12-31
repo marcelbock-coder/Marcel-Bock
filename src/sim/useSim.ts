@@ -3,6 +3,8 @@ import neighbors from '../data/neighbors.json';
 import provinceInfo from '../data/provinceInfo.json';
 import { cities, countries, stateInfo } from '../world';
 import { buildGeo, setGeo } from './geo';
+import { createAdvisors } from './advisors';
+import { createParties } from './politics';
 import type { Command, Seed, World } from './types';
 import SimWorker from './worker?worker&inline';
 import type { ToWorker } from './worker';
@@ -47,6 +49,14 @@ export function useSim() {
       // Spielstände aus Phase 2 kennen noch keinen Krieg.
       Object.assign(saved, { wars: saved.wars ?? [], armies: saved.armies ?? [], control: saved.control ?? {}, owner: saved.owner ?? {}, generals: saved.generals ?? true, nextId: saved.nextId ?? 1 });
       for (const war of saved.wars) war.quota ??= {};
+      // Ältere Spielstände: Parteien, Berater und Chronik nachrüsten.
+      saved.advisors ??= saved.player ? createAdvisors(saved) : [];
+      saved.seen ??= [];
+      saved.chronicle ??= [];
+      saved.history ??= [];
+      saved.attacked ??= false;
+      saved.baseline ??= saved.player ? { gdp: saved.nations[saved.player].gdp } : null;
+      for (const n of Object.values(saved.nations)) n.parties ??= createParties(saved, n.id, n.democracy);
       setSpeedState(0);
       post({ type: 'load', world: saved });
     },

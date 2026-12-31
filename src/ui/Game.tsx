@@ -5,6 +5,7 @@ import { partners, peek } from '../sim/relations';
 import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/types';
 import { canDeclare, defendersOf, NUCLEAR } from '../sim/war';
 import { Wars } from './Wars';
+import { Cabinet, Chronicle, Parties } from './Politics';
 import { countries } from '../world';
 
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
@@ -60,6 +61,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
           </div>
         </section>
       )}
+      <Parties nation={n} />
       <section>
         <h3>Lage</h3>
         <Factors title="Stabilität" value={`${Math.round(n.stability)} / 100`} factors={n.stabilityFactors} />
@@ -97,16 +99,20 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
 }
 
 export function Newspaper({ world, onCountry, send, onShow }: { world: World; onCountry: (id: string) => void; send: (c: Command) => void; onShow: (war: War) => void }) {
-  const [tab, setTab] = useState<'news' | 'wars'>('news');
+  const [tab, setTab] = useState<'news' | 'wars' | 'advisors' | 'chronicle'>('news');
+  const show = (t: typeof tab) => { setOpen(tab !== t || !open); setTab(t); };
   const [open, setOpen] = useState(() => window.innerWidth > 900);
   const [mine, setMine] = useState(false);
   const items = world.news.filter((n) => !mine || n.ids.includes(world.player!)).slice(-60).reverse();
   return (
     <aside className={`news ${open ? '' : 'closed'}`}>
       <div className="tabs">
-        <button className={`news-head ${tab === 'news' ? 'on' : ''}`} onClick={() => { setOpen(tab !== 'news' || !open); setTab('news'); }}>Weltzeitung</button>
-        <button className={`news-head ${tab === 'wars' ? 'on' : ''}`} onClick={() => { setOpen(tab !== 'wars' || !open); setTab('wars'); }}>Kriege ({world.wars.length})</button>
+        {([['news', 'Zeitung'], ['wars', `Kriege (${world.wars.length})`], ...(world.player ? [['advisors', 'Berater'], ['chronicle', 'Chronik']] : [])] as [typeof tab, string][]).map(([t, label]) => (
+          <button key={t} className={`news-head ${tab === t ? 'on' : ''}`} onClick={() => show(t)}>{label}</button>
+        ))}
       </div>
+      {open && tab === 'advisors' && <Cabinet world={world} send={send} />}
+      {open && tab === 'chronicle' && <Chronicle world={world} />}
       {open && tab === 'wars' && <Wars world={world} send={send} onCountry={onCountry} onShow={onShow} />}
       {open && tab === 'news' && (
         <>

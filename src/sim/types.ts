@@ -2,6 +2,10 @@ export interface Seed { id: string; name: string; pop: number; gdp: number; lx: 
 
 export interface Budget { industry: number; social: number; military: number; research: number }
 export interface Traits { aggression: number; trade: number; caution: number }
+export type Family = 'konservativ' | 'sozial' | 'liberal' | 'grün' | 'links' | 'national';
+export interface Party { name: string; family: Family; support: number; gov: boolean }
+export interface Advisor { role: 'finanzen' | 'verteidigung' | 'aussen' | 'innen'; character: number; mood: number }
+export interface YearReport { year: number; gdp: number; rank: number; stability: number; prestige: number; war: boolean }
 export interface Factor { label: string; value: number }
 
 export interface Nation {
@@ -23,6 +27,7 @@ export interface Nation {
   budget: Budget;
   traits: Traits;
   democracy: boolean;
+  parties: Party[];
   nextElection: number | null; // Spieltag
   newGovernment: number | null; // Spieltag des letzten Wechsels
   shock: { growth: number; until: number };
@@ -71,6 +76,13 @@ export interface World {
   owner: Record<number, string>; // abgetretene Provinzen
   generals: boolean;
   nextId: number;
+  advisors: Advisor[];
+  card?: { id: string; other?: string; day: number }; // offene Entscheidung: Die Zeit steht
+  seen: string[];
+  chronicle: { day: number; text: string }[];
+  history: YearReport[];
+  baseline: { gdp: number } | null;
+  attacked: boolean; // hat der Spieler je einen Krieg erklärt?
 }
 
 export type ActionKind = 'improve' | 'trade' | 'endTrade' | 'pact' | 'endPact' | 'sanction' | 'endSanction' | 'aid';
@@ -81,4 +93,5 @@ export type Command =
   | { type: 'war'; target: string }
   | { type: 'order'; armies: number[]; to: number }
   | { type: 'generals'; on: boolean }
+  | { type: 'card'; choice: number }
   | { type: 'peace'; war: number; kind: PeaceKind };

@@ -6,11 +6,17 @@ import { createWorld } from '../src/sim/setup';
 import { command, tick } from '../src/sim/tick';
 import type { World } from '../src/sim/types';
 import { seeds } from '../src/sim/useSim';
+import { advice, advisorMonth } from '../src/sim/advisors';
+import { answer, CARDS, cardView, drawCard } from '../src/sim/cards';
+import { asText, goals } from '../src/sim/chronicle';
+import { vote } from '../src/sim/politics';
 import { capitalOf, coreOf, provinces } from '../src/sim/geo';
 import { canDeclare, controllerOf, declareWar, makePeace, ownerOf, peaceChance, warOf } from '../src/sim/war';
 
 const make = (seed = 1, player: string | null = null) => createWorld(seeds(), neighbors, seed, player);
-const run = (w: World, days: number) => { for (let i = 0; i < days; i++) tick(w); return w; };
+// Krisenkarten beantworten wir im Test sofort, sonst stünde die Zeit.
+const step = (w: World) => { if (w.card) answer(w, 0); tick(w); };
+const run = (w: World, days: number) => { for (let i = 0; i < days; i++) step(w); return w; };
 
 describe('Simulation', () => {
   it('startet mit Krieg, Sanktionen und Bündnissen', () => {
@@ -90,7 +96,7 @@ describe('Krieg', () => {
     command(w, { type: 'war', target: 'PRY' });
     expect(warOf(w, 'BRA')).toBeDefined();
     let days = 0;
-    while (warOf(w, 'BRA') && days < 1500) { tick(w); days++; }
+    while (warOf(w, 'BRA') && days < 1500) { step(w); days++; }
     expect(w.news.some((n) => n.text === 'Paraguay kapituliert.')).toBe(true);
     console.log(`Brasilien gegen Paraguay: ${days} Tage, ${w.news.filter((n) => n.kind === 'krieg' && n.ids.includes('BRA')).slice(-3).map((n) => n.text).join(' | ')}`);
     expect(warOf(w, 'BRA')).toBeUndefined();
@@ -110,5 +116,63 @@ describe('Krieg', () => {
     makePeace(w, war, 'annex', 'BRA');
     expect(ownerOf(w, border)).toBe('BRA');
     expect(w.wars.some((x) => x.id === war.id)).toBe(false);
+  });
+});
+
+describe('Politik und Spaß', () => {
+  it('eine Krisenkarte hält die Zeit an, bis entschieden ist', () => {
+    const w = make(2, 'DEU');
+    while (!w.card) drawCard(w);
+    const day = w.day;
+    tick(w);
+    expect(w.day).toBe(day);
+    expect(cardView(w)!.choices.length).toBeGreaterThan(1);
+    command(w, { type: 'card', choice: 0 });
+    expect(w.card).toBeUndefined();
+    tick(w);
+    expect(w.day).toBe(day + 1);
+  });
+  it('jede Wahlmöglichkeit jeder Karte läuft ohne Fehler', () => {
+    const w = make(1, 'DEU');
+    for (const [id, card] of Object.entries(CARDS)) {
+      card.choices.forEach((_, i) => {
+        w.card = { id, other: 'RUS', day: 0 };
+        expect(cardView(w)!.text).toBeTruthy();
+        answer(w, i);
+        expect(Number.isFinite(w.nations.DEU.treasury)).toBe(true);
+      });
+    }
+  });
+  it('übergangene Berater treten zurück, ihr Rat lässt sich befolgen', () => {
+    const w = make(4, 'DEU');
+    command(w, { type: 'budget', budget: { industry: 5, social: 5, military: 0, research: 5 } });
+    const defence = w.advisors.find((a) => a.role === 'verteidigung')!;
+    const tip = advice(w, defence);
+    expect(tip.content).toBe(false);
+    for (let i = 0; i < 12; i++) advisorMonth(w);
+    expect(w.news.some((n) => n.text.includes('Rücktritt'))).toBe(true);
+    command(w, tip.command!);
+    expect(advice(w, defence).content).toBe(true);
+  });
+  it('eine Wahl kann die Regierungspartei wechseln', () => {
+    const w = make(1, 'DEU');
+    const afd = w.nations.DEU.parties.find((p) => p.name === 'AfD')!;
+    afd.support = 90;
+    expect(vote(w, w.nations.DEU)).toBe(true);
+    expect(w.nations.DEU.parties.filter((p) => p.gov)).toEqual([afd]);
+  });
+  it('zwei Partien verlaufen deutlich verschieden und schreiben eine Chronik', () => {
+    const games = [11, 12].map((seed) => run(make(seed, 'DEU'), 3650));
+    const rulers = (w: World) => Object.values(w.nations).map((n) => n.parties.filter((p) => p.gov).map((p) => p.name).join('+'));
+    const [a, b] = games.map(rulers);
+    const different = a.filter((x, i) => x !== b[i]).length;
+    for (const w of games) {
+      expect(w.history.length).toBe(9);
+      expect(goals(w)).toHaveLength(4);
+      console.log(`Chronik ${w.seed}: ${w.chronicle.length} Einträge, Ziele ${goals(w).map((g) => `${g.name} ${g.score}`).join(', ')}, Deutschland regiert: ${w.nations.DEU.parties.filter((p) => p.gov).map((p) => p.name)}`);
+    }
+    console.log(`Staaten mit anderer Regierung: ${different}`);
+    expect(different).toBeGreaterThan(30);
+    expect(asText(games[0])).not.toBe(asText(games[1]));
   });
 });

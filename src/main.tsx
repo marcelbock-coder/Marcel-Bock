@@ -2,4 +2,6 @@ import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import './styles.css';
 
-createRoot(document.getElementById('root')!).render(<App />);
+declare const zwError: (message: string) => void;
+
+createRoot(document.getElementById('root')!, { onUncaughtError: (error) => zwError(String(error)) }).render(<App />);
