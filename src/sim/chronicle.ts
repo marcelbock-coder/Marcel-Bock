@@ -1,5 +1,6 @@
 // Deine Chronik: Ereignisse, Jahresbilanzen und Ziele.
 import { dateOf, formatDay } from './calendar';
+import { LEVELS } from './levels';
 import { partners } from './relations';
 import { warOf } from './war';
 import type { World } from './types';
@@ -45,7 +46,7 @@ export function asText(w: World): string {
   const name = w.player ? w.nations[w.player].name : 'Beobachtung';
   return [
     `Zeitenwende: Chronik (${name}), Stand ${formatDay(w.day)}`,
-    'Erfundener Spielverlauf, keine Vorhersage.',
+    `Stufe ${LEVELS[w.level].name}${w.ironman ? ', Ironman' : ''}. Erfundener Spielverlauf, keine Vorhersage.`,
     '',
     ...goals(w).map((g) => `${g.name}: ${g.score} %`),
     '',

@@ -1,3 +1,6 @@
+import { relation } from '../src/sim/relations';
+import { considerWar } from '../src/sim/war';
+import type { Level } from '../src/sim/levels';
 import { describe, expect, it } from 'vitest';
 import neighbors from '../src/data/neighbors.json';
 import { act, chance } from '../src/sim/actions';
@@ -174,5 +177,31 @@ describe('Politik und Spaß', () => {
     console.log(`Staaten mit anderer Regierung: ${different}`);
     expect(different).toBeGreaterThan(30);
     expect(asText(games[0])).not.toBe(asText(games[1]));
+  });
+});
+
+describe('Schwierigkeit', () => {
+  const play = (level: Level, days: number) => {
+    const w = createWorld(seeds(), neighbors, 3, 'DEU', level);
+    return run(w, days);
+  };
+  it('auf Rekrut geht es dem Spieler besser als auf Stratege', () => {
+    const [easy, hard] = [play('rekrut', 720), play('stratege', 720)];
+    expect(easy.nations.DEU.stability).toBeGreaterThan(hard.nations.DEU.stability);
+  });
+  it('nur höhere Stufen lassen die KI den Spieler angreifen, und nie im ersten Jahr', () => {
+    const tries = (level: Level, day: number) => {
+      const w = createWorld(seeds(), neighbors, 1, 'PRY', level);
+      w.day = day;
+      w.nations.BRA.traits.aggression = 0.9;
+      w.nations.BRA.stability = 80;
+      relation(w, 'BRA', 'PRY').value = -90;
+      for (let i = 0; i < 500 && !w.wars.some((x) => x.defenders.includes('PRY')); i++) considerWar(w, 'BRA');
+      return w.wars.some((x) => x.defenders.includes('PRY'));
+    };
+    expect(tries('offizier', 800)).toBe(false);
+    expect(tries('stratege', 100)).toBe(false);
+    expect(tries('general', 800)).toBe(true);
+    expect(tries('stratege', 800)).toBe(true);
   });
 });

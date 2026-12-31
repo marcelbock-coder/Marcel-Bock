@@ -5,6 +5,8 @@ import { partners, peek } from '../sim/relations';
 import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/types';
 import { canDeclare, defendersOf, NUCLEAR } from '../sim/war';
 import { Wars } from './Wars';
+import { LEVELS, type Level } from '../sim/levels';
+import { tutorialSeen } from './Tutorial';
 import { Cabinet, Chronicle, Parties } from './Politics';
 import { countries } from '../world';
 
@@ -125,8 +127,13 @@ export function Newspaper({ world, onCountry, send, onShow }: { world: World; on
   );
 }
 
-export function StartDialog({ onStart, onLoad }: { onStart: (player: string | null) => void; onLoad: (() => void) | null }) {
+export interface NewGame { player: string | null; level: Level; ironman: boolean; tutorial: boolean }
+
+export function StartDialog({ onStart, onLoad, onIronman }: { onStart: (game: NewGame) => void; onLoad: (() => void) | null; onIronman: (() => void) | null }) {
   const [pick, setPick] = useState('DEU');
+  const [level, setLevel] = useState<Level>('offizier');
+  const [ironman, setIronman] = useState(false);
+  const [tutorial, setTutorial] = useState(() => !tutorialSeen());
   const options = [...countries.values()].filter((c) => c.pop > 100000).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   return (
     <div className="start" role="dialog" aria-label="Neue Partie">
@@ -136,9 +143,21 @@ export function StartDialog({ onStart, onLoad }: { onStart: (player: string | nu
         <label>Staat
           <select value={pick} onChange={(e) => setPick(e.target.value)}>{options.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         </label>
-        <button className="primary" onClick={() => onStart(pick)}>Regierung übernehmen</button>
-        <button onClick={() => onStart(null)}>Nur beobachten</button>
+        <label>Stufe
+          <select value={level} onChange={(e) => setLevel(e.target.value as Level)}>
+            {Object.entries(LEVELS).map(([id, l]) => <option key={id} value={id}>{l.name}</option>)}
+          </select>
+        </label>
+        <p className="muted">{LEVELS[level].text}</p>
+        <label className="check"><input type="checkbox" checked={ironman} onChange={(e) => setIronman(e.target.checked)} /> Ironman: Das Spiel speichert selbst, kein Zurück</label>
+        <label className="check"><input type="checkbox" checked={tutorial} onChange={(e) => setTutorial(e.target.checked)} /> Einführung anzeigen</label>
+        <button className="primary" onClick={() => {
+          if (ironman && onIronman && !window.confirm('Es gibt schon eine Ironman-Partie. Wirklich überschreiben?')) return;
+          onStart({ player: pick, level, ironman, tutorial });
+        }}>Regierung übernehmen</button>
+        <button onClick={() => onStart({ player: null, level: 'offizier', ironman: false, tutorial: false })}>Nur beobachten</button>
         {onLoad && <button onClick={onLoad}>Gespeicherte Partie laden</button>}
+        {onIronman && <button onClick={onIronman}>Ironman-Partie fortsetzen</button>}
         <p className="muted">Spielwerte, Ereignisse und Kriegsverläufe sind erfunden und keine Vorhersage.</p>
       </div>
     </div>

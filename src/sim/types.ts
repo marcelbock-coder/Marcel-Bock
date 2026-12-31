@@ -1,3 +1,4 @@
+import type { Level } from './levels';
 export interface Seed { id: string; name: string; pop: number; gdp: number; lx: number; ly: number }
 
 export interface Budget { industry: number; social: number; military: number; research: number }
@@ -66,6 +67,8 @@ export interface World {
   day: number;
   player: string | null;
   delegate: boolean;
+  level: Level;
+  ironman: boolean; // ein Spielstand, der sich selbst speichert
   nations: Record<string, Nation>;
   relations: Record<string, Relation>;
   neighbors: Record<string, string[]>;

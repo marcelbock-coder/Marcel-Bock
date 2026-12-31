@@ -1,3 +1,4 @@
+import { rules } from './levels';
 import { clamp, partners } from './relations';
 import { exhaustion, warOf } from './war';
 import type { Factor, Nation, Relation, World } from './types';
@@ -44,7 +45,7 @@ function update(w: World, n: Nation, links: [string, Relation][]) {
 
   // Haushalt: Ausgaben über 100 % des Plans erzeugen Schulden.
   const spent = b.industry + b.social + b.military + b.research;
-  n.treasury += (n.gdp * 0.2 * (100 - spent)) / 100 / 12 - (debt * n.gdp * 0.03) / 12;
+  n.treasury += (n.gdp * 0.2 * (100 * rules(w, n.id).income - spent)) / 100 / 12 - (debt * n.gdp * 0.03) / 12;
   n.treasury = Math.max(n.treasury, -n.gdp * 1.5);
   if (n.treasury > n.gdp * 0.3) n.treasury = n.gdp * 0.3;
 
@@ -67,6 +68,8 @@ function update(w: World, n: Nation, links: [string, Relation][]) {
     { label: 'Schulden', value: -Math.max(0, debt - 0.5) * 15 },
     { label: 'Hohe Rüstung', value: -Math.max(0, b.military - 30) * 0.4 },
   ];
+  const mood = rules(w, n.id).mood;
+  if (mood) n.stabilityFactors.push({ label: 'Schwierigkeit', value: mood });
   n.stability = clamp(n.stability + (clamp(sum(n.stabilityFactors), 0, 95) - n.stability) * 0.05, 0, 100);
   const standing = clamp(Math.log10(n.gdp) * 14 - 30 + links.filter(([, r]) => r.pact).length * 0.3 - (war ? 5 : 0), 0, 100);
   n.prestige += (standing - n.prestige) * 0.05;

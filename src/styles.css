@@ -78,10 +78,15 @@ details ul { margin: 0 0 6px 10px !important; color: #9fb0c9; }
 .tabs { flex-wrap: wrap; row-gap: 4px; }
 aside table { width: 100%; font-size: 0.85em; border-collapse: collapse; margin-top: 8px; }
 aside td, aside th { text-align: right; padding: 2px 0; }
+.start label.check { margin: 0; }
+.tutorial { position: absolute; left: 50%; transform: translateX(-50%); bottom: 84px; z-index: 4; width: min(440px, 94vw); background: #111a2e; border: 1px solid #ffd166; border-radius: 10px; padding: 12px 14px; }
+.tutorial p { margin: 4px 0 8px; }
+.tutorial button { background: #16213a; color: inherit; border: 1px solid #33456a; border-radius: 6px; padding: 4px 9px; font: inherit; cursor: pointer; margin-right: 6px; }
 @media (max-width: 1100px) { :root { --top: 118px; } }
 @media (max-width: 640px) {
   :root { --top: 218px; }
-  .news { width: auto; max-width: 92vw; max-height: 30%; }
-  .panel { top: auto; bottom: 80px; right: 10px; width: auto; max-height: 45%; }
+  .news { width: auto; max-width: 92vw; max-height: 26%; }
+  .panel { top: auto; bottom: 80px; right: 10px; width: auto; max-height: 38%; }
+  .tutorial { bottom: 72px; }
   nav { font-size: 12px; }
 }

@@ -1,6 +1,6 @@
 # Zeitenwende
 
-Weltstrategiespiel im Browser. Stand: **Phase 4, Politik und Spaß** (Einstieg 31.12.2026).
+Weltstrategiespiel im Browser. Stand: **Phase 5, Schwierigkeit und Einstieg** (Einstieg 31.12.2026).
 
 ```bash
 npm install
@@ -23,6 +23,9 @@ Unter „Kriege“ stehen Verluste, Kriegsmüdigkeit und Friedensangebote.
 **Politik:** Jeder Staat mit Wahlen hat Parteien; der Wahlsieger ändert Haushalt und Auftreten. Vier erfundene Berater raten und
 treten zurück, wenn man sie zu lange übergeht. Krisenkarten halten die Zeit an, bis du entschieden hast. Die Chronik zeigt vier
 Siegwege, Jahresbilanzen und deine Geschichte zum Speichern.
+
+**Stufen:** Rekrut, Offizier, General, Stratege. Erst ab General kann die KI dich angreifen, frühestens nach einem Jahr.
+**Ironman** speichert selbst in einen eigenen Spielstand. Eine kurze **Einführung** erklärt die ersten Schritte.
 
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 

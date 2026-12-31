@@ -1,3 +1,4 @@
+import { LEVELS, rules } from './levels';
 // Krieg: Armeen ziehen von Provinz zu Provinz, Nachschub läuft von der Hauptstadt aus.
 import { report } from './actions';
 import { capitalOf, coreOf, km, provinces } from './geo';
@@ -97,7 +98,7 @@ export function setupUkraine(w: World) {
 
 /** Waffenhilfe von Freunden stärkt die Armeen. */
 function support(w: World, id: string) {
-  return 1 + 0.1 * Math.min(5, partners(w, id).filter(([, r]) => r.value > 50 && !r.pact).length);
+  return (1 + 0.1 * Math.min(5, partners(w, id).filter(([, r]) => r.value > 50 && !r.pact).length)) * rules(w, id).combat;
 }
 const power = (w: World, a: Army) => (a.strength / 100) * (1 + w.nations[a.nation].tech / 100) * a.supply;
 
@@ -310,6 +311,7 @@ export function peaceChance(w: World, war: War, from: string, kind: PeaceKind): 
     ['Deine Eroberungen', Math.round(gain * (kind === 'annex' ? 160 : 100))],
     ['Deren Eroberungen', -Math.round(loss * (kind === 'ceasefire' ? 60 : 160))],
   ];
+  if (rules(w, from).peace) reasons.push(['Schwierigkeit', rules(w, from).peace]);
   return { percent: clamp(reasons.reduce((s, [, v]) => s + v, 0), 0, 95), reasons };
 }
 
@@ -403,10 +405,15 @@ export function considerWar(w: World, id: string) {
   const n = w.nations[id];
   if (n.traits.aggression < 0.55 || n.stability < 40 || warOf(w, id) || w.wars.length >= 3) return;
   for (const target of w.neighbors[id] ?? []) {
-    if (!w.nations[target] || target === w.player || peek(w, id, target).value > -60 || !canDeclare(w, id, target)) continue;
+    // Den Spieler trifft es nur auf höheren Stufen, und nie im ersten Jahr.
+    const boldness = target === w.player ? LEVELS[w.level].attack : 1;
+    const grudge = target === w.player && w.level === 'stratege' ? -35 : -60;
+    if (!w.nations[target] || !boldness || (target === w.player && w.day < 365)) continue;
+    if (peek(w, id, target).value > grudge || !canDeclare(w, id, target)) continue;
     const defenders = defendersOf(w, id, target);
     if (defenders.some((d) => NUCLEAR.includes(d))) continue;
-    if (n.military < defenders.reduce((s, d) => s + w.nations[d].military, 0) * 1.8) continue;
-    if (random(w) < 0.06 * n.traits.aggression) { declareWar(w, id, target); return; }
+    const needed = target === w.player && w.level === 'stratege' ? 1.1 : 1.8;
+    if (n.military < defenders.reduce((s, d) => s + w.nations[d].military, 0) * needed) continue;
+    if (random(w) < 0.06 * n.traits.aggression * boldness) { declareWar(w, id, target); return; }
   }
 }

@@ -5,6 +5,7 @@ import { random } from './rng';
 import { clamp, relation } from './relations';
 import { setupUkraine } from './war';
 import { createAdvisors } from './advisors';
+import type { Level } from './levels';
 import { createParties } from './politics';
 import type { Nation, Seed, Traits, World } from './types';
 
@@ -38,8 +39,8 @@ const FRIENDS: [string, string, number, boolean][] = [
   ['UKR', 'DEU', 70, false], ['UKR', 'FRA', 65, false], ['UKR', 'POL', 55, false], ['TWN', 'USA', 55, false], ['TWN', 'JPN', 50, false],
 ];
 
-export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: number, player: string | null): World {
-  const w: World = { seed, rng: seed | 0, day: 0, player, delegate: false, nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: true, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
+export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: number, player: string | null, level: Level = 'offizier', ironman = false): World {
+  const w: World = { seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: true, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
   for (const s of seeds) {
     const pop = Math.max(s.pop, 10000);
     const gdp = Math.max(s.gdp, 200);

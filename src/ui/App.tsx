@@ -5,7 +5,8 @@ import { provinces } from '../sim/geo';
 import { formatDay } from '../sim/calendar';
 import { peek } from '../sim/relations';
 import { useSim } from '../sim/useSim';
-import { NationView, Newspaper, StartDialog } from './Game';
+import { NationView, Newspaper, StartDialog, type NewGame } from './Game';
+import { Tutorial } from './Tutorial';
 import { ALLIANCES } from '../data/states2026';
 import { ZOOM_LEVELS, zoomLevel } from '../map/zoom';
 import { countries, type City } from '../world';
@@ -36,10 +37,13 @@ export function App() {
   const relations = world && focus && world.nations[focus]
     ? { own: focus, values: Object.fromEntries(Object.keys(world.nations).map((id) => [id, Math.round(peek(world, focus, id).value)])) }
     : null;
-  const begin = (player: string | null) => {
-    sim.start(player);
+  const [tutorial, setTutorial] = useState(false);
+  const begin = ({ player, level: difficulty, ironman, tutorial: guide }: NewGame) => {
+    sim.start(player, difficulty, ironman);
     setPicked([]);
     setStarted(true);
+    setTutorial(guide);
+    setCountry(null);
     if (player) pick({ country: countries.get(player)! });
   };
 
@@ -82,9 +86,12 @@ export function App() {
             {([['⏸', 0, 'Pause'], ['▶', 1, '1 Tag je Sekunde'], ['▶▶', 7, '1 Woche je Sekunde'], ['▶▶▶', 30, '1 Monat je Sekunde']] as const).map(([icon, days, title]) => (
               <button key={days} title={title} aria-label={title} className={sim.speed === days ? 'active' : ''} onClick={() => sim.setSpeed(days)}>{icon}</button>
             ))}
-            <button onClick={() => { setNote(sim.save() ? 'Gespeichert' : 'Speichern nicht möglich'); setTimeout(() => setNote(''), 2000); }}>Speichern</button>
+            {world.ironman
+              ? <small title="Speichert jeden Monat, in der Pause und beim Schließen">Ironman</small>
+              : <button onClick={() => { setNote(sim.save() ? 'Gespeichert' : 'Speichern nicht möglich'); setTimeout(() => setNote(''), 2000); }}>Speichern</button>}
             <button onClick={() => { sim.setSpeed(0); setStarted(false); }}>Neu</button>
             {note && <small>{note}</small>}
+            {sim.saveFailed && <small className="bad">Ironman kann nicht speichern</small>}
           </div>
         )}
         <Search onPick={pick} />
@@ -107,7 +114,9 @@ export function App() {
       {world && started && <CrisisCard world={world} send={sim.send} />}
       {world && started && <Newspaper world={world} onCountry={openCountry} send={sim.send}
         onShow={(w) => { const a = world.armies.find((x) => x.nation === w.defenders[0]) ?? world.armies.find((x) => x.nation === w.attackers[0]); if (a) fly(provinces()[a.at].x, provinces()[a.at].y, 4.8); }} />}
-      {!started && <StartDialog onStart={begin} onLoad={sim.hasSave() ? () => { sim.load(); setStarted(true); } : null} />}
+      {started && tutorial && world && <Tutorial world={world} country={countryId} running={sim.speed > 0} onDone={() => setTutorial(false)} />}
+      {!started && <StartDialog onStart={begin} onLoad={sim.hasSave() ? () => { sim.load(); setStarted(true); setTutorial(false); } : null}
+        onIronman={sim.hasSave(true) ? () => { sim.load(true); setStarted(true); setTutorial(false); } : null} />}
     </>
   );
 }
