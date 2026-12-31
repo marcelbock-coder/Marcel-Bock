@@ -56,6 +56,14 @@ details ul { margin: 0 0 6px 10px !important; color: #9fb0c9; }
 .start { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(4, 7, 14, .65); }
 .start > div { background: #0d1422; border: 1px solid #27344d; border-radius: 12px; padding: 22px 26px; width: min(420px, 92vw); display: grid; gap: 10px; }
 .start h2, .start p { margin: 0; }
+.tabs { display: flex; gap: 14px; }
+.news-head:not(.on) { color: #8fa0bb; font-weight: 400; }
+.news li.krieg { border-left: 3px solid #ef4444; padding-left: 8px; }
+.war { border-top: 1px solid #1f2b44; padding: 8px 0; margin-top: 6px; }
+.side { padding: 2px 0; }
+.side small { display: flex; }
+.actions .danger { border-color: #b4434a; color: #fca5a5; margin-top: 4px; }
+.notice button { margin-left: 8px; }
 @media (max-width: 1100px) { :root { --top: 118px; } }
 @media (max-width: 640px) {
   :root { --top: 218px; }

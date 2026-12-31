@@ -3,6 +3,7 @@ import { ALLIANCES } from '../data/states2026';
 import { dayOf } from './calendar';
 import { random } from './rng';
 import { clamp, relation } from './relations';
+import { setupUkraine } from './war';
 import type { Nation, Seed, Traits, World } from './types';
 
 const list = (s: string) => s.split(' ');
@@ -36,7 +37,7 @@ const FRIENDS: [string, string, number, boolean][] = [
 ];
 
 export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: number, player: string | null): World {
-  const w: World = { seed, rng: seed | 0, day: 0, player, delegate: false, nations: {}, relations: {}, neighbors, news: [] };
+  const w: World = { seed, rng: seed | 0, day: 0, player, delegate: false, nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: true, nextId: 1 };
   for (const s of seeds) {
     const pop = Math.max(s.pop, 10000);
     const gdp = Math.max(s.gdp, 200);
@@ -87,5 +88,6 @@ export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: 
   }
   if (w.nations.IRN && w.nations.USA) relation(w, 'USA', 'IRN').sanctions = ['USA'];
   if (w.nations.CUB && w.nations.USA) relation(w, 'USA', 'CUB').sanctions = ['USA'];
+  setupUkraine(w);
   return w;
 }

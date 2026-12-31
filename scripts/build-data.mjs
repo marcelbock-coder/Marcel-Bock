@@ -101,4 +101,52 @@ for (const kind of ['airports', 'ports']) {
   write(`${kind}.json`, collection([...open.map((f) =>
     point(f.geometry.coordinates[0], f.geometry.coordinates[1], { name: f.properties.name_de || f.properties.name })), ...ADDED[kind]]));
 }
+// Provinzen für Fronten und Besetzung. Eigentümer nach der deutschen Sicht der Grenzen.
+const inRing = (x, y, ring) => ring.reduce((inside, [ax, ay], i) => {
+  const [bx, by] = ring[(i + ring.length - 1) % ring.length];
+  return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !inside : inside;
+}, false);
+const polygons = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates);
+const ownerAt = (x, y) => countries.find((c) => polygons(c.geometry).some(([outer]) => inRing(x, y, outer)))?.properties.id;
+
+const provincesRaw = await load('ne_10m_admin_1_states_provinces');
+const known = new Set(countries.map((c) => c.properties.id));
+const shapes = await simplify(collection(provincesRaw.features.filter((f) => f.geometry).map((f) => {
+  const p = f.properties;
+  return {
+    type: 'Feature',
+    geometry: f.geometry,
+    properties: {
+      name: p.name_de || p.name || 'Gebiet',
+      owner: ownerAt(p.longitude, p.latitude) ?? (known.has(p.adm0_a3) ? p.adm0_a3 : null),
+      x: +p.longitude.toFixed(2),
+      y: +p.latitude.toFixed(2),
+    },
+  };
+}).filter((f) => f.properties.owner)), '4%');
+
+const list = shapes.features.filter((f) => f.geometry);
+const corners = new Map();
+// Alle Ringe, auch Löcher: Sonst hätten Enklaven wie Brasília keine Nachbarn.
+const rings = list.map((f) => polygons(f.geometry).flat(2));
+rings.forEach((ring, i) => {
+  for (const [x, y] of ring) {
+    const k = `${x.toFixed(2)},${y.toFixed(2)}`;
+    (corners.get(k) ?? corners.set(k, new Set()).get(k)).add(i);
+  }
+});
+const provinces = list.map((f, i) => {
+  const near = new Set();
+  let alone = 0;
+  for (const [x, y] of rings[i]) {
+    const set = corners.get(`${x.toFixed(2)},${y.toFixed(2)}`);
+    if (set.size === 1) alone++;
+    set.forEach((j) => j !== i && near.add(j));
+  }
+  const { name, owner, x, y } = f.properties;
+  // Küste: Ein nennenswerter Teil des Umrisses grenzt an keine andere Provinz.
+  return { name, owner, x, y, n: [...near].sort((a, b) => a - b), c: alone / rings[i].length > 0.12 ? 1 : 0 };
+});
+write('provinceInfo.json', provinces);
+write('provinces.json', collection(list.map((f, i) => ({ type: 'Feature', id: i, properties: { i }, geometry: f.geometry }))));
 console.log('Kartendaten erzeugt in', OUT);

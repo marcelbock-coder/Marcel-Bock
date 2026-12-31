@@ -6,6 +6,8 @@ import { createWorld } from '../src/sim/setup';
 import { command, tick } from '../src/sim/tick';
 import type { World } from '../src/sim/types';
 import { seeds } from '../src/sim/useSim';
+import { capitalOf, coreOf, provinces } from '../src/sim/geo';
+import { canDeclare, controllerOf, declareWar, makePeace, ownerOf, peaceChance, warOf } from '../src/sim/war';
 
 const make = (seed = 1, player: string | null = null) => createWorld(seeds(), neighbors, seed, player);
 const run = (w: World, days: number) => { for (let i = 0; i < days; i++) tick(w); return w; };
@@ -48,7 +50,9 @@ describe('Simulation', () => {
       expect(world / start).toBeLessThan(2.2);
       expect(median).toBeGreaterThan(35);
       expect(median).toBeLessThan(85);
-      expect(kinds.size).toBe(4);
+      expect(kinds.size).toBeGreaterThanOrEqual(4);
+      console.log(`  Kriege offen ${w.wars.length}, Armeen ${w.armies.length}, besetzt ${Object.keys(w.control).length}, abgetreten ${Object.keys(w.owner).length}`);
+      for (const a of w.armies) expect(warOf(w, a.nation)).toBeDefined();
     }
   });
   it('Spielerbefehle wirken und die Annahmechance ist begründet', () => {
@@ -61,5 +65,50 @@ describe('Simulation', () => {
     command(w, { type: 'budget', budget: { industry: 50, social: 40, military: 10, research: 10 } });
     run(w, 90);
     expect(w.nations.DEU.budget.industry).toBe(50);
+  });
+});
+
+describe('Krieg', () => {
+  it('die Ukraine startet mit Front, Armeen und teilweise besetzt', () => {
+    const w = make();
+    const crimea = coreOf('UKR').find((p) => provinces()[p].name === 'Autonome Republik Krim')!;
+    expect(controllerOf(w, crimea)).toBe('RUS');
+    expect(ownerOf(w, crimea)).toBe('UKR');
+    expect(w.armies.filter((a) => a.nation === 'UKR').length).toBeGreaterThan(5);
+  });
+  it('die Front in der Ukraine bricht nicht im ersten Jahr zusammen', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const w = run(make(seed, 'BRA'), 365);
+      const capital = capitalOf('UKR')!;
+      expect(controllerOf(w, capital)).toBe('UKR');
+      console.log(`Ukraine Saat ${seed}: besetzt ${coreOf('UKR').filter((p) => controllerOf(w, p) === 'RUS').length}/27, Krieg ${warOf(w, 'UKR') ? 'läuft' : 'beendet'}`);
+    }
+  });
+  it('ein Konflikt lässt sich führen und beenden', () => {
+    const w = make(3, 'BRA');
+    expect(canDeclare(w, 'BRA', 'PRY')).toBe(true);
+    command(w, { type: 'war', target: 'PRY' });
+    expect(warOf(w, 'BRA')).toBeDefined();
+    let days = 0;
+    while (warOf(w, 'BRA') && days < 1500) { tick(w); days++; }
+    expect(w.news.some((n) => n.text === 'Paraguay kapituliert.')).toBe(true);
+    console.log(`Brasilien gegen Paraguay: ${days} Tage, ${w.news.filter((n) => n.kind === 'krieg' && n.ids.includes('BRA')).slice(-3).map((n) => n.text).join(' | ')}`);
+    expect(warOf(w, 'BRA')).toBeUndefined();
+    expect(w.armies.some((a) => a.nation === 'PRY' || a.nation === 'BRA')).toBe(false);
+  });
+  it('Befehle, Friedensangebot und Gebietsabtretung', () => {
+    const w = make(5, 'BRA');
+    declareWar(w, 'BRA', 'PRY');
+    const army = w.armies.find((a) => a.nation === 'BRA')!;
+    command(w, { type: 'order', armies: [army.id], to: capitalOf('PRY')! });
+    expect(army.manual).toBe(true);
+    expect(army.path.at(-1)).toBe(capitalOf('PRY'));
+    const war = warOf(w, 'BRA')!;
+    expect(peaceChance(w, war, 'BRA', 'white').reasons.length).toBe(4);
+    const border = coreOf('PRY').find((p) => provinces()[p].n.some((q) => provinces()[q].owner === 'BRA'))!;
+    w.control[border] = 'BRA';
+    makePeace(w, war, 'annex', 'BRA');
+    expect(ownerOf(w, border)).toBe('BRA');
+    expect(w.wars.some((x) => x.id === war.id)).toBe(false);
   });
 });

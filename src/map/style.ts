@@ -1,9 +1,10 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import admin1 from '../data/admin1.json';
+import provinces from '../data/provinces.json';
 import { airportsGeo, citiesGeo, countriesGeo, labelsGeo, portsGeo } from '../world';
 import { ALLIANCES } from '../data/states2026';
 
-const PALETTE = ['#5b7f6b', '#8a7a55', '#6d6f92', '#8c6560', '#4f7d82', '#7d8456', '#83607c', '#607a9b', '#93754d'];
+export const PALETTE = ['#5b7f6b', '#8a7a55', '#6d6f92', '#8c6560', '#4f7d82', '#7d8456', '#83607c', '#607a9b', '#93754d'];
 const FONT = ['Arial', 'sans-serif'];
 
 /** Färbt nach dem Verhältnis zu einem Staat. */
@@ -41,11 +42,17 @@ export function buildStyle(): StyleSpecification {
       cities: { type: 'geojson', data: citiesGeo },
       airports: { type: 'geojson', data: airportsGeo },
       ports: { type: 'geojson', data: portsGeo },
+      provinces: { type: 'geojson', data: provinces as never },
+      armies: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      arrows: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       streets: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenStreetMap-Mitwirkende, OpenFreeMap' },
     },
     layers: [
       { id: 'ocean', type: 'background', paint: { 'background-color': '#14263d' } },
       { id: 'countries', type: 'fill', source: 'countries', paint: { 'fill-color': fillColor(null), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, 1, 10, 0.45] } },
+      { id: 'provinces', type: 'fill', source: 'provinces', paint: { 'fill-opacity': 0 } },
+      { id: 'held', type: 'fill', source: 'provinces', filter: ['==', ['get', 'i'], -1], paint: { 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0.95, 10, 0.4] } },
+      { id: 'front', type: 'line', source: 'provinces', filter: ['==', ['get', 'i'], -1], paint: { 'line-color': '#ef4444', 'line-width': 1.6, 'line-dasharray': [2, 1] } },
       { id: 'admin1', type: 'line', source: 'admin1', minzoom: 3.5, paint: { 'line-color': '#dbe4f0', 'line-opacity': 0.3, 'line-width': 0.7, 'line-dasharray': [3, 2] } },
       street('water', 'fill', 'water', 8, { 'fill-color': '#1d3a5c' }),
       street('green', 'fill', 'park', 9, { 'fill-color': '#3f6b4a', 'fill-opacity': 0.6 }),
@@ -62,6 +69,14 @@ export function buildStyle(): StyleSpecification {
       { id: 'country-names', type: 'symbol', source: 'labels', maxzoom: 7,
         layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': ['interpolate', ['linear'], ['zoom'], 1, 11, 5, 18], 'symbol-sort-key': ['get', 'rank'] },
         paint: { 'text-color': '#ffffff', 'text-halo-color': '#0d1422', 'text-halo-width': 1.6 } },
+      { id: 'arrows', type: 'line', source: 'arrows', minzoom: 2.5, paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': 0.8, 'line-dasharray': [2, 1.5] } },
+      { id: 'armies', type: 'circle', source: 'armies', minzoom: 2.5, paint: {
+        'circle-radius': 10, 'circle-color': ['get', 'color'], 'circle-opacity': ['+', 0.35, ['/', ['get', 'strength'], 155]],
+        'circle-stroke-width': ['case', ['==', ['get', 'selected'], 1], 4, ['==', ['get', 'fighting'], 1], 3, 1.5],
+        'circle-stroke-color': ['case', ['==', ['get', 'selected'], 1], '#ffffff', ['==', ['get', 'fighting'], 1], '#fb923c', '#0d1422'] } },
+      { id: 'army-count', type: 'symbol', source: 'armies', minzoom: 2.5,
+        layout: { 'text-field': ['get', 'label'], 'text-font': FONT, 'text-size': 11, 'text-allow-overlap': true },
+        paint: { 'text-color': '#ffffff', 'text-halo-color': '#0d1422', 'text-halo-width': 1 } },
     ],
   };
 }

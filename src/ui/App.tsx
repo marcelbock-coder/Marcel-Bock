@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { warMap } from '../map/warLayers';
+import { provinces } from '../sim/geo';
 import { formatDay } from '../sim/calendar';
 import { peek } from '../sim/relations';
 import { useSim } from '../sim/useSim';
@@ -24,6 +26,10 @@ export function App() {
   const sim = useSim();
   const { world } = sim;
   const [started, setStarted] = useState(false);
+  const [picked, setPicked] = useState<number[]>([]);
+  // Nur Armeen, die es noch gibt.
+  const chosen = world ? picked.filter((id) => world.armies.some((a) => a.id === id)) : [];
+  const war = useMemo(() => warMap(world, picked), [world, picked]);
   // Ansicht "Beziehungen" zeigt das Verhältnis zum gewählten oder eigenen Staat.
   const focus = alliance === 'relations' ? (countryId ?? world?.player ?? null) : null;
   const relations = world && focus && world.nations[focus]
@@ -31,6 +37,7 @@ export function App() {
     : null;
   const begin = (player: string | null) => {
     sim.start(player);
+    setPicked([]);
     setStarted(true);
     if (player) pick({ country: countries.get(player)! });
   };
@@ -46,7 +53,13 @@ export function App() {
 
   return (
     <>
-      <WorldMap selected={countryId} alliance={alliance} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)} />
+      <WorldMap selected={countryId} alliance={alliance} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)}
+        war={war} ordering={chosen.length > 0}
+        onArmy={(nation, ids) => (nation === world?.player ? setPicked(ids) : openCountry(nation))}
+        onProvince={(to) => { sim.send({ type: 'order', armies: chosen, to }); setPicked([]); }} />
+      {chosen.length > 0 && (
+        <div className="notice">{chosen.length} {chosen.length === 1 ? 'Armee' : 'Armeen'} gewählt ({provinces()[world!.armies.find((a) => a.id === chosen[0])!.at].name}). Ziel anklicken. <button className="link" onClick={() => setPicked([])}>Abbrechen</button></div>
+      )}
       <header>
         <h1>Zeitenwende</h1>
         <label>Einstieg
@@ -90,7 +103,8 @@ export function App() {
           {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
         </Panel>
       )}
-      {world && started && <Newspaper world={world} onCountry={openCountry} />}
+      {world && started && <Newspaper world={world} onCountry={openCountry} send={sim.send}
+        onShow={(w) => { const a = world.armies.find((x) => x.nation === w.defenders[0]) ?? world.armies.find((x) => x.nation === w.attackers[0]); if (a) fly(provinces()[a.at].x, provinces()[a.at].y, 4.8); }} />}
       {!started && <StartDialog onStart={begin} onLoad={sim.hasSave() ? () => { sim.load(); setStarted(true); } : null} />}
     </>
   );

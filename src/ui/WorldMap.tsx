@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { buildStyle, fillColor, relationColor } from '../map/style';
+import type { WarMap } from '../map/warLayers';
 import { cities, type City } from '../world';
 
 export interface Target { lon: number; lat: number; zoom: number; key: number }
@@ -14,6 +15,11 @@ interface Props {
   onCity: (city: City) => void;
   onZoom: (zoom: number) => void;
   onStreetsMissing: () => void;
+  war: WarMap;
+  /** Ist eine eigene Armee gewählt, setzt der nächste Klick ihr Ziel. */
+  ordering: boolean;
+  onArmy: (nation: string, ids: number[]) => void;
+  onProvince: (province: number) => void;
 }
 
 export function WorldMap(props: Props) {
@@ -22,6 +28,17 @@ export function WorldMap(props: Props) {
   const latest = useRef(props);
   latest.current = props;
 
+  const applyWar = () => {
+    const m = map.current;
+    if (!m?.getLayer('held')) return;
+    const { held, armies, arrows } = latest.current.war;
+    const only = (ids: number[]) => ['in', ['get', 'i'], ['literal', ids]] as maplibregl.FilterSpecification;
+    m.setFilter('held', only(held.map((h) => h.i)));
+    m.setFilter('front', only(held.filter((h) => h.occupied).map((h) => h.i)));
+    if (held.length) m.setPaintProperty('held', 'fill-color', ['match', ['get', 'i'], ...held.flatMap((h) => [h.i, h.color]), '#000000'] as unknown as maplibregl.ExpressionSpecification);
+    m.getSource<maplibregl.GeoJSONSource>('armies')!.setData(armies);
+    m.getSource<maplibregl.GeoJSONSource>('arrows')!.setData(arrows);
+  };
   const apply = () => {
     const m = map.current;
     if (!m?.getLayer('selected')) return;
@@ -35,7 +52,7 @@ export function WorldMap(props: Props) {
     (window as unknown as { zwMap: maplibregl.Map }).zwMap = m;
     m.addControl(new maplibregl.NavigationControl(), 'bottom-right');
     m.addControl(new maplibregl.ScaleControl(), 'bottom-left');
-    m.on('load', apply);
+    m.on('load', () => { apply(); applyWar(); });
     m.on('zoom', () => latest.current.onZoom(m.getZoom()));
     m.on('error', (e) => {
       if ((e as unknown as { sourceId?: string }).sourceId === 'streets' || /openfreemap/.test(e.error?.message ?? '')) latest.current.onStreetsMissing();
@@ -43,6 +60,15 @@ export function WorldMap(props: Props) {
     });
     m.on('click', (e) => {
       const { x, y } = e.point;
+      const army = m.queryRenderedFeatures(e.point, { layers: ['armies'] })[0];
+      if (army) {
+        const p = army.properties as { nation: string; ids: string };
+        return latest.current.onArmy(p.nation, JSON.parse(p.ids) as number[]);
+      }
+      if (latest.current.ordering) {
+        const target = m.queryRenderedFeatures(e.point, { layers: ['provinces'] })[0];
+        if (target) return latest.current.onProvince((target.properties as { i: number }).i);
+      }
       const near = m.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: ['city-dots', 'city-names'] });
       if (near.length) {
         const p = near[0].properties as { name: string; country: string };
@@ -56,6 +82,7 @@ export function WorldMap(props: Props) {
   }, []);
 
   useEffect(apply, [props.selected, props.alliance, JSON.stringify(props.relations)]);
+  useEffect(applyWar, [props.war]);
   useEffect(() => {
     const t = props.target;
     if (t) map.current?.flyTo({ center: [t.lon, t.lat], zoom: t.zoom, speed: 1.4 });

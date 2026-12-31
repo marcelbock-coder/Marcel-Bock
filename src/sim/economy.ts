@@ -1,4 +1,5 @@
 import { clamp, partners } from './relations';
+import { exhaustion, warOf } from './war';
 import type { Factor, Nation, Relation, World } from './types';
 
 const sum = (f: Factor[]) => f.reduce((s, x) => s + x.value, 0);
@@ -14,7 +15,9 @@ function update(w: World, n: Nation, links: [string, Relation][]) {
   let pressure = 0;
   for (const [other, r] of links) if (r.sanctions.includes(other)) pressure += w.nations[other].gdp;
   const sanctions = Math.min(3, (pressure / (pressure + n.gdp * 12 + 1)) * 3.5);
-  const war = links.some(([, r]) => r.war);
+  const conflict = warOf(w, n.id);
+  const war = !!conflict;
+  const weary = conflict ? exhaustion(w, conflict, n.id) : 0;
   const gap = (s: { out: number; use: number }) => Math.max(0, 1 - s.out / s.use);
   // Handel deckt Lücken bei Energie und Rohstoffen größtenteils.
   const cover = Math.min(0.85, trading * 0.17);
@@ -60,7 +63,7 @@ function update(w: World, n: Nation, links: [string, Relation][]) {
     { label: 'Sozialausgaben', value: (b.social - 35) * 0.5 },
     { label: 'Versorgungslücken', value: -shortage * 15 },
     { label: 'Sanktionen', value: -sanctions * 3 },
-    { label: 'Krieg', value: war ? -8 : 0 },
+    { label: 'Krieg', value: war ? -5 - weary * 0.2 : 0 },
     { label: 'Schulden', value: -Math.max(0, debt - 0.5) * 15 },
     { label: 'Hohe Rüstung', value: -Math.max(0, b.military - 30) * 0.4 },
   ];

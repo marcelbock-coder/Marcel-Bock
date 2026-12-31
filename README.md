@@ -1,6 +1,6 @@
 # Zeitenwende
 
-Weltstrategiespiel im Browser. Stand: **Phase 2, lebende Welt** (Einstieg 31.12.2026).
+Weltstrategiespiel im Browser. Stand: **Phase 3, Krieg** (Einstieg 31.12.2026).
 
 ```bash
 npm install
@@ -16,6 +16,10 @@ Einen Staat übernehmen oder nur beobachten, dann die Zeit laufen lassen (1 Tag,
 Staaten anklicken für Diplomatie und Lage; ⓘ zeigt, woraus sich Stabilität und Wachstum ergeben.
 Die Ansicht „Beziehungen“ färbt die Karte aus Sicht des gewählten Staates.
 
+**Krieg:** Beim anderen Staat „Krieg erklären“. Verbündete des Angegriffenen ziehen mit. Die Armeen folgen den Generälen,
+oder du klickst eine eigene Armee und dann das Ziel an. Nachschub läuft von der Hauptstadt aus; abgeschnittene Armeen schwinden.
+Unter „Kriege“ stehen Verluste, Kriegsmüdigkeit und Friedensangebote.
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen
@@ -27,5 +31,6 @@ Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölk
 - Minister und Parteien sind nur für die wichtigsten Staaten erfasst.
 - Häfen und Flughäfen sind unvollständig und teils veraltet.
 - Die Straßenkarte zeigt den heutigen Stand.
-- Noch keine Kämpfe: Der Krieg zwischen Russland und der Ukraine wirkt nur auf Wirtschaft und Stimmung.
+- Nur Landstreitkräfte: keine Flotten, Luftwaffe oder Atomwaffen.
+- Die Front in der Ukraine ist grob auf ganze Provinzen gerundet.
 - Nach Wahlen in der Partie werden keine neuen Personen erzeugt.

@@ -39,7 +39,21 @@ export interface Relation {
   war: boolean;
 }
 
-export interface News { day: number; text: string; ids: string[]; kind: 'diplomatie' | 'politik' | 'wirtschaft' | 'krise' }
+export interface News { day: number; text: string; ids: string[]; kind: 'diplomatie' | 'politik' | 'wirtschaft' | 'krise' | 'krieg' }
+
+export interface Army {
+  id: number;
+  nation: string;
+  at: number; // Provinz
+  strength: number; // 0..100, entspricht bis zu 10 000 Soldaten
+  path: number[];
+  wait: number; // Tage bis zur nächsten Provinz
+  manual: boolean; // folgt dem Befehl des Spielers statt den Generälen
+  supply: number; // 0..1
+  fighting: boolean;
+}
+export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean }
+export type PeaceKind = 'ceasefire' | 'white' | 'annex';
 
 export interface World {
   seed: number;
@@ -51,10 +65,20 @@ export interface World {
   relations: Record<string, Relation>;
   neighbors: Record<string, string[]>;
   news: News[];
+  wars: War[];
+  armies: Army[];
+  control: Record<number, string>; // besetzte Provinzen
+  owner: Record<number, string>; // abgetretene Provinzen
+  generals: boolean;
+  nextId: number;
 }
 
 export type ActionKind = 'improve' | 'trade' | 'endTrade' | 'pact' | 'endPact' | 'sanction' | 'endSanction' | 'aid';
 export type Command =
   | { type: 'action'; kind: ActionKind; target: string }
   | { type: 'budget'; budget: Budget }
-  | { type: 'delegate'; on: boolean };
+  | { type: 'delegate'; on: boolean }
+  | { type: 'war'; target: string }
+  | { type: 'order'; armies: number[]; to: number }
+  | { type: 'generals'; on: boolean }
+  | { type: 'peace'; war: number; kind: PeaceKind };

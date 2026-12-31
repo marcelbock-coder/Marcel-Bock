@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { ACTIONS, aidCost, available, chance, improveCost } from '../sim/actions';
 import { formatDay } from '../sim/calendar';
 import { partners, peek } from '../sim/relations';
-import type { ActionKind, Budget, Command, Factor, World } from '../sim/types';
+import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/types';
+import { canDeclare, defendersOf, NUCLEAR } from '../sim/war';
+import { Wars } from './Wars';
 import { countries } from '../world';
 
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
@@ -47,6 +49,14 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
               const extra = k === 'trade' || k === 'pact' ? ` (${c.percent} %)` : k === 'aid' ? ` (${money(aidCost(world, id))})` : k === 'improve' ? ` (${money(improveCost(world, me!))})` : '';
               return <button key={k} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'action', kind: k, target: id })}>{ACTIONS[k]}{extra}</button>;
             })}
+            {canDeclare(world, me!, id) && (
+              <button className="danger" onClick={() => {
+                const side = defendersOf(world, me!, id);
+                const helpers = side.length > 1 ? `\n${side.length - 1} Verbündete stehen ihm bei.` : '';
+                const nuclear = side.some((s) => NUCLEAR.includes(s)) ? '\nAuf der Gegenseite steht eine Atommacht.' : '';
+                if (window.confirm(`${n.name} wirklich den Krieg erklären?${helpers}${nuclear}`)) send({ type: 'war', target: id });
+              }}>Krieg erklären</button>
+            )}
           </div>
         </section>
       )}
@@ -86,14 +96,19 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
   );
 }
 
-export function Newspaper({ world, onCountry }: { world: World; onCountry: (id: string) => void }) {
+export function Newspaper({ world, onCountry, send, onShow }: { world: World; onCountry: (id: string) => void; send: (c: Command) => void; onShow: (war: War) => void }) {
+  const [tab, setTab] = useState<'news' | 'wars'>('news');
   const [open, setOpen] = useState(() => window.innerWidth > 900);
   const [mine, setMine] = useState(false);
   const items = world.news.filter((n) => !mine || n.ids.includes(world.player!)).slice(-60).reverse();
   return (
     <aside className={`news ${open ? '' : 'closed'}`}>
-      <button className="news-head" onClick={() => setOpen(!open)}>Weltzeitung {open ? '▾' : '▸'}</button>
-      {open && (
+      <div className="tabs">
+        <button className={`news-head ${tab === 'news' ? 'on' : ''}`} onClick={() => { setOpen(tab !== 'news' || !open); setTab('news'); }}>Weltzeitung</button>
+        <button className={`news-head ${tab === 'wars' ? 'on' : ''}`} onClick={() => { setOpen(tab !== 'wars' || !open); setTab('wars'); }}>Kriege ({world.wars.length})</button>
+      </div>
+      {open && tab === 'wars' && <Wars world={world} send={send} onCountry={onCountry} onShow={onShow} />}
+      {open && tab === 'news' && (
         <>
           {world.player && <label className="check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Nur {countries.get(world.player)?.name}</label>}
           {items.length === 0 && <p className="muted">Noch keine Meldungen. Lass die Zeit laufen.</p>}
@@ -118,7 +133,7 @@ export function StartDialog({ onStart, onLoad }: { onStart: (player: string | nu
         <button className="primary" onClick={() => onStart(pick)}>Regierung übernehmen</button>
         <button onClick={() => onStart(null)}>Nur beobachten</button>
         {onLoad && <button onClick={onLoad}>Gespeicherte Partie laden</button>}
-        <p className="muted">Spielwerte und Ereignisse sind erfunden und keine Vorhersage. Kämpfe folgen in Phase 3.</p>
+        <p className="muted">Spielwerte, Ereignisse und Kriegsverläufe sind erfunden und keine Vorhersage.</p>
       </div>
     </div>
   );

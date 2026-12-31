@@ -5,6 +5,7 @@ import { monthlyEconomy } from './economy';
 import { elections, monthlyEvents } from './events';
 import { random } from './rng';
 import { clamp } from './relations';
+import { considerWar, declareWar, makePeace, order, peaceChance, sideOf, warDay, warMonth, warOf } from './war';
 import type { Command, World } from './types';
 
 const powers = new WeakMap<World, { month: number; ids: string[] }>();
@@ -33,8 +34,10 @@ export function tick(w: World) {
     }
     monthlyEconomy(w);
     monthlyEvents(w);
+    warMonth(w);
   }
   elections(w);
+  warDay(w);
   // Jeder Staat denkt ungefähr alle zwei bis drei Monate nach, große öfter.
   const ids = Object.keys(w.nations);
   const big = greatPowers(w);
@@ -45,7 +48,9 @@ export function tick(w: World) {
     if (id === w.player && !w.delegate) return;
     const threatened = (w.neighbors[id] ?? []).some((x) => (w.relations[id < x ? `${id}|${x}` : `${x}|${id}`]?.value ?? 0) < -55);
     aiBudget(n, threatened);
+    if (warOf(w, id)) n.budget = { industry: 20, social: 35, military: 40, research: 10 };
     aiTurn(w, id, big);
+    considerWar(w, id);
   });
 }
 
@@ -54,5 +59,17 @@ export function command(w: World, c: Command) {
   if (!player) return;
   if (c.type === 'action') act(w, player, c.target, c.kind, random(w));
   else if (c.type === 'budget') w.nations[player].budget = { ...c.budget };
-  else w.delegate = c.on;
+  else if (c.type === 'delegate') w.delegate = c.on;
+  else if (c.type === 'war') declareWar(w, player, c.target);
+  else if (c.type === 'generals') {
+    w.generals = c.on;
+    if (c.on) for (const a of w.armies) if (a.nation === player) a.manual = false;
+  } else if (c.type === 'order') {
+    for (const a of w.armies) if (a.nation === player && c.armies.includes(a.id) && order(w, a, c.to)) a.manual = true;
+  } else {
+    const war = w.wars.find((x) => x.id === c.war);
+    if (!war || !sideOf(war, player)) return;
+    if (random(w) * 100 < peaceChance(w, war, player, c.kind).percent) makePeace(w, war, c.kind, player);
+    else w.news.push({ day: w.day, kind: 'krieg', text: 'Dein Friedensangebot wurde abgelehnt.', ids: [player] });
+  }
 }

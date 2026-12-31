@@ -1,8 +1,10 @@
+import { setGeo, type Geo } from './geo';
 import { createWorld } from './setup';
 import { command, tick } from './tick';
 import type { Command, Seed, World } from './types';
 
 export type ToWorker =
+  | { type: 'geo'; geo: Geo }
   | { type: 'new'; seeds: Seed[]; neighbors: World['neighbors']; seed: number; player: string | null }
   | { type: 'load'; world: World }
   | { type: 'speed'; daysPerSecond: number }
@@ -15,7 +17,8 @@ const send = () => world && postMessage(world);
 
 onmessage = (e: MessageEvent<ToWorker>) => {
   const m = e.data;
-  if (m.type === 'new') { world = createWorld(m.seeds, m.neighbors, m.seed, m.player); speed = 0; }
+  if (m.type === 'geo') setGeo(m.geo);
+  else if (m.type === 'new') { world = createWorld(m.seeds, m.neighbors, m.seed, m.player); speed = 0; }
   else if (m.type === 'load') { world = m.world; speed = 0; }
   else if (m.type === 'speed') speed = m.daysPerSecond;
   else if (world) command(world, m.command);
