@@ -12,6 +12,8 @@ export interface Fx {
   captures: { key: string; at: [number, number]; color: string }[];
 }
 export interface WarMap {
+  /** Provinzen, die den Eigentümer gewechselt haben. */
+  moved: Record<number, string>;
   fx: Fx;
   held: { i: number; color: string; occupied: boolean }[];
   armies: FeatureCollection;
@@ -21,10 +23,12 @@ export interface WarMap {
 const collection = (features: FeatureCollection['features']): FeatureCollection => ({ type: 'FeatureCollection', features });
 
 export function warMap(w: World | null, selected: number[]): WarMap {
-  if (!w) return { fx: { battles: [], captures: [] }, held: [], armies: collection([]), arrows: collection([]) };
-  const color = (id: string) => (id === w.player ? '#e9b949' : PALETTE[((countries.get(id)?.color ?? 1) - 1) % PALETTE.length]);
+  if (!w) return { moved: {}, fx: { battles: [], captures: [] }, held: [], armies: collection([]), arrows: collection([]) };
+  const own = (id: string) => PALETTE[((countries.get(id)?.color ?? 1) - 1) % PALETTE.length];
+  const color = (id: string) => (id === w.player ? '#e9b949' : own(id));
   const held = [...new Set([...Object.keys(w.control), ...Object.keys(w.owner)].map(Number))].map((i) => ({
-    i, color: color(controllerOf(w, i)), occupied: controllerOf(w, i) !== ownerOf(w, i),
+    // Abgetretenes Land bekommt die normale Landesfarbe: Es gehört jetzt dazu.
+    i, color: controllerOf(w, i) !== ownerOf(w, i) ? color(controllerOf(w, i)) : own(ownerOf(w, i)), occupied: controllerOf(w, i) !== ownerOf(w, i),
   }));
 
   // Armeen desselben Staates in derselben Provinz werden zu einer Marke.
@@ -77,5 +81,5 @@ export function warMap(w: World | null, selected: number[]): WarMap {
     return [{ key: `${b.from}-${b.to}`, from: point(b.from), to: point(b.to), color: color(b.nation), kinds }];
   });
   const captures = w.captures.map((c) => ({ key: `${c.p}-${c.nation}-${c.day}`, at: point(c.p), color: color(c.nation) }));
-  return { fx: { battles, captures }, held, armies: collection(armies), arrows: collection(arrows) };
+  return { moved: w.owner, fx: { battles, captures }, held, armies: collection(armies), arrows: collection(arrows) };
 }

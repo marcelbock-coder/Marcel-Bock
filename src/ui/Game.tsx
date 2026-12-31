@@ -4,6 +4,7 @@ import { formatDay } from '../sim/calendar';
 import { partners, peek } from '../sim/relations';
 import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/types';
 import { canDeclare, defendersOf, NUCLEAR } from '../sim/war';
+import { cessionChance, heldFrom, price, treatyReady } from '../sim/treaty';
 import { Wars, type FrontControls } from './Wars';
 import { known } from '../sim/intel';
 import { Intel } from './Intel';
@@ -55,6 +56,17 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
               const extra = k === 'trade' || k === 'pact' ? ` (${c.percent} %)` : k === 'aid' ? ` (${money(aidCost(world, id))})` : k === 'improve' ? ` (${money(improveCost(world, me!))})` : '';
               return <button key={k} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'action', kind: k, target: id })}>{ACTIONS[k]}{extra}</button>;
             })}
+            {!rel.war && heldFrom(world, me!, id).length > 0 && [false, true].map((pay) => {
+              const c = cessionChance(world, me!, id, pay);
+              return (
+                <button key={String(pay)} disabled={!treatyReady(world, me!, id)} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'cede', target: id, pay })}>
+                  Abtretungsvertrag{pay ? ` gegen ${money(price(world, me!, id))}` : ''} ({c.percent} %)
+                </button>
+              );
+            })}
+            {!rel.war && heldFrom(world, id, me!).length > 0 && (
+              <button onClick={() => { if (window.confirm(`Die von ${n.name} besetzten Gebiete auf Dauer abtreten?`)) send({ type: 'sell', target: id }); }}>Besetztes Gebiet abtreten (+{money(price(world, id, me!))})</button>
+            )}
             {canDeclare(world, me!, id) && (
               <button className="danger" onClick={() => {
                 const side = defendersOf(world, me!, id);

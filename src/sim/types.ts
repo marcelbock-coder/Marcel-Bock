@@ -87,6 +87,7 @@ export interface World {
   generals: boolean;
   nextId: number;
   battles: Battle[]; // Gefechte der letzten Tage, für die Live-Ansicht
+  treaties: Record<string, number>; // letzter Vertragsversuch je Paar
   captures: { p: number; nation: string; day: number }[];
   advisors: Advisor[];
   card?: { id: string; other?: string; day: number }; // offene Entscheidung: Die Zeit steht
@@ -108,6 +109,8 @@ export type Command =
   | { type: 'card'; choice: number }
   | { type: 'spy'; op: Op; target: string }
   | { type: 'agency' }
+  | { type: 'cede'; target: string; pay: boolean }
+  | { type: 'sell'; target: string }
   | { type: 'operation'; war: number; op: Operation }
   | { type: 'focus'; war: number; province: number | null }
   | { type: 'sector'; war: number; province: number; move: 'reinforce' | 'retreat' }

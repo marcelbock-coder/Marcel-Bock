@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { borderLines } from '../map/borders';
 import { runBattleFx } from '../map/battleFx';
 import { buildStyle, fillColor, relationColor } from '../map/style';
 import type { WarMap } from '../map/warLayers';
@@ -30,6 +31,22 @@ export function WorldMap(props: Props) {
   const latest = useRef(props);
   latest.current = props;
 
+  const shownBorders = useRef('{}');
+  const applyBorders = () => {
+    const m = map.current!;
+    const moved = latest.current.war.moved;
+    const changed = Object.keys(moved).length > 0;
+    const key = JSON.stringify(moved);
+    if (key !== shownBorders.current) {
+      shownBorders.current = key;
+      if (changed) m.getSource<maplibregl.GeoJSONSource>('new-borders')!.setData(borderLines(moved));
+    }
+    for (const [id, on] of [['borders', !changed], ['selected', !changed], ['borders-moved', changed], ['selected-moved', changed]] as const) {
+      m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    }
+    const sel = latest.current.selected ?? '';
+    m.setFilter('selected-moved', ['any', ['==', ['get', 'a'], sel], ['==', ['get', 'b'], sel]]);
+  };
   const applyWar = () => {
     const m = map.current;
     if (!m?.getLayer('held')) return;
@@ -38,6 +55,7 @@ export function WorldMap(props: Props) {
     m.setFilter('held', only(held.map((h) => h.i)));
     m.setFilter('front', only(held.filter((h) => h.occupied).map((h) => h.i)));
     if (held.length) m.setPaintProperty('held', 'fill-color', ['match', ['get', 'i'], ...held.flatMap((h) => [h.i, h.color]), '#000000'] as unknown as maplibregl.ExpressionSpecification);
+    applyBorders();
     m.getSource<maplibregl.GeoJSONSource>('armies')!.setData(armies);
     m.getSource<maplibregl.GeoJSONSource>('arrows')!.setData(arrows);
   };
@@ -45,6 +63,7 @@ export function WorldMap(props: Props) {
     const m = map.current;
     if (!m?.getLayer('selected')) return;
     m.setFilter('selected', ['==', ['get', 'id'], latest.current.selected ?? '']);
+    applyBorders();
     m.setPaintProperty('countries', 'fill-color', latest.current.relations ? relationColor(latest.current.relations.values, latest.current.relations.own) : fillColor(latest.current.alliance));
   };
 
@@ -77,6 +96,10 @@ export function WorldMap(props: Props) {
         const city = cities.find((c) => c.name === p.name && c.country === p.country);
         if (city) return latest.current.onCity(city);
       }
+      // Abgetretenes Land gehört beim Anklicken dem neuen Eigentümer.
+      const province = m.queryRenderedFeatures(e.point, { layers: ['provinces'] })[0];
+      const owner = province && latest.current.war.moved[(province.properties as { i: number }).i];
+      if (owner) return latest.current.onCountry(owner);
       const hit = m.queryRenderedFeatures(e.point, { layers: ['countries'] })[0];
       if (hit) latest.current.onCountry((hit.properties as { id: string }).id);
     });

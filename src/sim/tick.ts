@@ -8,9 +8,10 @@ import { clamp } from './relations';
 import { advisorMonth } from './advisors';
 import { answer, drawCard } from './cards';
 import { yearly } from './chronicle';
+import { cede, offerCession, price, treatyMonth } from './treaty';
 import { buildAgency, intelMonth, operate } from './intel';
 import { driftSupport, FAMILIES, rulingFamily } from './politics';
-import { askHelp, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, peaceChance, sideOf, warDay, warMonth, warOf } from './war';
+import { askHelp, atWar, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, peaceChance, sideOf, warDay, warMonth, warOf } from './war';
 import type { Command, World } from './types';
 
 const powers = new WeakMap<World, { month: number; ids: string[] }>();
@@ -45,6 +46,7 @@ export function tick(w: World) {
     driftSupport(w);
     advisorMonth(w);
     intelMonth(w);
+    treatyMonth(w);
     drawCard(w);
   }
   yearly(w);
@@ -78,6 +80,9 @@ export function command(w: World, c: Command) {
   else if (c.type === 'card') answer(w, c.choice);
   else if (c.type === 'spy') operate(w, player, c.target, c.op);
   else if (c.type === 'agency') buildAgency(w, player);
+  else if (c.type === 'cede') offerCession(w, player, c.target, c.pay);
+  // Eigenes besetztes Land verkaufen: Der Besatzer zahlt, die Grenze verschiebt sich.
+  else if (c.type === 'sell') { if (!atWar(w, player, c.target)) cede(w, c.target, player, price(w, c.target, player)); }
   else if (c.type === 'operation' || c.type === 'focus' || c.type === 'sector') {
     const war = w.wars.find((x) => x.id === c.war);
     if (!war) return;

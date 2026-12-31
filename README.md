@@ -34,6 +34,8 @@ Vertrauen. Ohne Lagebericht sind Kasse und Truppen fremder Staaten unbekannt ode
 auf (die Darstellung ist vereinfacht). Unter „Kriege“ wählst du eine Operation, setzt einen Schwerpunkt und greifst an einzelnen
 Abschnitten ein. Biologische Waffen gibt es nicht; eine Seuche kommt nur als Krisenkarte vor.
 
+**Grenzen:** Wird Land abgetreten (im Friedensschluss oder später per Vertrag im Fenster des Staates), wandert die Landesgrenze mit.
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen

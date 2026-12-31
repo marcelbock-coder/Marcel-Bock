@@ -1,3 +1,5 @@
+import { borderLines } from '../src/map/borders';
+import { cessionChance, heldFrom, offerCession } from '../src/sim/treaty';
 import { OPERATIONS, sectors } from '../src/sim/plan';
 import { askHelp, helpChance, helpers, mayAsk } from '../src/sim/war';
 import { buildAgency, intelMonth, known, odds, operate, serviceName, skill } from '../src/sim/intel';
@@ -295,5 +297,24 @@ describe('Kriegsrat', () => {
       }
     }
     console.log(`Besetzt nach einem Jahr: ohne Plan ${plain}, mit Verteidigung ${dug}`);
+  });
+});
+
+describe('Abtretung', () => {
+  it('nach einem Waffenstillstand wird besetztes Land per Vertrag zum eigenen', () => {
+    const w = make(1, 'RUS');
+    const war = warOf(w, 'UKR')!;
+    makePeace(w, war, 'ceasefire');
+    const land = heldFrom(w, 'RUS', 'UKR');
+    expect(land.length).toBeGreaterThan(0);
+    expect(cessionChance(w, 'RUS', 'UKR', true).percent).toBeGreaterThan(cessionChance(w, 'RUS', 'UKR', false).percent);
+    for (let i = 0; i < 60 && heldFrom(w, 'RUS', 'UKR').length; i++) { w.day += 200; offerCession(w, 'RUS', 'UKR', true); }
+    expect(heldFrom(w, 'RUS', 'UKR')).toHaveLength(0);
+    expect(land.every((p) => ownerOf(w, p) === 'RUS' && !w.control[p])).toBe(true);
+  });
+  it('die Grenzlinie wandert mit dem Land', () => {
+    const p = coreOf('UKR').find((i) => provinces()[i].name === 'Donezk')!;
+    const between = (moved: Record<number, string>) => JSON.stringify(borderLines(moved).features.filter((f) => [f.properties!.a, f.properties!.b].sort().join() === 'RUS,UKR'));
+    expect(between({})).not.toBe(between({ [p]: 'RUS' }));
   });
 });
