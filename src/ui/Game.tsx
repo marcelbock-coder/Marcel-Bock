@@ -5,6 +5,7 @@ import { partners, peek } from '../sim/relations';
 import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/types';
 import { canDeclare, defendersOf, NUCLEAR } from '../sim/war';
 import { cessionChance, heldFrom, price, treatyReady } from '../sim/treaty';
+import { Blocs } from './Blocs';
 import { Wars, type FrontControls } from './Wars';
 import { known } from '../sim/intel';
 import { Intel } from './Intel';
@@ -78,6 +79,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
           </div>
         </section>
       )}
+      {own && <Blocs world={world} send={send} />}
       <Intel world={world} id={id} send={send} />
       <Parties nation={n} />
       <section>

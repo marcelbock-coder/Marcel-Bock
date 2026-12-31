@@ -1,3 +1,4 @@
+import type { Terms } from './peace';
 import type { Operation, Plan } from './plan';
 import type { Op } from './intel';
 import type { Level } from './levels';
@@ -64,7 +65,8 @@ export interface Army {
   supply: number; // 0..1
   fighting: boolean;
 }
-export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; asked?: Record<string, number>; aid?: Record<string, number>; plan?: Record<string, Plan> }
+export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; surrender?: string; // Kapitulation: Der Spieler diktiert noch die Bedingungen
+  asked?: Record<string, number>; aid?: Record<string, number>; plan?: Record<string, Plan> }
 export type PeaceKind = 'ceasefire' | 'white' | 'annex';
 
 export interface World {
@@ -87,6 +89,10 @@ export interface World {
   generals: boolean;
   nextId: number;
   battles: Battle[]; // Gefechte der letzten Tage, für die Live-Ansicht
+  blocs: Record<string, string[]>; // Mitglieder der Bündnisse
+  applications: { id: string; bloc: string; due: number }[];
+  left: Record<string, number>; // Austrittstag je Staat und Bündnis
+  tributes: { from: string; to: string; share: number; until: number }[];
   treaties: Record<string, number>; // letzter Vertragsversuch je Paar
   captures: { p: number; nation: string; day: number }[];
   advisors: Advisor[];
@@ -109,6 +115,8 @@ export type Command =
   | { type: 'card'; choice: number }
   | { type: 'spy'; op: Op; target: string }
   | { type: 'agency' }
+  | { type: 'terms'; war: number; terms: Terms }
+  | { type: 'bloc'; bloc: string; move: 'apply' | 'leave' }
   | { type: 'cede'; target: string; pay: boolean }
   | { type: 'sell'; target: string }
   | { type: 'operation'; war: number; op: Operation }

@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { borderLines } from '../map/borders';
+import { coreOf, provinces } from '../sim/geo';
 import { runBattleFx } from '../map/battleFx';
-import { buildStyle, fillColor, relationColor } from '../map/style';
+import { buildStyle, fillColor, relationColor, stateColor } from '../map/style';
 import type { WarMap } from '../map/warLayers';
 import { cities, type City } from '../world';
 
@@ -11,6 +12,7 @@ export interface Target { lon: number; lat: number; zoom: number; key: number }
 interface Props {
   selected: string | null;
   alliance: string | null;
+  blocs?: Record<string, string[]>;
   relations: { own: string; values: Record<string, number> } | null;
   target: Target | null;
   onCountry: (id: string) => void;
@@ -41,6 +43,9 @@ export function WorldMap(props: Props) {
       shownBorders.current = key;
       if (changed) m.getSource<maplibregl.GeoJSONSource>('new-borders')!.setData(borderLines(moved));
     }
+    // Ein ganz übernommenes Land steht nicht mehr mit Namen auf der Karte.
+    const gone = [...new Set(Object.keys(moved).map((i) => provinces()[Number(i)].owner))].filter((id) => coreOf(id).every((i) => moved[i]));
+    m.setFilter('country-names', ['!', ['in', ['get', 'id'], ['literal', gone]]]);
     for (const [id, on] of [['borders', !changed], ['selected', !changed], ['borders-moved', changed], ['selected-moved', changed]] as const) {
       m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     }
@@ -54,7 +59,9 @@ export function WorldMap(props: Props) {
     const only = (ids: number[]) => ['in', ['get', 'i'], ['literal', ids]] as maplibregl.FilterSpecification;
     m.setFilter('held', only(held.map((h) => h.i)));
     m.setFilter('front', only(held.filter((h) => h.occupied).map((h) => h.i)));
-    if (held.length) m.setPaintProperty('held', 'fill-color', ['match', ['get', 'i'], ...held.flatMap((h) => [h.i, h.color]), '#000000'] as unknown as maplibregl.ExpressionSpecification);
+    const { alliance, blocs, relations } = latest.current;
+    const paint = held.flatMap((h) => [h.i, h.mine ? '#e9b949' : stateColor(h.holder, alliance, blocs, relations)]);
+    if (held.length) m.setPaintProperty('held', 'fill-color', ['match', ['get', 'i'], ...paint, '#000000'] as unknown as maplibregl.ExpressionSpecification);
     applyBorders();
     m.getSource<maplibregl.GeoJSONSource>('armies')!.setData(armies);
     m.getSource<maplibregl.GeoJSONSource>('arrows')!.setData(arrows);
@@ -64,7 +71,7 @@ export function WorldMap(props: Props) {
     if (!m?.getLayer('selected')) return;
     m.setFilter('selected', ['==', ['get', 'id'], latest.current.selected ?? '']);
     applyBorders();
-    m.setPaintProperty('countries', 'fill-color', latest.current.relations ? relationColor(latest.current.relations.values, latest.current.relations.own) : fillColor(latest.current.alliance));
+    m.setPaintProperty('countries', 'fill-color', latest.current.relations ? relationColor(latest.current.relations.values, latest.current.relations.own) : fillColor(latest.current.alliance, latest.current.blocs));
   };
 
   useEffect(() => {
@@ -94,7 +101,11 @@ export function WorldMap(props: Props) {
       if (near.length) {
         const p = near[0].properties as { name: string; country: string };
         const city = cities.find((c) => c.name === p.name && c.country === p.country);
-        if (city) return latest.current.onCity(city);
+        if (city) {
+          const under = m.queryRenderedFeatures(e.point, { layers: ['provinces'] })[0];
+          const newOwner = under && latest.current.war.moved[(under.properties as { i: number }).i];
+          return latest.current.onCity(newOwner ? { ...city, country: newOwner } : city);
+        }
       }
       // Abgetretenes Land gehört beim Anklicken dem neuen Eigentümer.
       const province = m.queryRenderedFeatures(e.point, { layers: ['provinces'] })[0];
@@ -107,8 +118,8 @@ export function WorldMap(props: Props) {
     return () => { stop(); m.remove(); };
   }, []);
 
-  useEffect(apply, [props.selected, props.alliance, JSON.stringify(props.relations)]);
-  useEffect(applyWar, [props.war]);
+  useEffect(apply, [props.selected, props.alliance, JSON.stringify(props.relations), JSON.stringify(props.blocs)]);
+  useEffect(applyWar, [props.war, props.alliance, JSON.stringify(props.relations), JSON.stringify(props.blocs)]);
   useEffect(() => {
     const t = props.target;
     if (t) map.current?.flyTo({ center: [t.lon, t.lat], zoom: t.zoom, speed: 1.4 });

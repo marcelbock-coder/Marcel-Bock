@@ -1,6 +1,7 @@
 // Abtretungsverträge: Besetztes Land geht friedlich und dauerhaft an den Besatzer über.
 import { report } from './actions';
 import { note } from './chronicle';
+import { annex } from './transfer';
 import { capitalOf, coreOf, provinces } from './geo';
 import { random } from './rng';
 import { clamp, peek, shift } from './relations';
@@ -37,11 +38,7 @@ export function cessionChance(w: World, holder: string, owner: string, pay: bool
 export function cede(w: World, holder: string, owner: string, money = 0) {
   const land = heldFrom(w, holder, owner);
   if (!land.length) return;
-  for (const p of land) {
-    delete w.control[p];
-    if (provinces()[p].owner === holder) delete w.owner[p];
-    else w.owner[p] = holder;
-  }
+  annex(w, holder, land);
   w.nations[holder].treasury -= money;
   w.nations[owner].treasury += money;
   shift(w, holder, owner, 15);

@@ -6,9 +6,9 @@ import { citiesOf, countries, inWikidata, sitesNear, stateInfo, type City } from
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const people = (n: number) => (n >= 1e6 ? `${num.format(n / 1e6)} Mio.` : num.format(n));
 
-interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void; newGovernment?: number | null; children?: ReactNode }
+interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void; newGovernment?: number | null; members?: Record<string, string[]>; children?: ReactNode }
 
-export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, children }: Props) {
+export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, members, children }: Props) {
   const country = countries.get(countryId);
   const info = stateInfo(countryId);
   if (city) {
@@ -26,7 +26,7 @@ export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernme
   }
   if (!country) return null;
   const capital = citiesOf(countryId).find((c) => c.capital);
-  const blocs = ALLIANCES.filter((a) => a.members.includes(countryId));
+  const blocs = ALLIANCES.filter((a) => (members?.[a.id] ?? a.members).includes(countryId));
   return (
     <aside className="panel">
       <button className="close" onClick={onClose} aria-label="Schließen">×</button>

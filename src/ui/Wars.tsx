@@ -1,10 +1,11 @@
 import { formatDay } from '../sim/calendar';
+import { Negotiation } from './Peace';
 import { provinces } from '../sim/geo';
 import { OPERATIONS, planOf, sectors, type Operation } from '../sim/plan';
 import { exhaustion, helpChance, helpers, mayAsk, occupied, peaceChance, sideOf, warOf } from '../sim/war';
 import type { Command, PeaceKind, War, World } from '../sim/types';
 
-const PEACE: [PeaceKind, string][] = [['ceasefire', 'Waffenstillstand (Front bleibt)'], ['white', 'Frieden auf alten Grenzen'], ['annex', 'Gebiete fordern']];
+const PEACE: [PeaceKind, string][] = [['ceasefire', 'Waffenstillstand (Front bleibt)'], ['white', 'Frieden auf alten Grenzen']];
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
 
 function Side({ world, war, ids, onCountry }: { world: World; war: War; ids: string[]; onCountry: (id: string) => void }) {
@@ -104,7 +105,7 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
                 {own[0] === world.player ? PEACE.map(([kind, label]) => {
                   const c = peaceChance(world, war, world.player!, kind);
                   return <button key={kind} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'peace', war: war.id, kind })}>{label} ({c.percent} %)</button>;
-                }) : <small>Über den Frieden entscheidet {world.nations[own[0]].name}.</small>}
+                }).concat(<Negotiation key="terms" world={world} war={war} send={send} />) : <small>Über den Frieden entscheidet {world.nations[own[0]].name}.</small>}
                 <small>Eigene Armee auf der Karte anklicken, dann das Ziel.</small>
               </div>
             )}

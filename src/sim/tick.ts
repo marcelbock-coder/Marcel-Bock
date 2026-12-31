@@ -9,6 +9,8 @@ import { advisorMonth } from './advisors';
 import { answer, drawCard } from './cards';
 import { yearly } from './chronicle';
 import { cede, offerCession, price, treatyMonth } from './treaty';
+import { apply, blocMonth, leave } from './blocs';
+import { occupationMonth, offerTerms } from './peace';
 import { buildAgency, intelMonth, operate } from './intel';
 import { driftSupport, FAMILIES, rulingFamily } from './politics';
 import { askHelp, atWar, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, peaceChance, sideOf, warDay, warMonth, warOf } from './war';
@@ -31,7 +33,8 @@ function greatPowers(w: World): string[] {
 /** Ein Tag. */
 export function tick(w: World) {
   // Eine offene Krisenkarte hält die Zeit an.
-  if (w.card) return;
+  // Ebenso eine Kapitulation, deren Bedingungen noch offen sind.
+  if (w.card || w.wars.some((x) => x.surrender)) return;
   w.day++;
   const first = dateOf(w.day).getUTCDate() === 1;
   if (first) {
@@ -47,6 +50,8 @@ export function tick(w: World) {
     advisorMonth(w);
     intelMonth(w);
     treatyMonth(w);
+    occupationMonth(w);
+    blocMonth(w);
     drawCard(w);
   }
   yearly(w);
@@ -80,6 +85,11 @@ export function command(w: World, c: Command) {
   else if (c.type === 'card') answer(w, c.choice);
   else if (c.type === 'spy') operate(w, player, c.target, c.op);
   else if (c.type === 'agency') buildAgency(w, player);
+  else if (c.type === 'bloc') { if (c.move === 'apply') apply(w, player, c.bloc); else leave(w, player, c.bloc); }
+  else if (c.type === 'terms') {
+    const war = w.wars.find((x) => x.id === c.war);
+    if (war) offerTerms(w, war, player, c.terms);
+  }
   else if (c.type === 'cede') offerCession(w, player, c.target, c.pay);
   // Eigenes besetztes Land verkaufen: Der Besatzer zahlt, die Grenze verschiebt sich.
   else if (c.type === 'sell') { if (!atWar(w, player, c.target)) cede(w, c.target, player, price(w, c.target, player)); }

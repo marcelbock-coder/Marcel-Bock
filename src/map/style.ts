@@ -1,7 +1,7 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import admin1 from '../data/admin1.json';
 import provinces from '../data/provinces.json';
-import { airportsGeo, citiesGeo, countriesGeo, labelsGeo, portsGeo } from '../world';
+import { airportsGeo, citiesGeo, countries, countriesGeo, labelsGeo, portsGeo } from '../world';
 import { ALLIANCES } from '../data/states2026';
 
 export const PALETTE = ['#5b7f6b', '#8a7a55', '#6d6f92', '#8c6560', '#4f7d82', '#7d8456', '#83607c', '#607a9b', '#93754d'];
@@ -14,9 +14,21 @@ export function relationColor(values: Record<string, number>, own: string): Expr
   return ['match', ['get', 'id'], own, '#ffd166', ...pairs, '#5c6370'] as unknown as ExpressionSpecification;
 }
 
-export function fillColor(alliance: string | null): ExpressionSpecification | string {
+/** Dieselbe Farbe, die fillColor oder relationColor diesem Staat geben. */
+export function stateColor(id: string, alliance: string | null, blocs: Record<string, string[]> | undefined, relations: { own: string; values: Record<string, number> } | null): string {
+  if (relations) {
+    const v = relations.values[id];
+    return id === relations.own ? '#ffd166' : v === undefined ? '#5c6370' : v <= -55 ? '#b4434a' : v <= -20 ? '#b77a52' : v < 20 ? '#5c6370' : v < 55 ? '#5b8a72' : '#3f9d63';
+  }
   const a = ALLIANCES.find((x) => x.id === alliance);
-  if (a) return ['match', ['get', 'id'], a.members, a.color, '#3a4250'];
+  if (a) return (blocs?.[a.id] ?? a.members).includes(id) ? a.color : '#3a4250';
+  return PALETTE[((countries.get(id)?.color ?? 0) - 1) % PALETTE.length] ?? '#5c6370';
+}
+
+export function fillColor(alliance: string | null, blocs?: Record<string, string[]>): ExpressionSpecification | string {
+  const a = ALLIANCES.find((x) => x.id === alliance);
+  const members = a && (blocs?.[a.id] ?? a.members);
+  if (a && members?.length) return ['match', ['get', 'id'], members, a.color, '#3a4250'];
   return ['match', ['get', 'color'], ...PALETTE.flatMap((c, i) => [i + 1, c]), '#5c6370'] as unknown as ExpressionSpecification;
 }
 

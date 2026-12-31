@@ -3,6 +3,7 @@ import neighbors from '../data/neighbors.json';
 import provinceInfo from '../data/provinceInfo.json';
 import { cities, countries, stateInfo } from '../world';
 import { buildGeo, setGeo } from './geo';
+import { createBlocs } from './blocs';
 import { createAdvisors } from './advisors';
 import { formatDay } from './calendar';
 import type { Level } from './levels';
@@ -84,6 +85,10 @@ export function useSim() {
       saved.battles ??= [];
       saved.captures ??= [];
       saved.treaties ??= {};
+      saved.blocs ??= createBlocs();
+      saved.applications ??= [];
+      saved.left ??= {};
+      saved.tributes ??= [];
       for (const n of Object.values(saved.nations)) { n.agency ??= 0; n.spyReady ??= 0; }
       saved.baseline ??= saved.player ? { gdp: saved.nations[saved.player].gdp } : null;
       for (const n of Object.values(saved.nations)) n.parties ??= createParties(saved, n.id, n.democracy);

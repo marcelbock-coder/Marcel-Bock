@@ -36,6 +36,11 @@ Abschnitten ein. Biologische Waffen gibt es nicht; eine Seuche kommt nur als Kri
 
 **Grenzen:** Wird Land abgetreten (im Friedensschluss oder später per Vertrag im Fenster des Staates), wandert die Landesgrenze mit.
 
+**Friedensbedingungen:** alle, ausgewählte oder (ab halber Besetzung) das ganze Land; Annexion, Besatzungsverwaltung oder
+Selbstverwaltung mit Tribut; mit Verbündeten wählst du, wer die Beute bekommt.
+**Bündnisse:** Im Fenster deines Staates trittst du aus oder stellst einen Antrag (mit Bedingungen). Angriffe haben Folgen:
+Sanktionen und gekündigte Bündnisse.
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen

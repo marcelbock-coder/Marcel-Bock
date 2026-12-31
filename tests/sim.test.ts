@@ -1,3 +1,5 @@
+import { apply, conditions, leave } from '../src/sim/blocs';
+import { applyTerms, type Terms } from '../src/sim/peace';
 import { borderLines } from '../src/map/borders';
 import { cessionChance, heldFrom, offerCession } from '../src/sim/treaty';
 import { OPERATIONS, sectors } from '../src/sim/plan';
@@ -104,7 +106,13 @@ describe('Krieg', () => {
     command(w, { type: 'war', target: 'PRY' });
     expect(warOf(w, 'BRA')).toBeDefined();
     let days = 0;
-    while (warOf(w, 'BRA') && days < 1500) { step(w); days++; }
+    while (warOf(w, 'BRA') && days < 1500) {
+      // Der Sieger diktiert selbst: hier die besetzten Gebiete.
+      const open = warOf(w, 'BRA')!;
+      if (open.surrender) command(w, { type: 'terms', war: open.id, terms: { scope: 'held', regions: [], status: 'annex', spoils: 'conqueror' } });
+      else step(w);
+      days++;
+    }
     expect(w.news.some((n) => n.text === 'Paraguay kapituliert.')).toBe(true);
     console.log(`Brasilien gegen Paraguay: ${days} Tage, ${w.news.filter((n) => n.kind === 'krieg' && n.ids.includes('BRA')).slice(-3).map((n) => n.text).join(' | ')}`);
     expect(warOf(w, 'BRA')).toBeUndefined();
@@ -316,5 +324,65 @@ describe('Abtretung', () => {
     const p = coreOf('UKR').find((i) => provinces()[i].name === 'Donezk')!;
     const between = (moved: Record<number, string>) => JSON.stringify(borderLines(moved).features.filter((f) => [f.properties!.a, f.properties!.b].sort().join() === 'RUS,UKR'));
     expect(between({})).not.toBe(between({ [p]: 'RUS' }));
+  });
+});
+
+describe('Friedensbedingungen und Bündnisse', () => {
+  const conquest = () => {
+    const w = make(1, 'POL');
+    command(w, { type: 'war', target: 'MAR' });
+    const war = warOf(w, 'POL')!;
+    const land = coreOf('MAR').slice(0, 3);
+    for (const p of land) w.control[p] = 'POL';
+    return { w, war, land };
+  };
+  const terms = (patch: Partial<Terms> = {}): Terms => ({ scope: 'held', regions: [], status: 'annex', spoils: 'conqueror', ...patch });
+
+  it('Eroberungen in Übersee bleiben beim Frieden erhalten', () => {
+    const { w, war, land } = conquest();
+    makePeace(w, war, 'annex', 'POL');
+    expect(land.every((p) => ownerOf(w, p) === 'POL')).toBe(true);
+  });
+  it('man kann auswählen, was und wie man es nimmt', () => {
+    const { w, war, land } = conquest();
+    const before = w.nations.POL.gdp;
+    applyTerms(w, war, 'POL', terms({ scope: 'chosen', regions: [land[0]] }));
+    expect(ownerOf(w, land[0])).toBe('POL');
+    expect(ownerOf(w, land[1])).toBe('MAR');
+    expect(w.control[land[1]]).toBeUndefined();
+    expect(w.nations.POL.gdp).toBeGreaterThan(before);
+  });
+  it('Besatzungsverwaltung lässt das Recht, Selbstverwaltung zahlt Tribut', () => {
+    const a = conquest();
+    applyTerms(a.w, a.war, 'POL', terms({ status: 'admin' }));
+    expect(ownerOf(a.w, a.land[0])).toBe('MAR');
+    expect(a.w.control[a.land[0]]).toBe('POL');
+    const b = conquest();
+    applyTerms(b.w, b.war, 'POL', terms({ status: 'self' }));
+    expect(b.w.control[b.land[0]]).toBeUndefined();
+    expect(b.w.tributes[0]).toMatchObject({ from: 'MAR', to: 'POL' });
+  });
+  it('wer ein NATO-Land angreift, wird geächtet; Verbündete muss man vorher verlassen', () => {
+    const w = make(1, 'POL');
+    command(w, { type: 'war', target: 'CZE' });
+    expect(warOf(w, 'POL')).toBeUndefined();
+    leave(w, 'POL', 'nato');
+    leave(w, 'POL', 'eu');
+    command(w, { type: 'war', target: 'CZE' });
+    expect(warOf(w, 'POL')).toBeDefined();
+    expect(peek(w, 'DEU', 'POL').pact).toBe(false);
+    expect(peek(w, 'DEU', 'POL').sanctions).toContain('DEU');
+  });
+  it('Austritt ist möglich, ein Beitritt braucht erfüllte Bedingungen', () => {
+    const w = make(1, 'POL');
+    expect(leave(w, 'POL', 'nato')).toBe(true);
+    expect(peek(w, 'POL', 'USA').pact).toBe(false);
+    expect(peek(w, 'POL', 'DEU').pact).toBe(true);
+    expect(apply(w, 'POL', 'nato')).toBe(false);
+    expect(conditions(w, 'POL', 'csto').some((c) => !c.met)).toBe(true);
+    relation(w, 'POL', 'RUS').value = 60;
+    expect(apply(w, 'POL', 'csto')).toBe(true);
+    for (let i = 0; i < 300; i++) step(w);
+    expect(w.news.some((n) => /OVKS/.test(n.text) && /Mitglied|abgelehnt/.test(n.text))).toBe(true);
   });
 });

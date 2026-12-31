@@ -2,6 +2,8 @@ import { LEVELS, rules } from './levels';
 // Krieg: Armeen ziehen von Provinz zu Provinz, Nachschub läuft von der Hauptstadt aus.
 import { report } from './actions';
 import { operationOf, planOf, type Operation } from './plan';
+import { annex } from './transfer';
+import { outrage } from './blocs';
 import { capitalOf, coreOf, km, provinces } from './geo';
 import { random } from './rng';
 import { clamp, partners, peek, relation, shift } from './relations';
@@ -136,6 +138,8 @@ export function declareWar(w: World, attacker: string, target: string, armies?: 
   w.nations[attacker].prestige = clamp(w.nations[attacker].prestige - 15, 0, 100);
   for (const [id, r] of partners(w, target)) if (r.value > 30 && !war.defenders.includes(id) && id !== attacker) shift(w, id, attacker, -20);
   for (const id of [...war.attackers, ...war.defenders]) mobilize(w, war, id, armies?.[id]);
+  // Die Ausgangslage 2026 (armies vorgegeben) hat ihre Sanktionen schon.
+  if (!armies) outrage(w, attacker, target, [...war.attackers, target]);
   const helpers = war.defenders.length - 1;
   report(w, 'krieg', `${w.nations[attacker].name} erklärt ${w.nations[target].name} den Krieg.${helpers ? ` ${helpers} Verbündete stehen dem Angegriffenen bei.` : ''}`, [attacker, target]);
   return true;
@@ -397,32 +401,29 @@ export function peaceChance(w: World, war: War, from: string, kind: PeaceKind): 
   return { percent: clamp(reasons.reduce((s, [, v]) => s + v, 0), 0, 95), reasons };
 }
 
+/** Räumt Armeen und Kriegszustand ab; die Gebiete regelt der Aufrufer. */
+export function endWar(w: World, war: War) {
+  const all = [...war.attackers, ...war.defenders];
+  w.armies = w.armies.filter((a) => !all.includes(a.nation));
+  w.wars = w.wars.filter((x) => x.id !== war.id);
+  for (const a of war.attackers) for (const d of war.defenders) Object.assign(relation(w, a, d), { war: false, value: -60, base: -30 });
+}
+
 /** Beendet den Krieg. winner nur bei Gebietsforderung. */
 export function makePeace(w: World, war: War, kind: PeaceKind, winner?: string) {
   const all = [...war.attackers, ...war.defenders];
   if (kind !== 'ceasefire') {
-    const held = Object.entries(w.control).map(([p, id]) => [Number(p), id] as const).filter(([p, id]) => all.includes(id) && all.includes(ownerOf(w, p)));
-    const keep = new Set<number>();
-    if (kind === 'annex' && winner) {
-      // Behalten darf der Sieger, was mit seinem Land verbunden ist.
-      const queue = landOf(w, winner).filter((p) => controllerOf(w, p) === winner);
-      const seen = new Set(queue);
-      for (let i = 0; i < queue.length; i++) for (const q of provinces()[queue[i]].n) {
-        if (seen.has(q) || controllerOf(w, q) !== winner) continue;
-        seen.add(q); queue.push(q); keep.add(q);
-      }
+    // Bei Gebietsforderungen behält die Siegerseite alles, was sie hält, auch in Übersee.
+    const winners = winner ? sideOf(war, winner)! : [];
+    const gains = new Map<string, number[]>();
+    for (const [p, id] of Object.entries(w.control).map(([p, id]) => [Number(p), id] as const)) {
+      if (!all.includes(id) || !all.includes(ownerOf(w, p))) continue;
+      if (kind === 'annex' && winners.includes(id)) (gains.get(id) ?? gains.set(id, []).get(id)!).push(p);
+      else delete w.control[p];
     }
-    for (const [p] of held) {
-      delete w.control[p];
-      if (keep.has(p)) {
-        if (provinces()[p].owner === winner) delete w.owner[p];
-        else w.owner[p] = winner!;
-      }
-    }
+    for (const [id, list] of gains) annex(w, id, list);
   }
-  w.armies = w.armies.filter((a) => !all.includes(a.nation));
-  w.wars = w.wars.filter((x) => x.id !== war.id);
-  for (const a of war.attackers) for (const d of war.defenders) Object.assign(relation(w, a, d), { war: false, value: -60, base: -30 });
+  endWar(w, war);
   const names = `${w.nations[war.attackers[0]].name} und ${w.nations[war.defenders[0]].name}`;
   const text = { ceasefire: `Waffenstillstand zwischen ${names}. Die Front bleibt, wo sie ist.`, white: `Frieden zwischen ${names} auf den alten Grenzen.`, annex: `Friedensvertrag zwischen ${names}: ${winner ? w.nations[winner].name : ''} erhält Gebiete.` }[kind];
   report(w, 'krieg', text, [war.attackers[0], war.defenders[0]]);
@@ -436,11 +437,15 @@ function capitulate(w: World, war: War, loser: string) {
   n.newGovernment = w.day;
   n.treasury -= n.gdp * 0.1;
   n.stability = clamp(n.stability - 20, 0, 100);
-  if (side[0] === loser) { makePeace(w, war, 'annex', foes[0]); return; }
-  // Ein Verbündeter scheidet aus, der Krieg geht weiter.
+  if (side[0] === loser) {
+    // Siegt der Spieler, diktiert er selbst die Bedingungen.
+    if (foes[0] === w.player && !w.delegate) war.surrender = loser;
+    else makePeace(w, war, 'annex', foes[0]);
+    return;
+  }
+  // Ein Verbündeter scheidet aus, der Krieg geht weiter. Sein besetztes Land bleibt besetzt.
   side.splice(side.indexOf(loser), 1);
   w.armies = w.armies.filter((a) => a.nation !== loser);
-  for (const [p, id] of Object.entries(w.control)) if (foes.includes(id) && ownerOf(w, +p) === loser) delete w.control[+p];
   for (const f of foes) relation(w, loser, f).war = false;
 }
 
@@ -500,8 +505,10 @@ export function warMonth(w: World) {
       const other = enemiesOf(war, lead)[0];
       // Mit dem Spieler wird nicht über seinen Kopf hinweg Frieden geschlossen.
       if (other === w.player && !w.delegate) continue;
+      // Kämpft der Spieler als Verbündeter mit, bleibt seine Eroberung: höchstens Waffenstillstand.
+      const spoils = w.player && sideOf(war, w.player) && Object.values(w.control).includes(w.player);
       if (random(w) * 100 > exhaustion(w, war, lead) - 25) continue;
-      const kind: PeaceKind = random(w) < 0.5 ? 'white' : 'ceasefire';
+      const kind: PeaceKind = random(w) < 0.5 && !spoils ? 'white' : 'ceasefire';
       if (random(w) * 100 < peaceChance(w, war, lead, kind).percent) makePeace(w, war, kind);
     }
   }

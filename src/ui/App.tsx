@@ -7,6 +7,7 @@ import { peek } from '../sim/relations';
 import { useSim } from '../sim/useSim';
 import { NationView, Newspaper, StartDialog, type NewGame } from './Game';
 import { Tutorial } from './Tutorial';
+import { Surrender } from './Peace';
 import { ALLIANCES } from '../data/states2026';
 import { ZOOM_LEVELS, zoomLevel } from '../map/zoom';
 import { countries, type City } from '../world';
@@ -59,7 +60,7 @@ export function App() {
 
   return (
     <>
-      <WorldMap selected={countryId} alliance={alliance} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)}
+      <WorldMap selected={countryId} alliance={alliance} blocs={world?.blocs} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)}
         war={war} ordering={chosen.length > 0 || focusWar !== null}
         onArmy={(nation, ids) => (nation === world?.player ? setPicked(ids) : openCountry(nation))}
         onProvince={(to) => {
@@ -111,11 +112,12 @@ export function App() {
       {noStreets && level === 3 && <div className="notice">Straßenkarte nicht erreichbar. Bitte Internetverbindung prüfen.</div>}
       {countryId && countries.has(countryId) && (
         <Panel countryId={countryId} city={city} onCity={openCity} onCountry={openCountry} onClose={() => { setCountry(null); setCity(null); }}
-          newGovernment={world?.nations[countryId]?.newGovernment}>
+          newGovernment={world?.nations[countryId]?.newGovernment} members={world?.blocs}>
           {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
         </Panel>
       )}
       {world && started && <CrisisCard world={world} send={sim.send} />}
+      {world && started && <Surrender world={world} send={sim.send} />}
       {world && started && <Newspaper world={world} onCountry={openCountry} send={sim.send}
         front={{ choosing: focusWar, onChooseFocus: setFocusWar, onPoint: (p) => fly(provinces()[p].x, provinces()[p].y, 5.5) }}
         onShow={(w) => { const a = world.armies.find((x) => x.nation === w.defenders[0]) ?? world.armies.find((x) => x.nation === w.attackers[0]); if (a) fly(provinces()[a.at].x, provinces()[a.at].y, 4.8); }} />}
