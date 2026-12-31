@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { formatDay } from '../sim/calendar';
+import { peek } from '../sim/relations';
+import { useSim } from '../sim/useSim';
+import { NationView, Newspaper, StartDialog } from './Game';
 import { ALLIANCES } from '../data/states2026';
 import { ZOOM_LEVELS, zoomLevel } from '../map/zoom';
 import { countries, type City } from '../world';
@@ -15,7 +19,21 @@ export function App() {
   const [target, setTarget] = useState<Target | null>(null);
   const [zoom, setZoom] = useState(1.6);
   const [noStreets, setNoStreets] = useState(false);
+  const [note, setNote] = useState('');
   const level = zoomLevel(zoom);
+  const sim = useSim();
+  const { world } = sim;
+  const [started, setStarted] = useState(false);
+  // Ansicht "Beziehungen" zeigt das Verhältnis zum gewählten oder eigenen Staat.
+  const focus = alliance === 'relations' ? (countryId ?? world?.player ?? null) : null;
+  const relations = world && focus && world.nations[focus]
+    ? { own: focus, values: Object.fromEntries(Object.keys(world.nations).map((id) => [id, Math.round(peek(world, focus, id).value)])) }
+    : null;
+  const begin = (player: string | null) => {
+    sim.start(player);
+    setStarted(true);
+    if (player) pick({ country: countries.get(player)! });
+  };
 
   const fly = (lon: number, lat: number, z: number) => setTarget((t) => ({ lon, lat, zoom: z, key: (t?.key ?? 0) + 1 }));
   const openCountry = (id: string) => { setCountry(id); setCity(null); };
@@ -28,7 +46,7 @@ export function App() {
 
   return (
     <>
-      <WorldMap selected={countryId} alliance={alliance} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)} />
+      <WorldMap selected={countryId} alliance={alliance} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)} />
       <header>
         <h1>Zeitenwende</h1>
         <label>Einstieg
@@ -40,9 +58,21 @@ export function App() {
         <label>Ansicht
           <select value={alliance ?? ''} onChange={(e) => setAlliance(e.target.value || null)}>
             <option value="">Politisch</option>
+            <option value="relations">Beziehungen</option>
             {ALLIANCES.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </label>
+        {world && (
+          <div className="clock">
+            <strong>{formatDay(world.day)}</strong>
+            {([['⏸', 0, 'Pause'], ['▶', 1, '1 Tag je Sekunde'], ['▶▶', 7, '1 Woche je Sekunde'], ['▶▶▶', 30, '1 Monat je Sekunde']] as const).map(([icon, days, title]) => (
+              <button key={days} title={title} aria-label={title} className={sim.speed === days ? 'active' : ''} onClick={() => sim.setSpeed(days)}>{icon}</button>
+            ))}
+            <button onClick={() => { setNote(sim.save() ? 'Gespeichert' : 'Speichern nicht möglich'); setTimeout(() => setNote(''), 2000); }}>Speichern</button>
+            <button onClick={() => { sim.setSpeed(0); setStarted(false); }}>Neu</button>
+            {note && <small>{note}</small>}
+          </div>
+        )}
         <Search onPick={pick} />
       </header>
       <nav aria-label="Zoomstufe">
@@ -55,8 +85,13 @@ export function App() {
       </nav>
       {noStreets && level === 3 && <div className="notice">Straßenkarte nicht erreichbar. Bitte Internetverbindung prüfen.</div>}
       {countryId && countries.has(countryId) && (
-        <Panel countryId={countryId} city={city} onCity={openCity} onCountry={openCountry} onClose={() => { setCountry(null); setCity(null); }} />
+        <Panel countryId={countryId} city={city} onCity={openCity} onCountry={openCountry} onClose={() => { setCountry(null); setCity(null); }}
+          newGovernment={world?.nations[countryId]?.newGovernment}>
+          {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
+        </Panel>
       )}
+      {world && started && <Newspaper world={world} onCountry={openCountry} />}
+      {!started && <StartDialog onStart={begin} onLoad={sim.hasSave() ? () => { sim.load(); setStarted(true); } : null} />}
     </>
   );
 }

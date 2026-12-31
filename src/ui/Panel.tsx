@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react';
 import { ALLIANCES } from '../data/states2026';
+import { formatDay } from '../sim/calendar';
 import { citiesOf, countries, inWikidata, sitesNear, stateInfo, type City } from '../world';
 
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const people = (n: number) => (n >= 1e6 ? `${num.format(n / 1e6)} Mio.` : num.format(n));
 
-interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void }
+interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void; newGovernment?: number | null; children?: ReactNode }
 
-export function Panel({ countryId, city, onCity, onCountry, onClose }: Props) {
+export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, children }: Props) {
   const country = countries.get(countryId);
   const info = stateInfo(countryId);
   if (city) {
@@ -32,11 +34,12 @@ export function Panel({ countryId, city, onCity, onCountry, onClose }: Props) {
       <div>{blocs.map((a) => <span key={a.id} className="tag" style={{ borderColor: a.color }}>{a.name}</span>)}</div>
       <dl>
         <dt>Einwohner</dt><dd>{people(country.pop)}</dd>
-        <dt>BIP</dt><dd>{num.format(country.gdp / 1000)} Mrd. US-$</dd>
+        {!children && <><dt>BIP</dt><dd>{num.format(country.gdp / 1000)} Mrd. US-$</dd></>}
         {capital && <><dt>Hauptstadt</dt><dd><button className="link" onClick={() => onCity(capital)}>{capital.name}</button></dd></>}
       </dl>
+      {children}
       <h3>Personen</h3>
-      {info ? (
+      {newGovernment != null ? <p className="muted">Neue Regierung seit {formatDay(newGovernment)}. Die Personen vom Spielstart sind hier nicht mehr im Amt oder neu aufgestellt.</p> : info ? (
         <ul className="people">
           {info.offices.map((o) => (
             <li key={o.role + o.name}>

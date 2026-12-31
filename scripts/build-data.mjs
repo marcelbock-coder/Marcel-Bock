@@ -41,7 +41,7 @@ const countries = raw.features.map((f) => {
     geometry: f.geometry,
     properties: {
       id: p.ADM0_A3,
-      name: p.NAME_DE || p.NAME,
+      name: p.ADM0_A3 === 'TWN' ? 'Taiwan' : p.NAME_DE || p.NAME,
       pop: Math.max(0, p.POP_EST || 0),
       gdp: Math.max(0, p.GDP_MD || 0),
       color: p.MAPCOLOR9,
@@ -51,7 +51,25 @@ const countries = raw.features.map((f) => {
     },
   };
 });
-write('countries.json', await simplify(collection(countries), '12%'));
+const slim = await simplify(collection(countries), '12%');
+write('countries.json', slim);
+
+// Nachbarn: Staaten, die sich Grenzpunkte teilen.
+const owners = new Map();
+const neighbors = {};
+for (const f of slim.features) {
+  for (const [lon, lat] of f.geometry.coordinates.flat(f.geometry.type === 'Polygon' ? 1 : 2)) {
+    const key = `${lon},${lat}`;
+    const ids = owners.get(key) ?? owners.set(key, new Set()).get(key);
+    for (const other of ids) {
+      if (other === f.properties.id) continue;
+      (neighbors[other] ??= new Set()).add(f.properties.id);
+      (neighbors[f.properties.id] ??= new Set()).add(other);
+    }
+    ids.add(f.properties.id);
+  }
+}
+write('neighbors.json', Object.fromEntries(Object.entries(neighbors).map(([id, set]) => [id, [...set].sort()])));
 write('countryLabels.json', collection(countries.filter((c) => !['BRT', 'ESB', 'WSB', 'USG', 'BRI'].includes(c.properties.id)).map((c) => point(c.properties.lx, c.properties.ly, {
   id: c.properties.id, name: c.properties.name, rank: c.properties.rank,
 }))));

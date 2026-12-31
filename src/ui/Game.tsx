@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { ACTIONS, aidCost, available, chance, improveCost } from '../sim/actions';
+import { formatDay } from '../sim/calendar';
+import { partners, peek } from '../sim/relations';
+import type { ActionKind, Budget, Command, Factor, World } from '../sim/types';
+import { countries } from '../world';
+
+const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+export const money = (m: number) => `${num.format(m / 1000)} Mrd. $`;
+
+function Factors({ title, value, factors }: { title: string; value: string; factors: Factor[] }) {
+  return (
+    <details>
+      <summary><span>{title}</span><strong>{value}</strong></summary>
+      {factors.length === 0 ? <p className="muted">Wird zum Monatsanfang berechnet.</p> : (
+        <ul>{factors.filter((f) => Math.abs(f.value) >= 0.05).map((f) => <li key={f.label} className="row"><span>{f.label}</span><span>{f.value > 0 ? '+' : ''}{num.format(f.value)}</span></li>)}</ul>
+      )}
+    </details>
+  );
+}
+
+const BUDGET: [keyof Budget, string][] = [['industry', 'Industrie'], ['social', 'Soziales'], ['military', 'Militär'], ['research', 'Forschung']];
+
+export function NationView({ world, id, send, onCountry }: { world: World; id: string; send: (c: Command) => void; onCountry: (id: string) => void }) {
+  const n = world.nations[id];
+  if (!n) return null;
+  const me = world.player;
+  const own = id === me;
+  const rel = me && !own ? peek(world, me, id) : null;
+  const supply = (s: { out: number; use: number }) => `${Math.round((s.out / s.use) * 100)} % gedeckt`;
+  const links = partners(world, id);
+  const names = (ids: string[]) => ids.map((x, i) => <span key={x}>{i > 0 && ', '}<button className="link" onClick={() => onCountry(x)}>{world.nations[x].name}</button></span>);
+  const pacts = links.filter(([, r]) => r.pact).map(([x]) => x);
+  const enemies = links.filter(([, r]) => r.war || r.value < -55).sort((a, b) => a[1].value - b[1].value).slice(0, 6).map(([x]) => x);
+  const total = BUDGET.reduce((s, [k]) => s + n.budget[k], 0);
+
+  return (
+    <>
+      {rel && (
+        <section>
+          <h3>Verhältnis zu dir</h3>
+          <div className="row"><span>Stimmung</span><strong className={rel.value < -30 ? 'bad' : rel.value > 30 ? 'good' : ''}>{Math.round(rel.value)}</strong></div>
+          <div>{rel.war && <span className="tag bad">Krieg</span>}{rel.pact && <span className="tag">Bündnis</span>}{rel.trade && <span className="tag">Handel</span>}{rel.sanctions.map((s) => <span key={s} className="tag bad">Sanktionen von {world.nations[s].name}</span>)}</div>
+          <div className="actions">
+            {(Object.keys(ACTIONS) as ActionKind[]).filter((k) => available(world, me!, id, k)).map((k) => {
+              const c = chance(world, me!, id, k);
+              const extra = k === 'trade' || k === 'pact' ? ` (${c.percent} %)` : k === 'aid' ? ` (${money(aidCost(world, id))})` : k === 'improve' ? ` (${money(improveCost(world, me!))})` : '';
+              return <button key={k} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'action', kind: k, target: id })}>{ACTIONS[k]}{extra}</button>;
+            })}
+          </div>
+        </section>
+      )}
+      <section>
+        <h3>Lage</h3>
+        <Factors title="Stabilität" value={`${Math.round(n.stability)} / 100`} factors={n.stabilityFactors} />
+        <Factors title="Wachstum" value={`${num.format(n.growth)} %`} factors={n.growthFactors} />
+        <dl>
+          <dt>Wirtschaft</dt><dd>{money(n.gdp)}</dd>
+          <dt>Kasse</dt><dd className={n.treasury < 0 ? 'bad' : ''}>{money(n.treasury)}</dd>
+          <dt>Industrie</dt><dd>{num.format(n.industry)}</dd>
+          <dt>Energie</dt><dd>{supply(n.energy)}</dd>
+          <dt>Rohstoffe</dt><dd>{supply(n.materials)}</dd>
+          <dt>Personal</dt><dd>{num.format(n.manpower / 1000)} Tsd.</dd>
+          <dt>Militärstärke</dt><dd>{num.format(n.military)}</dd>
+          <dt>Technik</dt><dd>{Math.round(n.tech)} / 100</dd>
+          <dt>Ansehen</dt><dd>{Math.round(n.prestige)} / 100</dd>
+          {n.nextElection !== null && <><dt>Nächste Wahl</dt><dd>{formatDay(n.nextElection)}</dd></>}
+        </dl>
+      </section>
+      {own && (
+        <section>
+          <h3>Haushalt</h3>
+          <label className="check"><input type="checkbox" checked={world.delegate} onChange={(e) => send({ type: 'delegate', on: e.target.checked })} /> Berater entscheiden für mich</label>
+          {BUDGET.map(([k, label]) => (
+            <label key={k} className="slider"><span>{label}</span>
+              <input type="range" min={0} max={60} value={n.budget[k]} disabled={world.delegate} onChange={(e) => send({ type: 'budget', budget: { ...n.budget, [k]: +e.target.value } })} />
+              <span>{n.budget[k]}</span>
+            </label>
+          ))}
+          <p className={total > 100 ? 'bad' : 'muted'}>{total} % der Einnahmen verplant{total > 100 ? ', das macht Schulden.' : '.'}</p>
+        </section>
+      )}
+      {pacts.length > 0 && <section><h3>Bündnispartner ({pacts.length})</h3><div>{names(pacts.slice(0, 40))}</div></section>}
+      {enemies.length > 0 && <section><h3>Gegner</h3><div>{names(enemies)}</div></section>}
+    </>
+  );
+}
+
+export function Newspaper({ world, onCountry }: { world: World; onCountry: (id: string) => void }) {
+  const [open, setOpen] = useState(() => window.innerWidth > 900);
+  const [mine, setMine] = useState(false);
+  const items = world.news.filter((n) => !mine || n.ids.includes(world.player!)).slice(-60).reverse();
+  return (
+    <aside className={`news ${open ? '' : 'closed'}`}>
+      <button className="news-head" onClick={() => setOpen(!open)}>Weltzeitung {open ? '▾' : '▸'}</button>
+      {open && (
+        <>
+          {world.player && <label className="check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Nur {countries.get(world.player)?.name}</label>}
+          {items.length === 0 && <p className="muted">Noch keine Meldungen. Lass die Zeit laufen.</p>}
+          <ol>{items.map((n, i) => <li key={`${n.day}-${i}-${n.text}`} className={n.kind}><small>{formatDay(n.day)} · {n.kind}</small><button onClick={() => onCountry(n.ids[0])}>{n.text}</button></li>)}</ol>
+        </>
+      )}
+    </aside>
+  );
+}
+
+export function StartDialog({ onStart, onLoad }: { onStart: (player: string | null) => void; onLoad: (() => void) | null }) {
+  const [pick, setPick] = useState('DEU');
+  const options = [...countries.values()].filter((c) => c.pop > 100000).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  return (
+    <div className="start" role="dialog" aria-label="Neue Partie">
+      <div>
+        <h2>31. Dezember 2026</h2>
+        <p>Führe einen Staat oder sieh zu, wie sich die Welt entwickelt.</p>
+        <label>Staat
+          <select value={pick} onChange={(e) => setPick(e.target.value)}>{options.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        </label>
+        <button className="primary" onClick={() => onStart(pick)}>Regierung übernehmen</button>
+        <button onClick={() => onStart(null)}>Nur beobachten</button>
+        {onLoad && <button onClick={onLoad}>Gespeicherte Partie laden</button>}
+        <p className="muted">Spielwerte und Ereignisse sind erfunden und keine Vorhersage. Kämpfe folgen in Phase 3.</p>
+      </div>
+    </div>
+  );
+}

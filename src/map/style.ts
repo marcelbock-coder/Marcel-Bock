@@ -6,6 +6,13 @@ import { ALLIANCES } from '../data/states2026';
 const PALETTE = ['#5b7f6b', '#8a7a55', '#6d6f92', '#8c6560', '#4f7d82', '#7d8456', '#83607c', '#607a9b', '#93754d'];
 const FONT = ['Arial', 'sans-serif'];
 
+/** Färbt nach dem Verhältnis zu einem Staat. */
+export function relationColor(values: Record<string, number>, own: string): ExpressionSpecification {
+  const color = (v: number) => (v <= -55 ? '#b4434a' : v <= -20 ? '#b77a52' : v < 20 ? '#5c6370' : v < 55 ? '#5b8a72' : '#3f9d63');
+  const pairs = Object.entries(values).filter(([id]) => id !== own).flatMap(([id, v]) => [id, color(v)]);
+  return ['match', ['get', 'id'], own, '#ffd166', ...pairs, '#5c6370'] as unknown as ExpressionSpecification;
+}
+
 export function fillColor(alliance: string | null): ExpressionSpecification | string {
   const a = ALLIANCES.find((x) => x.id === alliance);
   if (a) return ['match', ['get', 'id'], a.members, a.color, '#3a4250'];

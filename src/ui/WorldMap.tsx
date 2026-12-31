@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { buildStyle, fillColor } from '../map/style';
+import { buildStyle, fillColor, relationColor } from '../map/style';
 import { cities, type City } from '../world';
 
 export interface Target { lon: number; lat: number; zoom: number; key: number }
 interface Props {
   selected: string | null;
   alliance: string | null;
+  relations: { own: string; values: Record<string, number> } | null;
   target: Target | null;
   onCountry: (id: string) => void;
   onCity: (city: City) => void;
@@ -25,7 +26,7 @@ export function WorldMap(props: Props) {
     const m = map.current;
     if (!m?.getLayer('selected')) return;
     m.setFilter('selected', ['==', ['get', 'id'], latest.current.selected ?? '']);
-    m.setPaintProperty('countries', 'fill-color', fillColor(latest.current.alliance));
+    m.setPaintProperty('countries', 'fill-color', latest.current.relations ? relationColor(latest.current.relations.values, latest.current.relations.own) : fillColor(latest.current.alliance));
   };
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function WorldMap(props: Props) {
     return () => m.remove();
   }, []);
 
-  useEffect(apply, [props.selected, props.alliance]);
+  useEffect(apply, [props.selected, props.alliance, JSON.stringify(props.relations)]);
   useEffect(() => {
     const t = props.target;
     if (t) map.current?.flyTo({ center: [t.lon, t.lat], zoom: t.zoom, speed: 1.4 });
