@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { conquered, mayTakeAll, regionName, STATUS, termsChance, type Status, type Terms } from '../sim/peace';
+import { conquered, freeable, mayTakeAll, regionName, STATUS, termsChance, type Status, type Terms } from '../sim/peace';
 import type { Command, War, World } from '../sim/types';
 
 export function Negotiation({ world, war, send }: { world: World; war: War; send: (c: Command) => void }) {
@@ -32,10 +32,11 @@ export function Negotiation({ world, war, send }: { world: World; war: War; send
         {Object.entries(STATUS).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
       </select>
       <small>{STATUS[terms.status].text}</small>
-      {allies && (
+      {(allies || held.some((p) => freeable(world, war, me, p))) && (
         <select aria-label="Beute" value={terms.spoils} onChange={(e) => set({ spoils: e.target.value as Terms['spoils'] })}>
           <option value="conqueror">Jeder behält, was er erobert hat</option>
-          <option value="me">Alles an mich (verärgert Verbündete)</option>
+          {allies && <option value="me">Alles an mich (verärgert Verbündete)</option>}
+          {held.some((p) => freeable(world, war, me, p)) && <option value="free">Alte Staaten befreien, Rest wie erobert</option>}
         </select>
       )}
       <button disabled={nothing && !war.surrender} title={chance.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'terms', war: war.id, terms })}>

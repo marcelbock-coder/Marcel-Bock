@@ -3,16 +3,19 @@ import { report } from './actions';
 import { random } from './rng';
 import { clamp, partners, peek, shift } from './relations';
 import { note } from './chronicle';
+import { MORE_CARDS } from './eventCards';
 import type { Nation, World } from './types';
 
-interface Ctx { w: World; me: Nation; other?: Nation }
+export interface Ctx { w: World; me: Nation; other?: Nation }
 interface Choice { label: string; hint: string; run: (c: Ctx) => void }
-interface Card {
+export interface Card {
   title: string;
   text: (c: Ctx) => string;
   /** Sucht einen Gegenüber; null = Karte passt gerade nicht. */
   target?: (w: World, me: string) => string | null | undefined;
   choices: Choice[];
+  /** Karte nur, wenn die Lage passt. */
+  when?: (w: World, me: string) => boolean;
 }
 
 const pick = (w: World, list: string[]) => list[Math.floor(random(w) * list.length)];
@@ -26,9 +29,9 @@ const pay = (c: Ctx, share: number) => { c.me.treasury -= c.me.gdp * share; };
 const rel = (c: Ctx, v: number) => c.other && shift(c.w, c.me.id, c.other.id, v);
 const boom = (c: Ctx, growth: number, months: number) => { c.me.shock = { growth, until: c.w.day + months * 30 }; };
 const arm = (c: Ctx, f: number) => { c.me.military *= f; };
-const choice = (label: string, hint: string, run: Choice['run']): Choice => ({ label, hint, run });
+export function choice(label: string, hint: string, run: Choice['run']): Choice { return { label, hint, run }; }
 
-export const CARDS: Record<string, Card> = {
+const BASE_CARDS: Record<string, Card> = {
   drone: {
     title: 'Aufklärungsflugzeug abgeschossen', target: rival,
     text: (c) => `${c.other!.name} hat eine unserer Maschinen abgeschossen. Die Besatzung konnte sich retten.`,
@@ -135,30 +138,35 @@ export const CARDS: Record<string, Card> = {
   },
 };
 
+// Erst beim Zugriff zusammengesetzt: die beiden Kartendateien verweisen aufeinander.
+let all: Record<string, Card> | null = null;
+export const cards = () => (all ??= { ...BASE_CARDS, ...MORE_CARDS });
+
 /** Monatlich kann eine Karte erscheinen. Bis zur Entscheidung steht die Zeit. */
 export function drawCard(w: World) {
-  if (!w.player || w.card || random(w) > 0.22) return;
-  const ids = Object.keys(CARDS).filter((id) => !w.seen.includes(id));
+  if (!w.player || w.card || random(w) > 0.4) return;
+  const me = w.player;
+  const ids = Object.keys(cards()).filter((id) => !w.seen.includes(id) && (cards()[id].when?.(w, me) ?? true));
   const id = pick(w, ids);
-  const card = CARDS[id];
+  const card = cards()[id];
   const other = card.target ? card.target(w, w.player) : undefined;
   if (other === null) return;
   // Dieselbe Karte frühestens nach fünf anderen wieder.
-  w.seen = [...w.seen, id].slice(-5);
+  w.seen = [...w.seen, id].slice(-8);
   w.card = { id, other: other ?? undefined, day: w.day };
   if (w.delegate) answer(w, 0);
 }
 
 export function cardView(w: World) {
   if (!w.card || !w.player) return null;
-  const card = CARDS[w.card.id];
+  const card = cards()[w.card.id];
   const ctx: Ctx = { w, me: w.nations[w.player], other: w.card.other ? w.nations[w.card.other] : undefined };
   return { title: card.title, text: card.text(ctx), choices: card.choices.map(({ label, hint }) => ({ label, hint })) };
 }
 
 export function answer(w: World, index: number) {
   if (!w.card || !w.player) return;
-  const card = CARDS[w.card.id];
+  const card = cards()[w.card.id];
   const chosen = card.choices[index];
   if (!chosen) return;
   const ctx: Ctx = { w, me: w.nations[w.player], other: w.card.other ? w.nations[w.card.other] : undefined };

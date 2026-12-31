@@ -65,7 +65,8 @@ export interface Army {
   supply: number; // 0..1
   fighting: boolean;
 }
-export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; surrender?: string; // Kapitulation: Der Spieler diktiert noch die Bedingungen
+export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; liberate?: string; // Befreiungskrieg für diesen Staat
+  surrender?: string; // Kapitulation: Der Spieler diktiert noch die Bedingungen
   asked?: Record<string, number>; aid?: Record<string, number>; plan?: Record<string, Plan> }
 export type PeaceKind = 'ceasefire' | 'white' | 'annex';
 
@@ -93,6 +94,10 @@ export interface World {
   applications: { id: string; bloc: string; due: number }[];
   left: Record<string, number>; // Austrittstag je Staat und Bündnis
   tributes: { from: string; to: string; share: number; until: number }[];
+  access: Record<string, number>; // Durchmarschrecht: Ablauftag je "Gast>Gastgeber"
+  renamed: Record<string, string>; // neue Staatsnamen
+  referendum: Record<string, number>; // Tag der letzten Volksabstimmung
+  resistance: Record<string, number>; // Widerstand je verlorenem Staat, ab 100 Aufstand
   treaties: Record<string, number>; // letzter Vertragsversuch je Paar
   captures: { p: number; nation: string; day: number }[];
   advisors: Advisor[];
@@ -115,6 +120,9 @@ export type Command =
   | { type: 'card'; choice: number }
   | { type: 'spy'; op: Op; target: string }
   | { type: 'agency' }
+  | { type: 'rename'; name: string }
+  | { type: 'regime' }
+  | { type: 'resist'; target: string; how: 'crush' | 'concede' }
   | { type: 'terms'; war: number; terms: Terms }
   | { type: 'bloc'; bloc: string; move: 'apply' | 'leave' }
   | { type: 'cede'; target: string; pay: boolean }

@@ -41,6 +41,13 @@ Selbstverwaltung mit Tribut; mit Verbündeten wählst du, wer die Beute bekommt.
 **Bündnisse:** Im Fenster deines Staates trittst du aus oder stellst einen Antrag (mit Bedingungen). Angriffe haben Folgen:
 Sanktionen und gekündigte Bündnisse.
 
+**Staat und Name:** Per Volksabstimmung änderst du Staatsform oder Namen. Die Namen sind regelbasierte Vorschläge
+(z. B. „Polnisches Reich“ nur mit autoritärer Führung und dazugewonnenem Land).
+**Durchmarsch:** Schickst du Armeen durch fremde Länder, wird um Erlaubnis gefragt.
+
+**Widerstand:** Verlorene Länder geben nicht auf. Es kommt zu Aufständen (nach Monaten oder erst nach Jahren), starke
+Freunde beginnen Befreiungskriege, und als Sieger kannst du alte Staaten wieder befreien.
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen

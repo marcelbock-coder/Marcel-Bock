@@ -6,9 +6,9 @@ import { citiesOf, countries, inWikidata, sitesNear, stateInfo, type City } from
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const people = (n: number) => (n >= 1e6 ? `${num.format(n / 1e6)} Mio.` : num.format(n));
 
-interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void; newGovernment?: number | null; members?: Record<string, string[]>; children?: ReactNode }
+interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void; newGovernment?: number | null; members?: Record<string, string[]>; name?: string; children?: ReactNode }
 
-export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, members, children }: Props) {
+export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, members, name, children }: Props) {
   const country = countries.get(countryId);
   const info = stateInfo(countryId);
   if (city) {
@@ -30,7 +30,7 @@ export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernme
   return (
     <aside className="panel">
       <button className="close" onClick={onClose} aria-label="Schließen">×</button>
-      <h2>{country.name}</h2>
+      <h2>{name ?? country.name}</h2>
       <div>{blocs.map((a) => <span key={a.id} className="tag" style={{ borderColor: a.color }}>{a.name}</span>)}</div>
       <dl>
         <dt>Einwohner</dt><dd>{people(country.pop)}</dd>

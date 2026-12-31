@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { borderLines } from '../map/borders';
-import { coreOf, provinces } from '../sim/geo';
+import { movedLabels } from '../map/labels';
 import { runBattleFx } from '../map/battleFx';
 import { buildStyle, fillColor, relationColor, stateColor } from '../map/style';
 import type { WarMap } from '../map/warLayers';
@@ -13,6 +13,7 @@ interface Props {
   selected: string | null;
   alliance: string | null;
   blocs?: Record<string, string[]>;
+  renamed?: Record<string, string>;
   relations: { own: string; values: Record<string, number> } | null;
   target: Target | null;
   onCountry: (id: string) => void;
@@ -42,10 +43,10 @@ export function WorldMap(props: Props) {
     if (key !== shownBorders.current) {
       shownBorders.current = key;
       if (changed) m.getSource<maplibregl.GeoJSONSource>('new-borders')!.setData(borderLines(moved));
+      m.getSource<maplibregl.GeoJSONSource>('labels')!.setData(movedLabels(moved));
     }
-    // Ein ganz übernommenes Land steht nicht mehr mit Namen auf der Karte.
-    const gone = [...new Set(Object.keys(moved).map((i) => provinces()[Number(i)].owner))].filter((id) => coreOf(id).every((i) => moved[i]));
-    m.setFilter('country-names', ['!', ['in', ['get', 'id'], ['literal', gone]]]);
+    const renamed = Object.entries(latest.current.renamed ?? {});
+    m.setLayoutProperty('country-names', 'text-field', (renamed.length ? ['match', ['get', 'id'], ...renamed.flat(), ['get', 'name']] : ['get', 'name']) as unknown as maplibregl.ExpressionSpecification);
     for (const [id, on] of [['borders', !changed], ['selected', !changed], ['borders-moved', changed], ['selected-moved', changed]] as const) {
       m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     }
@@ -119,7 +120,7 @@ export function WorldMap(props: Props) {
   }, []);
 
   useEffect(apply, [props.selected, props.alliance, JSON.stringify(props.relations), JSON.stringify(props.blocs)]);
-  useEffect(applyWar, [props.war, props.alliance, JSON.stringify(props.relations), JSON.stringify(props.blocs)]);
+  useEffect(applyWar, [props.war, JSON.stringify(props.renamed), props.alliance, JSON.stringify(props.relations), JSON.stringify(props.blocs)]);
   useEffect(() => {
     const t = props.target;
     if (t) map.current?.flyTo({ center: [t.lon, t.lat], zoom: t.zoom, speed: 1.4 });

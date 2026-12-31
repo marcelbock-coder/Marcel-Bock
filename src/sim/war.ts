@@ -2,6 +2,8 @@ import { LEVELS, rules } from './levels';
 // Krieg: Armeen ziehen von Provinz zu Provinz, Nachschub läuft von der Hauptstadt aus.
 import { report } from './actions';
 import { operationOf, planOf, type Operation } from './plan';
+import { liberate } from './resistance';
+import { hasAccess, open } from './passage';
 import { annex } from './transfer';
 import { outrage } from './blocs';
 import { capitalOf, coreOf, km, provinces } from './geo';
@@ -190,13 +192,12 @@ function supplyMap(w: World, side: string[]): Map<number, number> {
 }
 
 /** Kürzester Landweg durch das Gebiet der Kriegsparteien, ohne den Start. */
-export function findPath(w: World, war: War, from: number, to: number): number[] | null {
-  const all = new Set([...war.attackers, ...war.defenders]);
+export function findPath(w: World, war: War, from: number, to: number, guest = war.attackers[0]): number[] | null {
   const back = new Map<number, number>([[from, from]]);
   const queue = [from];
   for (let i = 0; i < queue.length && !back.has(to); i++) {
     for (const q of provinces()[queue[i]].n) {
-      if (back.has(q) || !all.has(controllerOf(w, q))) continue;
+      if (back.has(q) || !open(w, war, guest, controllerOf(w, q))) continue;
       back.set(q, queue[i]);
       queue.push(q);
     }
@@ -216,8 +217,8 @@ export function order(w: World, army: Army, to: number): boolean {
   const war = warOf(w, army.nation);
   if (!war || to === army.at) return false;
   const side = sideOf(war, army.nation)!;
-  if (![...war.attackers, ...war.defenders].includes(controllerOf(w, to))) return false;
-  const land = findPath(w, war, army.at, to);
+  if (!open(w, war, army.nation, controllerOf(w, to))) return false;
+  const land = findPath(w, war, army.at, to, army.nation);
   if (land) {
     army.path = land;
     army.wait = travelDays(w, side, army.at, land[0]);
@@ -231,7 +232,7 @@ export function order(w: World, army: Army, to: number): boolean {
 
 function retreat(w: World, war: War, a: Army) {
   const side = sideOf(war, a.nation)!;
-  const safe = provinces()[a.at].n.find((q) => side.includes(controllerOf(w, q)) && !w.armies.some((x) => x.at === q && !side.includes(x.nation)));
+  const safe = provinces()[a.at].n.find((q) => (side.includes(controllerOf(w, q)) || hasAccess(w, a.nation, controllerOf(w, q))) && !w.armies.some((x) => x.at === q && !side.includes(x.nation)));
   if (safe === undefined) { loseStrength(w, war, a, a.strength); return; }
   a.at = safe;
   a.path = [];
@@ -240,7 +241,7 @@ function retreat(w: World, war: War, a: Army) {
 function capture(w: World, war: War, a: Army, p: number) {
   const side = sideOf(war, a.nation)!;
   const previous = controllerOf(w, p);
-  if (side.includes(previous)) return;
+  if (side.includes(previous) || !enemiesOf(war, a.nation).includes(previous)) return;
   const owner = ownerOf(w, p);
   setController(w, p, side.includes(owner) ? owner : a.nation);
   w.captures.push({ p, nation: controllerOf(w, p), day: w.day });
@@ -257,6 +258,8 @@ function battle(w: World, war: War) {
       if (!side.includes(a.nation)) continue;
       const steps = supply.get(a.at);
       a.supply = steps === undefined ? (provinces()[a.at].c ? 0.6 : 0.25) : clamp(1 - Math.max(0, steps - 6) * 0.05, 0.4, 1);
+      const holder = controllerOf(w, a.at);
+      if (!war.attackers.includes(holder) && !war.defenders.includes(holder)) a.supply = 1;
       a.fighting = false;
       if (a.supply < 0.3) loseStrength(w, war, a, 0.8);
     }
@@ -266,7 +269,7 @@ function battle(w: World, war: War) {
     if (!side || a.strength <= 0 || a.path.length === 0) continue;
     if (a.wait > 0) { a.wait--; continue; }
     const next = a.path[0];
-    if (![...war.attackers, ...war.defenders].includes(controllerOf(w, next))) { a.path = []; continue; }
+    if (!open(w, war, a.nation, controllerOf(w, next))) { a.path = []; continue; }
     const foes = w.armies.filter((x) => x.at === next && x.strength > 0 && !side.includes(x.nation) && sideOf(war, x.nation));
     if (foes.length === 0) {
       a.at = next;
@@ -403,6 +406,7 @@ export function peaceChance(w: World, war: War, from: string, kind: PeaceKind): 
 
 /** Räumt Armeen und Kriegszustand ab; die Gebiete regelt der Aufrufer. */
 export function endWar(w: World, war: War) {
+  liberate(w, war);
   const all = [...war.attackers, ...war.defenders];
   w.armies = w.armies.filter((a) => !all.includes(a.nation));
   w.wars = w.wars.filter((x) => x.id !== war.id);
@@ -411,6 +415,7 @@ export function endWar(w: World, war: War) {
 
 /** Beendet den Krieg. winner nur bei Gebietsforderung. */
 export function makePeace(w: World, war: War, kind: PeaceKind, winner?: string) {
+  liberate(w, war);
   const all = [...war.attackers, ...war.defenders];
   if (kind !== 'ceasefire') {
     // Bei Gebietsforderungen behält die Siegerseite alles, was sie hält, auch in Übersee.

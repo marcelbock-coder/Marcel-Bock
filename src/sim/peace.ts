@@ -13,7 +13,7 @@ export const STATUS = {
   self: { name: 'Selbstverwaltung mit Tribut', text: 'Der alte Staat verwaltet selbst weiter und zahlt dir zehn Jahre lang Tribut. Beim ganzen Land: Protektorat.', chance: 28 },
 } as const;
 export type Status = keyof typeof STATUS;
-export interface Terms { scope: 'held' | 'all' | 'chosen'; regions: number[]; status: Status; spoils: 'conqueror' | 'me' }
+export interface Terms { scope: 'held' | 'all' | 'chosen'; regions: number[]; status: Status; spoils: 'conqueror' | 'me' | 'free' }
 
 const sides = (war: War, me: string) => (war.attackers.includes(me) ? [war.attackers, war.defenders] : [war.defenders, war.attackers]);
 
@@ -22,6 +22,13 @@ export function conquered(w: World, war: War, me: string): number[] {
   const [own, foes] = sides(war, me);
   return Object.keys(w.control).map(Number).filter((p) => own.includes(w.control[p]) && foes.includes(ownerOf(w, p)));
 }
+
+/** Land, das der Gegner früher selbst einem Dritten genommen hat. */
+export const freeable = (w: World, war: War, me: string, p: number) => {
+  const [own, foes] = sides(war, me);
+  const origin = provinces()[p].owner;
+  return !!w.nations[origin] && !own.includes(origin) && !foes.includes(origin);
+};
 
 /** Das ganze Land gibt es nur, wenn der Gegner am Ende ist. */
 export const mayTakeAll = (w: World, war: War, me: string) => {
@@ -62,7 +69,7 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
   const [own, foes] = sides(war, me);
   const enemy = foes[0];
   // Wer bekommt was? Der Eroberer behält, was er hält, oder alles geht an den Anführer.
-  const taker = (p: number) => (t.spoils === 'me' || !own.includes(w.control[p]) ? me : w.control[p]);
+  const taker = (p: number) => (t.spoils === 'free' && freeable(w, war, me, p) ? provinces()[p].owner : t.spoils !== 'conqueror' || !own.includes(w.control[p]) ? me : w.control[p]);
   const shares = new Map<string, number[]>();
   for (const p of regions) (shares.get(taker(p)) ?? shares.set(taker(p), []).get(taker(p))!).push(p);
   if (t.spoils === 'me') for (const ally of own.slice(1)) if (conquered(w, war, me).some((p) => w.control[p] === ally)) shift(w, me, ally, -25);
@@ -70,6 +77,16 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
   const whole = t.scope === 'all';
   const tribute = new Map([...shares].map(([id, list]) => [id, landShare(w, enemy, list)]));
 
+  // Befreites Land geht an den alten Staat zurück, unabhängig von der Verwaltungsform.
+  for (const [id, list] of [...shares]) {
+    const back = list.filter((p) => t.spoils === 'free' && provinces()[p].owner === id);
+    if (!back.length) continue;
+    annex(w, id, back);
+    delete w.resistance[id];
+    shift(w, id, me, 60);
+    shares.set(id, list.filter((p) => !back.includes(p)));
+    if (!shares.get(id)!.length) shares.delete(id);
+  }
   // Was nicht gefordert wird, geht zurück.
   for (const p of conquered(w, war, me)) if (!regions.includes(p)) delete w.control[p];
   for (const [id, list] of shares) {

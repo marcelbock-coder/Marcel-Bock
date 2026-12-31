@@ -10,10 +10,13 @@ import { answer, drawCard } from './cards';
 import { yearly } from './chronicle';
 import { cede, offerCession, price, treatyMonth } from './treaty';
 import { apply, blocMonth, leave } from './blocs';
+import { changeRegime, rename } from './names';
+import { resist, resistanceMonth } from './resistance';
+import { hostsOnWay, requestAccess } from './passage';
 import { occupationMonth, offerTerms } from './peace';
 import { buildAgency, intelMonth, operate } from './intel';
 import { driftSupport, FAMILIES, rulingFamily } from './politics';
-import { askHelp, atWar, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, peaceChance, sideOf, warDay, warMonth, warOf } from './war';
+import { askHelp, atWar, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, peaceChance, controllerOf, sideOf, warDay, warMonth, warOf } from './war';
 import type { Command, World } from './types';
 
 const powers = new WeakMap<World, { month: number; ids: string[] }>();
@@ -52,6 +55,7 @@ export function tick(w: World) {
     treatyMonth(w);
     occupationMonth(w);
     blocMonth(w);
+    resistanceMonth(w);
     drawCard(w);
   }
   yearly(w);
@@ -85,6 +89,9 @@ export function command(w: World, c: Command) {
   else if (c.type === 'card') answer(w, c.choice);
   else if (c.type === 'spy') operate(w, player, c.target, c.op);
   else if (c.type === 'agency') buildAgency(w, player);
+  else if (c.type === 'rename') rename(w, player, c.name);
+  else if (c.type === 'regime') changeRegime(w, player);
+  else if (c.type === 'resist') resist(w, player, c.target, c.how);
   else if (c.type === 'bloc') { if (c.move === 'apply') apply(w, player, c.bloc); else leave(w, player, c.bloc); }
   else if (c.type === 'terms') {
     const war = w.wars.find((x) => x.id === c.war);
@@ -108,7 +115,13 @@ export function command(w: World, c: Command) {
     w.generals = c.on;
     if (c.on) for (const a of w.armies) if (a.nation === player) a.manual = false;
   } else if (c.type === 'order') {
-    for (const a of w.armies) if (a.nation === player && c.armies.includes(a.id) && order(w, a, c.to)) a.manual = true;
+    const war = warOf(w, player);
+    const mine = w.armies.filter((a) => a.nation === player && c.armies.includes(a.id));
+    if (!war || !mine.length) return;
+    // Liegt fremdes Land auf dem Weg, wird zuerst um Durchmarsch gebeten.
+    const hosts = hostsOnWay(w, war, player, mine[0].at, c.to, (p) => controllerOf(w, p));
+    if (hosts && !hosts.every((h) => requestAccess(w, player, h))) return;
+    for (const a of mine) if (order(w, a, c.to)) a.manual = true;
   } else {
     const war = w.wars.find((x) => x.id === c.war);
     if (!war || !sideOf(war, player)) return;

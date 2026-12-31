@@ -1,3 +1,6 @@
+import { heldLands, resistanceMonth } from '../src/sim/resistance';
+import { movedLabels } from '../src/map/labels';
+import { changeRegime, nameOptions, rename } from '../src/sim/names';
 import { apply, conditions, leave } from '../src/sim/blocs';
 import { applyTerms, type Terms } from '../src/sim/peace';
 import { borderLines } from '../src/map/borders';
@@ -17,7 +20,7 @@ import { command, tick } from '../src/sim/tick';
 import type { World } from '../src/sim/types';
 import { seeds } from '../src/sim/useSim';
 import { advice, advisorMonth } from '../src/sim/advisors';
-import { answer, CARDS, cardView, drawCard } from '../src/sim/cards';
+import { answer, cards, cardView, drawCard } from '../src/sim/cards';
 import { asText, goals } from '../src/sim/chronicle';
 import { vote } from '../src/sim/politics';
 import { capitalOf, coreOf, provinces } from '../src/sim/geo';
@@ -150,7 +153,7 @@ describe('Politik und Spaß', () => {
   });
   it('jede Wahlmöglichkeit jeder Karte läuft ohne Fehler', () => {
     const w = make(1, 'DEU');
-    for (const [id, card] of Object.entries(CARDS)) {
+    for (const [id, card] of Object.entries(cards())) {
       card.choices.forEach((_, i) => {
         w.card = { id, other: 'RUS', day: 0 };
         expect(cardView(w)!.text).toBeTruthy();
@@ -384,5 +387,89 @@ describe('Friedensbedingungen und Bündnisse', () => {
     expect(apply(w, 'POL', 'csto')).toBe(true);
     for (let i = 0; i < 300; i++) step(w);
     expect(w.news.some((n) => /OVKS/.test(n.text) && /Mitglied|abgelehnt/.test(n.text))).toBe(true);
+  });
+});
+
+describe('Name, Durchmarsch, Ereignisse', () => {
+  const province = (owner: string, name: string) => coreOf(owner).find((i) => provinces()[i].name === name)!;
+  it('Armeen erreichen ein drittes Land, wenn die Staaten dazwischen zustimmen', () => {
+    const w = make(2, 'POL');
+    command(w, { type: 'war', target: 'MAR' });
+    const army = w.armies.find((a) => a.nation === 'POL')!;
+    const goal = coreOf('MDA')[0];
+    relation(w, 'POL', 'UKR').value = 100;
+    relation(w, 'POL', 'MDA').value = 100;
+    for (let i = 0; i < 8 && !army.path.length; i++) { w.day += 100; command(w, { type: 'order', armies: [army.id], to: goal }); }
+    expect(army.path.at(-1)).toBe(goal);
+    for (let i = 0; i < 200 && army.at !== goal; i++) step(w);
+    expect(army.at).toBe(goal);
+    expect(w.control[goal]).toBeUndefined();
+  });
+  it('Namensvorschläge hängen von der Lage ab und brauchen die Volksabstimmung', () => {
+    const w = make(1, 'POL');
+    const reich = () => nameOptions(w, 'POL').find((o) => o.name === 'Polnisches Reich')!;
+    expect(reich().allowed).toBe(false);
+    rename(w, 'POL', 'Polnisches Reich');
+    expect(w.nations.POL.name).toBe('Polen');
+    w.nations.POL.stability = 90;
+    for (const p of coreOf('MAR').slice(0, 6)) w.owner[p] = 'POL';
+    changeRegime(w, 'POL');
+    expect(w.nations.POL.democracy).toBe(false);
+    expect(w.blocs.eu).not.toContain('POL');
+    w.day += 800;
+    w.nations.POL.stability = 90;
+    expect(reich().allowed).toBe(true);
+    rename(w, 'POL', 'Polnisches Reich');
+    expect(w.nations.POL.name).toBe('Polnisches Reich');
+    expect(w.renamed.POL).toBe('Polnisches Reich');
+  });
+  it('es erscheinen viele verschiedene Ereignisse, und alle lassen sich beantworten', () => {
+    const w = make(4, 'POL');
+    command(w, { type: 'war', target: 'MAR' });
+    for (const p of coreOf('UKR').slice(0, 3)) w.owner[p] = 'POL';
+    w.control[province('MAR', provinces()[coreOf('MAR')[0]].name)] = 'POL';
+    w.nations.POL.stability = 30;
+    const seen = new Set<string>();
+    for (let i = 0; i < 600; i++) {
+      drawCard(w);
+      if (!w.card) continue;
+      seen.add(w.card.id);
+      command(w, { type: 'card', choice: i % 2 });
+      expect(w.card).toBeUndefined();
+    }
+    expect(seen.size).toBeGreaterThan(15);
+  });
+});
+
+describe('Namen auf der Karte, Widerstand, Befreiung', () => {
+  const label = (moved: Record<number, string>, id: string) => movedLabels(moved).features.find((f) => f.properties!.id === id);
+  it('der Name rückt ins Restgebiet und verschwindet mit dem Land', () => {
+    const land = coreOf('MAR');
+    const north = land.filter((p) => provinces()[p].y > 33);
+    const before = (label({}, 'MAR')!.geometry as { coordinates: number[] }).coordinates;
+    const after = (label(Object.fromEntries(north.map((p) => [p, 'POL'])), 'MAR')!.geometry as { coordinates: number[] }).coordinates;
+    expect(after).not.toEqual(before);
+    expect(after[1]).toBeLessThanOrEqual(33);
+    expect(label(Object.fromEntries(land.map((p) => [p, 'POL'])), 'MAR')).toBeUndefined();
+  });
+  it('ein untergegangenes Land kann durch Widerstand zurückkehren', () => {
+    const w = make(1, 'POL');
+    for (const p of coreOf('MAR')) w.owner[p] = 'POL';
+    expect(heldLands(w).find((g) => g.origin === 'MAR')?.holder).toBe('POL');
+    w.nations.POL.stability = 5;
+    let months = 0;
+    while (heldLands(w).some((g) => g.origin === 'MAR') && months < 600) { resistanceMonth(w); months++; w.nations.POL.stability = 5; }
+    expect(coreOf('MAR').every((p) => ownerOf(w, p) === 'MAR' || warOf(w, 'POL'))).toBeTruthy();
+    expect(months).toBeLessThan(600);
+  });
+  it('wer gegen den Besatzer siegt, kann das alte Land befreien', () => {
+    const w = make(1, 'ESP');
+    const land = coreOf('MAR').slice(0, 3);
+    for (const p of land) w.owner[p] = 'DZA';
+    command(w, { type: 'war', target: 'DZA' });
+    const war = warOf(w, 'ESP')!;
+    for (const p of land) w.control[p] = 'ESP';
+    applyTerms(w, war, 'ESP', { scope: 'held', regions: [], status: 'annex', spoils: 'free' });
+    expect(land.every((p) => ownerOf(w, p) === 'MAR' && !w.control[p])).toBe(true);
   });
 });

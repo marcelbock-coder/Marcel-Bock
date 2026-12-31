@@ -99,6 +99,8 @@ aside td, aside th { text-align: right; padding: 2px 0; }
 .terms .regions { max-height: 120px; overflow: auto; display: grid; }
 .terms button, .blocs button { background: #16213a; color: inherit; border: 1px solid #33456a; border-radius: 6px; padding: 4px 9px; font: inherit; cursor: pointer; }
 .blocs button:disabled { opacity: .5; cursor: default; }
+.blocs .option { margin: 4px 0; display: grid; justify-items: start; }
+.blocs .option small { opacity: .7; }
 .blocs ul { font-size: 12px; margin: 2px 0 6px !important; }
 @media (max-width: 1100px) { :root { --top: 118px; } }
 @media (max-width: 640px) {

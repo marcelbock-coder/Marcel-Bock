@@ -60,7 +60,7 @@ export function App() {
 
   return (
     <>
-      <WorldMap selected={countryId} alliance={alliance} blocs={world?.blocs} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)}
+      <WorldMap selected={countryId} alliance={alliance} blocs={world?.blocs} renamed={world?.renamed} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)}
         war={war} ordering={chosen.length > 0 || focusWar !== null}
         onArmy={(nation, ids) => (nation === world?.player ? setPicked(ids) : openCountry(nation))}
         onProvince={(to) => {
@@ -68,7 +68,7 @@ export function App() {
           sim.send({ type: 'order', armies: chosen, to }); setPicked([]);
         }} />
       {chosen.length > 0 && (
-        <div className="notice">{chosen.length} {chosen.length === 1 ? 'Armee' : 'Armeen'} gewählt ({provinces()[world!.armies.find((a) => a.id === chosen[0])!.at].name}). Ziel anklicken. <button className="link" onClick={() => setPicked([])}>Abbrechen</button></div>
+        <div className="notice">{chosen.length} {chosen.length === 1 ? 'Armee' : 'Armeen'} gewählt ({provinces()[world!.armies.find((a) => a.id === chosen[0])!.at].name}). Ziel anklicken. Durch fremde Länder wird Durchmarsch angefragt. <button className="link" onClick={() => setPicked([])}>Abbrechen</button></div>
       )}
       <header>
         <h1>Zeitenwende</h1>
@@ -112,7 +112,7 @@ export function App() {
       {noStreets && level === 3 && <div className="notice">Straßenkarte nicht erreichbar. Bitte Internetverbindung prüfen.</div>}
       {countryId && countries.has(countryId) && (
         <Panel countryId={countryId} city={city} onCity={openCity} onCountry={openCountry} onClose={() => { setCountry(null); setCity(null); }}
-          newGovernment={world?.nations[countryId]?.newGovernment} members={world?.blocs}>
+          newGovernment={world?.nations[countryId]?.newGovernment} members={world?.blocs} name={world?.nations[countryId]?.name}>
           {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
         </Panel>
       )}
