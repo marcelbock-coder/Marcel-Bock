@@ -1,3 +1,4 @@
+import { BREAKAWAYS } from './data/breakaways';
 import type { FeatureCollection, Point } from 'geojson';
 import airportsRaw from './data/airports.json';
 import citiesRaw from './data/cities.json';
@@ -20,6 +21,11 @@ export const portsGeo = portsRaw as unknown as FeatureCollection<Point, { name: 
 export const countries = new Map<string, Country>(
   countriesGeo.features.map((f) => [(f.properties as Country).id, f.properties as Country]),
 );
+// Staaten, die erst im Spiel entstehen: Name und Farbe stehen fest, Zahlen liefert die Simulation.
+BREAKAWAYS.forEach((b, i) => {
+  const parent = countries.get(b.parent)!;
+  countries.set(b.id, { ...parent, id: b.id, name: b.name, pop: 0, gdp: 0, color: ((parent.color + 2 + (i % 3)) % 13) + 1 });
+});
 export const cities: City[] = citiesGeo.features.map((f) => ({
   ...f.properties, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
 }));

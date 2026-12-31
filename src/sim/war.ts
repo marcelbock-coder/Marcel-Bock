@@ -25,7 +25,7 @@ const enemiesOf = (war: War, id: string) => (war.attackers.includes(id) ? war.de
 export const atWar = (w: World, a: string, b: string) => w.wars.some((x) => sideOf(x, a) && enemiesOf(x, a).includes(b) && sideOf(x, b));
 
 /** Provinzen, die einem Staat samt Eroberungen gehören. */
-const landOf = (w: World, id: string) => [...coreOf(id).filter((p) => ownerOf(w, p) === id), ...Object.keys(w.owner).map(Number).filter((p) => w.owner[p] === id && provinces()[p].owner !== id)];
+const landOf = (w: World, id: string) => [...new Set([...coreOf(id), ...Object.keys(w.owner).map(Number)])].filter((p) => ownerOf(w, p) === id);
 
 export const armyCount = (military: number) => clamp(Math.round(Math.sqrt(military) / 7), 1, 20);
 
@@ -545,16 +545,16 @@ export function sectorMove(w: World, war: War, from: string, province: number, m
 /** Selten greift ein angriffslustiger Staat einen schwachen, verfeindeten Nachbarn an. */
 export function considerWar(w: World, id: string) {
   const n = w.nations[id];
-  if (n.traits.aggression < 0.55 || n.stability < 40 || warOf(w, id) || w.wars.length >= 3) return;
+  if (n.traits.aggression < 0.55 || n.stability < 40 || warOf(w, id) || w.wars.length >= 4) return;
   for (const target of w.neighbors[id] ?? []) {
     // Den Spieler trifft es nur auf höheren Stufen, und nie im ersten Jahr.
     const boldness = target === w.player ? LEVELS[w.level].attack : 1;
     const grudge = target === w.player && w.level === 'stratege' ? -35 : -60;
     if (!w.nations[target] || !boldness || (target === w.player && w.day < 365)) continue;
-    if (peek(w, id, target).value > grudge || !canDeclare(w, id, target)) continue;
+    if (peek(w, id, target).value > (target === w.player ? grudge : -50) || !canDeclare(w, id, target)) continue;
     const defenders = defendersOf(w, id, target);
     if (defenders.some((d) => NUCLEAR.includes(d))) continue;
-    const needed = target === w.player && w.level === 'stratege' ? 1.1 : 1.8;
+    const needed = target === w.player ? (w.level === 'stratege' ? 1.1 : 1.8) : 1.3;
     if (n.military < defenders.reduce((s, d) => s + w.nations[d].military, 0) * needed) continue;
     if (random(w) < 0.06 * n.traits.aggression * boldness) { declareWar(w, id, target); return; }
   }

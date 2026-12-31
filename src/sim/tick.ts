@@ -1,3 +1,5 @@
+import { secessionMonth } from './secession';
+import { tensionMonth } from './tension';
 import { act } from './actions';
 import { aiBudget, aiTurn } from './ai';
 import { dateOf } from './calendar';
@@ -56,6 +58,8 @@ export function tick(w: World) {
     occupationMonth(w);
     blocMonth(w);
     resistanceMonth(w);
+    secessionMonth(w);
+    tensionMonth(w);
     drawCard(w);
   }
   yearly(w);

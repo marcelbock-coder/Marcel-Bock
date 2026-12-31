@@ -1,4 +1,5 @@
 // Verlorene Länder geben nicht auf: Widerstand, Aufstände und Befreiungskriege.
+import { homeOf } from './secession';
 import { report } from './actions';
 import { note } from './chronicle';
 import { provinces } from './geo';
@@ -14,7 +15,7 @@ export interface Held { origin: string; holder: string; land: number[] }
 export function heldLands(w: World): Held[] {
   const groups = new Map<string, Held>();
   for (const p of new Set([...Object.keys(w.owner), ...Object.keys(w.control)].map(Number))) {
-    const origin = provinces()[p].owner;
+    const origin = homeOf(w, p);
     const holder = controllerOf(w, p);
     if (holder === origin || !w.nations[origin]) continue;
     const war = warOf(w, holder);
@@ -71,7 +72,7 @@ function liberation(w: World, g: Held) {
 /** Beim Kriegsende geht befreites Land an den alten Staat zurück. */
 export function liberate(w: World, war: War) {
   if (!war.liberate) return;
-  const land = Object.keys(w.control).map(Number).filter((p) => war.attackers.includes(w.control[p]) && provinces()[p].owner === war.liberate && ownerOf(w, p) !== war.liberate);
+  const land = Object.keys(w.control).map(Number).filter((p) => war.attackers.includes(w.control[p]) && homeOf(w, p) === war.liberate && ownerOf(w, p) !== war.liberate);
   if (!land.length) return;
   free(w, war.liberate, land);
   relation(w, war.liberate, war.attackers[0]).value = 70;

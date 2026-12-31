@@ -112,7 +112,7 @@ export function App() {
       {noStreets && level === 3 && <div className="notice">Straßenkarte nicht erreichbar. Bitte Internetverbindung prüfen.</div>}
       {countryId && countries.has(countryId) && (
         <Panel countryId={countryId} city={city} onCity={openCity} onCountry={openCountry} onClose={() => { setCountry(null); setCity(null); }}
-          newGovernment={world?.nations[countryId]?.newGovernment} members={world?.blocs} name={world?.nations[countryId]?.name}>
+          newGovernment={world?.nations[countryId]?.newGovernment} members={world?.blocs} name={world?.nations[countryId]?.name} pop={world?.nations[countryId]?.pop}>
           {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
         </Panel>
       )}

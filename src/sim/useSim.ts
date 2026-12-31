@@ -85,6 +85,7 @@ export function useSim() {
       saved.battles ??= [];
       saved.captures ??= [];
       saved.treaties ??= {};
+      saved.born ??= {};
       saved.resistance ??= {};
       saved.access ??= {};
       saved.renamed ??= {};

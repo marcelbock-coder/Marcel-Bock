@@ -98,6 +98,7 @@ export interface World {
   renamed: Record<string, string>; // neue Staatsnamen
   referendum: Record<string, number>; // Tag der letzten Volksabstimmung
   resistance: Record<string, number>; // Widerstand je verlorenem Staat, ab 100 Aufstand
+  born: Record<number, string>; // Regionen neu entstandener Staaten
   treaties: Record<string, number>; // letzter Vertragsversuch je Paar
   captures: { p: number; nation: string; day: number }[];
   advisors: Advisor[];

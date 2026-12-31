@@ -1,4 +1,5 @@
 // Weitere Krisenkarten mit spürbaren Folgen. Alle Vorfälle sind erfunden.
+import { homeOf } from './secession';
 import { choice, type Card, type Ctx } from './cards';
 import { report } from './actions';
 import { provinces } from './geo';
@@ -17,7 +18,7 @@ const armies = (c: Ctx, v: number) => { for (const a of c.w.armies) if (a.nation
 
 const pick = <T>(w: World, list: T[]) => list[Math.floor(random(w) * list.length)];
 /** Dazugewonnene Regionen: Dort kann es Aufstände geben. */
-const newLand = (w: World, me: string) => Object.keys(w.owner).map(Number).filter((p) => ownerOf(w, p) === me && provinces()[p].owner !== me);
+const newLand = (w: World, me: string) => Object.keys(w.owner).map(Number).filter((p) => ownerOf(w, p) === me && homeOf(w, p) !== me);
 const great = (w: World, me: string) => pick(w, ['USA', 'CHN'].filter((id) => id !== me && w.nations[id])) ?? null;
 const enemy = (w: World, me: string) => { const war = warOf(w, me); return war ? (war.attackers.includes(me) ? war.defenders : war.attackers)[0] : null; };
 const friend = (w: World, me: string) => pick(w, partners(w, me).filter(([id, r]) => r.value > 25 && w.nations[id].gdp > 2e5).map(([id]) => id)) ?? null;
@@ -26,8 +27,11 @@ const friend = (w: World, me: string) => pick(w, partners(w, me).filter(([id, r]
 function loseRegions(c: Ctx, part: number) {
   const land = newLand(c.w, c.me.id);
   const back = land.slice(0, Math.max(1, Math.round(land.length * part)));
-  for (const p of back) delete c.w.owner[p];
-  if (back.length) report(c.w, 'krise', `${c.me.name} verliert ${back.length === 1 ? provinces()[back[0]].name : `${back.length} Regionen`}.`, [c.me.id, provinces()[back[0]].owner]);
+  for (const p of back) {
+    if (homeOf(c.w, p) === provinces()[p].owner) delete c.w.owner[p];
+    else c.w.owner[p] = homeOf(c.w, p);
+  }
+  if (back.length) report(c.w, 'krise', `${c.me.name} verliert ${back.length === 1 ? provinces()[back[0]].name : `${back.length} Regionen`}.`, [c.me.id, homeOf(c.w, back[0])]);
 }
 
 export const MORE_CARDS: Record<string, Card> = {

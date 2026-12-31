@@ -1,3 +1,5 @@
+import { BREAKAWAYS } from '../src/data/breakaways';
+import { mayBreakAway, secede } from '../src/sim/secession';
 import { heldLands, resistanceMonth } from '../src/sim/resistance';
 import { movedLabels } from '../src/map/labels';
 import { changeRegime, nameOptions, rename } from '../src/sim/names';
@@ -472,4 +474,53 @@ describe('Namen auf der Karte, Widerstand, Befreiung', () => {
     applyTerms(w, war, 'ESP', { scope: 'held', regions: [], status: 'annex', spoils: 'free' });
     expect(land.every((p) => ownerOf(w, p) === 'MAR' && !w.control[p])).toBe(true);
   });
+});
+
+describe('Neue Staaten und Kriege ohne den Spieler', () => {
+  it('jede mögliche Abspaltung hat Regionen', () => {
+    make(1, 'POL');
+    for (const b of BREAKAWAYS) expect(coreOf(b.id).length, b.name).toBeGreaterThan(0);
+  });
+  it('eine Region wird zum eigenen Staat mit Menschen, Name und Grenze', () => {
+    const w = make(1, 'POL');
+    const spain = w.nations.ESP.pop;
+    const b = BREAKAWAYS.find((x) => x.id === 'X_CAT')!;
+    expect(mayBreakAway(w, b)).toBe(true);
+    secede(w, b, false);
+    expect(w.nations.X_CAT.pop).toBeGreaterThan(1e6);
+    expect(w.nations.ESP.pop).toBeLessThan(spain);
+    expect(coreOf('X_CAT').every((p) => ownerOf(w, p) === 'X_CAT')).toBe(true);
+    expect(mayBreakAway(w, b)).toBe(false);
+    expect(movedLabels(w.owner).features.some((f) => f.properties!.id === 'X_CAT')).toBe(true);
+    expect(heldLands(w).some((g) => g.origin === 'ESP')).toBe(false);
+    for (let i = 0; i < 400; i++) step(w);
+  });
+  it('eine gewaltsame Abspaltung führt zum Krieg, ohne dass der Spieler beteiligt ist', () => {
+    const w = make(1, 'POL');
+    secede(w, BREAKAWAYS.find((x) => x.id === 'X_DAR')!, true);
+    const war = warOf(w, 'X_DAR')!;
+    expect(war.attackers).toContain('SDN');
+    expect(w.armies.some((a) => a.nation === 'X_DAR')).toBe(true);
+    for (let i = 0; i < 900; i++) step(w);
+  });
+  it('in zehn Jahren entstehen Kriege von selbst, aber kein Weltenbrand', () => {
+    let wars = 0;
+    let states = 0;
+    let most = 0;
+    for (const seed of [1, 2, 3]) {
+      const w = make(seed, 'CHE');
+      const seen = new Set<number>(w.wars.map((x) => x.id));
+      const start = seen.size;
+      for (let i = 0; i < 3650; i++) {
+        step(w);
+        for (const x of w.wars) seen.add(x.id);
+        most = Math.max(most, w.wars.length);
+      }
+      wars += seen.size - start;
+      states += Object.keys(w.nations).filter((id) => id.startsWith('X_')).length;
+    }
+    console.log(`Drei Läufe über zehn Jahre: ${wars} neue Kriege, ${states} neue Staaten, höchstens ${most} Kriege gleichzeitig`);
+    expect(wars).toBeGreaterThan(3);
+    expect(wars).toBeLessThan(60);
+  }, 60000);
 });

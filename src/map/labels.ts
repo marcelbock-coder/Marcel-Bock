@@ -1,7 +1,7 @@
 // Ländernamen dorthin setzen, wo das Land nach Gebietsverlusten noch liegt.
 import type { FeatureCollection } from 'geojson';
 import { coreOf, provinces } from '../sim/geo';
-import { labelsGeo } from '../world';
+import { countries, labelsGeo } from '../world';
 
 /** Mitte des größten zusammenhängenden Restgebiets. */
 function center(land: number[]): [number, number] {
@@ -21,13 +21,18 @@ function center(land: number[]): [number, number] {
 
 export function movedLabels(moved: Record<number, string>): FeatureCollection {
   const losers = new Set(Object.keys(moved).map((p) => provinces()[Number(p)].owner));
+  // Neu entstandene Staaten bekommen einen eigenen Namen auf der Karte.
+  const born = [...new Set(Object.values(moved))].filter((id) => id.startsWith('X_')).map((id) => ({
+    type: 'Feature' as const, properties: { id, name: countries.get(id)!.name, rank: 5 },
+    geometry: { type: 'Point' as const, coordinates: center(Object.keys(moved).map(Number).filter((p) => moved[p] === id)) },
+  }));
   return {
     type: 'FeatureCollection',
-    features: labelsGeo.features.flatMap((f) => {
+    features: (born as FeatureCollection['features']).concat(labelsGeo.features.flatMap((f) => {
       const id = (f.properties as { id: string }).id;
       if (!losers.has(id)) return [f];
       const land = coreOf(id).filter((p) => !moved[p] || moved[p] === id);
       return land.length ? [{ ...f, geometry: { type: 'Point' as const, coordinates: center(land) } }] : [];
-    }),
+    })),
   };
 }

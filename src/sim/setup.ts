@@ -41,7 +41,7 @@ const FRIENDS: [string, string, number, boolean][] = [
 ];
 
 export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: number, player: string | null, level: Level = 'offizier', ironman = false): World {
-  const w: World = { seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, intel: {}, battles: [], captures: [], treaties: {}, resistance: {}, access: {}, renamed: {}, referendum: {}, blocs: createBlocs(), applications: [], left: {}, tributes: [], nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: true, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
+  const w: World = { seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, intel: {}, battles: [], captures: [], treaties: {}, born: {}, resistance: {}, access: {}, renamed: {}, referendum: {}, blocs: createBlocs(), applications: [], left: {}, tributes: [], nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: true, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
   for (const s of seeds) {
     const pop = Math.max(s.pop, 10000);
     const gdp = Math.max(s.gdp, 200);

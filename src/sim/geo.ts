@@ -1,18 +1,25 @@
+import { BREAKAWAYS } from '../data/breakaways';
 /** Feste Geografie: Sie gehört nicht zum Spielstand und wird Worker und Oberfläche einmal übergeben. */
 export interface Province { name: string; owner: string; x: number; y: number; n: number[]; c: number }
 export interface Geo { provinces: Province[]; capitals: Record<string, number> }
 
 let geo: Geo = { provinces: [], capitals: {} };
 let byOwner = new Map<string, number[]>();
+// Regionen der Staaten, die erst im Spiel entstehen können.
+let latent = new Map<string, number[]>();
 
 export function setGeo(next: Geo) {
   geo = next;
   byOwner = new Map();
   geo.provinces.forEach((p, i) => (byOwner.get(p.owner) ?? byOwner.set(p.owner, []).get(p.owner)!).push(i));
+  latent = new Map(BREAKAWAYS.map((b) => {
+    const fits = typeof b.regions === 'function' ? b.regions : (p: Province) => (b.regions as string[]).includes(p.name);
+    return [b.id, (byOwner.get(b.parent) ?? []).filter((i) => fits(geo.provinces[i]))];
+  }));
 }
 export const provinces = () => geo.provinces;
-export const capitalOf = (id: string): number | undefined => geo.capitals[id] ?? byOwner.get(id)?.[0];
-export const coreOf = (id: string): number[] => byOwner.get(id) ?? [];
+export const capitalOf = (id: string): number | undefined => geo.capitals[id] ?? coreOf(id)[0];
+export const coreOf = (id: string): number[] => byOwner.get(id) ?? latent.get(id) ?? [];
 
 export function km(a: number, b: number): number {
   const p = geo.provinces[a];

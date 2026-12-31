@@ -1,4 +1,5 @@
 // Friedensverhandlung: Was gefordert wird, wie es verwaltet wird und wer es bekommt.
+import { homeOf } from './secession';
 import { report } from './actions';
 import { coreOf, provinces } from './geo';
 import { random } from './rng';
@@ -26,7 +27,7 @@ export function conquered(w: World, war: War, me: string): number[] {
 /** Land, das der Gegner früher selbst einem Dritten genommen hat. */
 export const freeable = (w: World, war: War, me: string, p: number) => {
   const [own, foes] = sides(war, me);
-  const origin = provinces()[p].owner;
+  const origin = homeOf(w, p);
   return !!w.nations[origin] && !own.includes(origin) && !foes.includes(origin);
 };
 
@@ -69,7 +70,7 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
   const [own, foes] = sides(war, me);
   const enemy = foes[0];
   // Wer bekommt was? Der Eroberer behält, was er hält, oder alles geht an den Anführer.
-  const taker = (p: number) => (t.spoils === 'free' && freeable(w, war, me, p) ? provinces()[p].owner : t.spoils !== 'conqueror' || !own.includes(w.control[p]) ? me : w.control[p]);
+  const taker = (p: number) => (t.spoils === 'free' && freeable(w, war, me, p) ? homeOf(w, p) : t.spoils !== 'conqueror' || !own.includes(w.control[p]) ? me : w.control[p]);
   const shares = new Map<string, number[]>();
   for (const p of regions) (shares.get(taker(p)) ?? shares.set(taker(p), []).get(taker(p))!).push(p);
   if (t.spoils === 'me') for (const ally of own.slice(1)) if (conquered(w, war, me).some((p) => w.control[p] === ally)) shift(w, me, ally, -25);
@@ -79,7 +80,7 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
 
   // Befreites Land geht an den alten Staat zurück, unabhängig von der Verwaltungsform.
   for (const [id, list] of [...shares]) {
-    const back = list.filter((p) => t.spoils === 'free' && provinces()[p].owner === id);
+    const back = list.filter((p) => t.spoils === 'free' && homeOf(w, p) === id);
     if (!back.length) continue;
     annex(w, id, back);
     delete w.resistance[id];

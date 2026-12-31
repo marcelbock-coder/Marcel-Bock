@@ -48,6 +48,9 @@ Sanktionen und gekündigte Bündnisse.
 **Widerstand:** Verlorene Länder geben nicht auf. Es kommt zu Aufständen (nach Monaten oder erst nach Jahren), starke
 Freunde beginnen Befreiungskriege, und als Sieger kannst du alte Staaten wieder befreien.
 
+**Die Welt bewegt sich selbst:** Spannungen zwischen anderen Staaten können zum Krieg werden, und bei Unruhe spalten sich
+Regionen ab (Liste in `src/data/breakaways.ts`, ein Spielszenario).
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen

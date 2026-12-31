@@ -1,4 +1,5 @@
 // Staatsname und Staatsform per Volksabstimmung. Die Vorschläge folgen festen Regeln aus der Lage des Landes.
+import { homeOf } from './secession';
 import { countries } from '../world';
 import { report } from './actions';
 import { leave } from './blocs';
@@ -22,7 +23,7 @@ const ADJECTIVE: Record<string, string> = Object.fromEntries(
 
 export const baseName = (id: string) => countries.get(id)?.name ?? id;
 /** Regionen, die das Land über seine alten Grenzen hinaus dazugewonnen hat. */
-export const gained = (w: World, id: string) => Object.keys(w.owner).filter((p) => ownerOf(w, +p) === id).length;
+export const gained = (w: World, id: string) => Object.keys(w.owner).filter((p) => ownerOf(w, +p) === id && homeOf(w, +p) !== id).length;
 
 export interface Option { name: string; why: string; allowed: boolean; bonus: number }
 
