@@ -1,4 +1,5 @@
 // Parteien und Wahlen.
+import { PARTIES_1936 } from '../data/epoch1936';
 import { BLOCS, PARTIES } from '../data/parties2026';
 import { report } from './actions';
 import { random } from './rng';
@@ -16,7 +17,10 @@ export const FAMILIES: Record<Family, { budget: Partial<Budget>; traits: Partial
 };
 
 export function createParties(w: World, id: string, democracy: boolean): Nation['parties'] {
-  if (PARTIES[id]) return PARTIES[id].map((x) => ({ ...x }));
+  if (w.epoch === 1936) {
+    const then = PARTIES_1936[id];
+    if (then) return then.map(([name, family, gov, support]) => ({ name, family, gov, support }));
+  } else if (PARTIES[id]) return PARTIES[id].map((x) => ({ ...x }));
   if (!democracy) return [];
   const ruling = Math.floor(random(w) * BLOCS.length);
   return BLOCS.map(([name, family], i) => ({ name, family, gov: i === ruling, support: 18 + random(w) * 14 + (i === ruling ? 8 : 0) }));

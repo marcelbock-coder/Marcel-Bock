@@ -1,3 +1,4 @@
+import { EPOCHS, statesOf, type Epoch } from '../sim/epoch';
 import { useState } from 'react';
 import { ACTIONS, aidCost, available, chance, improveCost } from '../sim/actions';
 import { formatDay } from '../sim/calendar';
@@ -148,18 +149,25 @@ export function Newspaper({ world, onCountry, send, onShow, front }: { world: Wo
   );
 }
 
-export interface NewGame { player: string | null; level: Level; ironman: boolean; tutorial: boolean }
+export interface NewGame { era: Epoch; player: string | null; level: Level; ironman: boolean; tutorial: boolean }
 
 export function StartDialog({ onStart, onLoad, onIronman }: { onStart: (game: NewGame) => void; onLoad: (() => void) | null; onIronman: (() => void) | null }) {
+  const [era, setEra] = useState<Epoch>(2026);
   const [pick, setPick] = useState('DEU');
   const [level, setLevel] = useState<Level>('offizier');
   const [ironman, setIronman] = useState(false);
   const [tutorial, setTutorial] = useState(() => !tutorialSeen());
-  const options = [...countries.values()].filter((c) => c.pop > 100000).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const options = statesOf(era);
   return (
     <div className="start" role="dialog" aria-label="Neue Partie">
       <div>
-        <h2>31. Dezember 2026</h2>
+        <h2>{EPOCHS[era]}</h2>
+        <label>Einstieg
+          <select value={era} onChange={(e) => { setEra(Number(e.target.value) as Epoch); setPick('DEU'); }}>
+            {Object.entries(EPOCHS).reverse().map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        {era === 1936 && <p className="muted">Grenzen nur grob (auf heutige Regionen gerundet), Kolonien beim Mutterland. Personen und Zahlen sind noch ungeprüft.</p>}
         <p>Führe einen Staat oder sieh zu, wie sich die Welt entwickelt.</p>
         <label>Staat
           <select value={pick} onChange={(e) => setPick(e.target.value)}>{options.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
@@ -174,9 +182,9 @@ export function StartDialog({ onStart, onLoad, onIronman }: { onStart: (game: Ne
         <label className="check"><input type="checkbox" checked={tutorial} onChange={(e) => setTutorial(e.target.checked)} /> Einführung anzeigen</label>
         <button className="primary" onClick={() => {
           if (ironman && onIronman && !window.confirm('Es gibt schon eine Ironman-Partie. Wirklich überschreiben?')) return;
-          onStart({ player: pick, level, ironman, tutorial });
+          onStart({ era, player: pick, level, ironman, tutorial });
         }}>Regierung übernehmen</button>
-        <button onClick={() => onStart({ player: null, level: 'offizier', ironman: false, tutorial: false })}>Nur beobachten</button>
+        <button onClick={() => onStart({ era, player: null, level: 'offizier', ironman: false, tutorial: false })}>Nur beobachten</button>
         {onLoad && <button onClick={onLoad}>Gespeicherte Partie laden</button>}
         {onIronman && <button onClick={onIronman}>Ironman-Partie fortsetzen</button>}
         <p className="muted">Spielwerte, Ereignisse und Kriegsverläufe sind erfunden und keine Vorhersage.</p>

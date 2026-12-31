@@ -71,6 +71,7 @@ export interface War { id: number; attackers: string[]; defenders: string[]; sta
 export type PeaceKind = 'ceasefire' | 'white' | 'annex';
 
 export interface World {
+  epoch: 1936 | 2026;
   seed: number;
   rng: number;
   day: number;

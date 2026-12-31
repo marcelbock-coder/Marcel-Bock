@@ -34,7 +34,7 @@ export function Intel({ world, id, send }: { world: World; id: string; send: (c:
             const o = odds(world, me, id, op);
             return (
               <button key={op} disabled={wait > 0} title={`${OPS[op].text}\nKosten ${money(opCost(world, me, op))}`} onClick={() => send({ type: 'spy', op, target: id })}>
-                {OPS[op].name} ({o.success} %, Risiko {o.exposed} %)
+                {op === 'cyber' && world.epoch === 1936 ? 'Sabotage' : OPS[op].name} ({o.success} %, Risiko {o.exposed} %)
               </button>
             );
           })}

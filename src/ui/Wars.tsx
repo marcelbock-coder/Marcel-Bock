@@ -31,7 +31,7 @@ function Council({ world, war, send, onPoint, choosing, onChooseFocus }: { world
   const enemies = war.attackers.includes(me) ? war.defenders : war.attackers;
   const strength = (ids: string[]) => world.armies.filter((a) => ids.includes(a.nation)).reduce((s, a) => s + a.strength * (1 + world.nations[a.nation].tech / 100), 0);
   const ratio = strength(side) / (strength(enemies) + 1);
-  const advised: Operation = ratio > 1.5 ? 'offensive' : ratio < 0.8 ? 'defence' : world.nations[me].treasury > 0 ? 'drones' : 'encircle';
+  const advised: Operation = ratio > 1.5 ? 'offensive' : ratio < 0.8 ? 'defence' : world.nations[me].treasury > 0 && world.epoch !== 1936 ? 'drones' : 'encircle';
   const allies = side.filter((x) => x !== me);
   return (
     <div className="council">
@@ -43,7 +43,7 @@ function Council({ world, war, send, onPoint, choosing, onChooseFocus }: { world
       {leads ? (
         <>
           <select aria-label="Operation" value={plan.op} onChange={(e) => send({ type: 'operation', war: war.id, op: e.target.value as Operation })}>
-            {Object.entries(OPERATIONS).map(([id, o]) => <option key={id} value={id}>{o.name}{o.cost ? ` (${num.format(world.nations[me].gdp * o.cost / 1000)} Mrd. $ im Monat)` : ''}</option>)}
+            {Object.entries(OPERATIONS).filter(([id]) => world.epoch !== 1936 || id !== 'drones').map(([id, o]) => <option key={id} value={id}>{o.name}{o.cost ? ` (${num.format(world.nations[me].gdp * o.cost / 1000)} Mrd. $ im Monat)` : ''}</option>)}
           </select>
           <small>{OPERATIONS[plan.op].text}</small>
           <div className="row">

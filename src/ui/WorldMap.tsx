@@ -1,3 +1,5 @@
+import { epoch } from '../sim/epoch';
+import { citiesGeo } from '../world';
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -35,10 +37,18 @@ export function WorldMap(props: Props) {
   latest.current = props;
 
   const shownBorders = useRef('{}');
+  const shownEpoch = useRef(2026);
   const applyBorders = () => {
     const m = map.current!;
     const moved = latest.current.war.moved;
     const changed = Object.keys(moved).length > 0;
+    // Städtenamen und moderne Häfen/Flughäfen hängen vom Zeiteinstieg ab.
+    if (epoch() !== shownEpoch.current) {
+      shownEpoch.current = epoch();
+      shownBorders.current = '';
+      m.getSource<maplibregl.GeoJSONSource>('cities')!.setData(citiesGeo);
+      for (const id of ['airports', 'ports']) m.setLayoutProperty(id, 'visibility', epoch() === 2026 ? 'visible' : 'none');
+    }
     const key = JSON.stringify(moved);
     if (key !== shownBorders.current) {
       shownBorders.current = key;
@@ -50,7 +60,7 @@ export function WorldMap(props: Props) {
     for (const [id, on] of [['borders', !changed], ['selected', !changed], ['borders-moved', changed], ['selected-moved', changed]] as const) {
       m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     }
-    const sel = latest.current.selected ?? '';
+    const sel = latest.current.selected ?? '-';
     m.setFilter('selected-moved', ['any', ['==', ['get', 'a'], sel], ['==', ['get', 'b'], sel]]);
   };
   const applyWar = () => {

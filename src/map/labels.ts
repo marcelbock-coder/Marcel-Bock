@@ -1,6 +1,7 @@
 // Ländernamen dorthin setzen, wo das Land nach Gebietsverlusten noch liegt.
 import type { FeatureCollection } from 'geojson';
-import { coreOf, provinces } from '../sim/geo';
+import { MODERN_OWNER } from '../sim/epoch';
+import { provinces } from '../sim/geo';
 import { countries, labelsGeo } from '../world';
 
 /** Mitte des größten zusammenhängenden Restgebiets. */
@@ -19,20 +20,16 @@ function center(land: number[]): [number, number] {
   return [near.x, near.y];
 }
 
+/** Namen neu setzen: für Staaten mit geändertem Gebiet, neuem Namen oder die es heute nicht gibt. */
 export function movedLabels(moved: Record<number, string>): FeatureCollection {
-  const losers = new Set(Object.keys(moved).map((p) => provinces()[Number(p)].owner));
-  // Neu entstandene Staaten bekommen einen eigenen Namen auf der Karte.
-  const born = [...new Set(Object.values(moved))].filter((id) => id.startsWith('X_')).map((id) => ({
-    type: 'Feature' as const, properties: { id, name: countries.get(id)!.name, rank: 5 },
-    geometry: { type: 'Point' as const, coordinates: center(Object.keys(moved).map(Number).filter((p) => moved[p] === id)) },
+  const owner = (p: number) => moved[p] ?? MODERN_OWNER[p];
+  const changed = new Set(Object.keys(moved).flatMap((p) => [MODERN_OWNER[Number(p)], moved[Number(p)]]));
+  const land = new Map<string, number[]>();
+  MODERN_OWNER.forEach((_, p) => { if (changed.has(owner(p))) (land.get(owner(p)) ?? land.set(owner(p), []).get(owner(p))!).push(p); });
+  const kept = labelsGeo.features.filter((f) => !changed.has((f.properties as { id: string }).id));
+  const set = [...land].filter(([id]) => countries.has(id)).map(([id, list]) => ({
+    type: 'Feature' as const, properties: { id, name: countries.get(id)!.name, rank: countries.get(id)!.rank },
+    geometry: { type: 'Point' as const, coordinates: center(list) },
   }));
-  return {
-    type: 'FeatureCollection',
-    features: (born as FeatureCollection['features']).concat(labelsGeo.features.flatMap((f) => {
-      const id = (f.properties as { id: string }).id;
-      if (!losers.has(id)) return [f];
-      const land = coreOf(id).filter((p) => !moved[p] || moved[p] === id);
-      return land.length ? [{ ...f, geometry: { type: 'Point' as const, coordinates: center(land) } }] : [];
-    })),
-  };
+  return { type: 'FeatureCollection', features: [...kept, ...set] };
 }

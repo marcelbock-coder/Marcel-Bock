@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import neighbors from '../data/neighbors.json';
 import provinceInfo from '../data/provinceInfo.json';
 import { cities, countries, stateInfo } from '../world';
-import { buildGeo, setGeo } from './geo';
+import { epoch, setEpoch, type Epoch } from './epoch';
+import { provinces } from './geo';
+import { STATES_1936 } from '../data/epoch1936';
 import { createBlocs } from './blocs';
 import { createAdvisors } from './advisors';
 import { formatDay } from './calendar';
@@ -16,11 +18,22 @@ const SAVE = 'zeitenwende.save';
 // Ironman hat einen eigenen Platz, damit normales Speichern ihn nie überschreibt.
 const IRON = 'zeitenwende.ironman';
 
-export const seeds = (): Seed[] =>
-  [...countries.values()].filter((c) => stateInfo(c.id) || c.id === 'DNK').map(({ id, name, pop, gdp, lx, ly }) => ({ id, name, pop, gdp, lx, ly }));
+export const seeds = (era: Epoch = 2026): Seed[] =>
+  [...countries.values()]
+    .filter((c) => (era === 1936 ? STATES_1936.some(([id]) => id === c.id) : !c.id.startsWith('X_') && (stateInfo(c.id) || c.id === 'DNK')))
+    .map(({ id, name, pop, gdp, lx, ly }) => ({ id, name, pop, gdp, lx, ly }));
 
-export const geo = () => buildGeo(provinceInfo, cities.filter((c) => c.capital));
-setGeo(geo());
+/** Wer grenzt an wen? Für 1936 aus den Regionen abgeleitet. */
+export function neighborsOf(era: Epoch): World['neighbors'] {
+  if (era === 2026) return neighbors;
+  const near: Record<string, Set<string>> = {};
+  for (const p of provinces()) for (const q of p.n) {
+    const other = provinces()[q].owner;
+    if (other !== p.owner) (near[p.owner] ??= new Set()).add(other);
+  }
+  return Object.fromEntries(Object.entries(near).map(([id, set]) => [id, [...set]]));
+}
+setEpoch(2026);
 
 export function useSim() {
   const worker = useRef<Worker | null>(null);
@@ -44,9 +57,13 @@ export function useSim() {
 
   useEffect(() => {
     const w = new SimWorker();
-    w.onmessage = (e: MessageEvent<World>) => { latest.current = e.data; autosave(paused.current); setWorld(e.data); };
+    w.onmessage = (e: MessageEvent<World>) => {
+      // Nachzügler aus dem vorigen Zeiteinstieg verwerfen.
+      if (e.data.epoch !== epoch()) return;
+      latest.current = e.data; autosave(paused.current); setWorld(e.data);
+    };
     worker.current = w;
-    w.postMessage({ type: 'geo', geo: geo() } satisfies ToWorker);
+    w.postMessage({ type: 'epoch', epoch: 2026 } satisfies ToWorker);
     const leave = () => autosave(true);
     window.addEventListener('pagehide', leave);
     return () => { window.removeEventListener('pagehide', leave); w.terminate(); };
@@ -58,11 +75,15 @@ export function useSim() {
     speed,
     setSpeed,
     saveFailed,
-    start: (player: string | null, level: Level = 'offizier', ironman = false) => {
+    start: (era: Epoch, player: string | null, level: Level = 'offizier', ironman = false) => {
+      latest.current = null;
+      setWorld(null);
+      setEpoch(era);
+      post({ type: 'epoch', epoch: era });
       paused.current = true;
       savedMonth.current = '';
       setSpeedState(0);
-      post({ type: 'new', seeds: seeds(), neighbors, seed: Date.now() % 2147483647, player, level, ironman });
+      post({ type: 'new', seeds: seeds(era), neighbors: neighborsOf(era), seed: Date.now() % 2147483647, player, level, ironman });
     },
     send: (command: Command) => post({ type: 'command', command }),
     save: () => { try { localStorage.setItem(SAVE, JSON.stringify(world)); return true; } catch { return false; } },
@@ -70,6 +91,11 @@ export function useSim() {
       const text = readSave(ironman ? IRON : SAVE);
       if (!text) return;
       const saved = JSON.parse(text) as World;
+      saved.epoch ??= 2026;
+      latest.current = null;
+      setWorld(null);
+      setEpoch(saved.epoch);
+      post({ type: 'epoch', epoch: saved.epoch });
       // Spielstände aus Phase 2 kennen noch keinen Krieg.
       Object.assign(saved, { wars: saved.wars ?? [], armies: saved.armies ?? [], control: saved.control ?? {}, owner: saved.owner ?? {}, generals: saved.generals ?? true, nextId: saved.nextId ?? 1 });
       for (const war of saved.wars) war.quota ??= {};

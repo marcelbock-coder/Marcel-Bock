@@ -51,6 +51,9 @@ Freunde beginnen Befreiungskriege, und als Sieger kannst du alte Staaten wieder 
 **Die Welt bewegt sich selbst:** Spannungen zwischen anderen Staaten können zum Krieg werden, und bei Unruhe spalten sich
 Regionen ab (Liste in `src/data/breakaways.ts`, ein Spielszenario).
 
+**Zeiteinstieg 1936:** Im Startfenster wählbar. Grenzen auf heutige Regionen gerundet, Kolonien beim Mutterland,
+Personen und Zahlen noch ungeprüft (`src/data/epoch1936.ts`).
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen

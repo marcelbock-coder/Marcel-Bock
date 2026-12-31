@@ -1,7 +1,7 @@
 // Grenzlinien aus den Provinzen: Nötig, sobald Land den Besitzer gewechselt hat.
 import type { FeatureCollection } from 'geojson';
 import provincesRaw from '../data/provinces.json';
-import { provinces } from '../sim/geo';
+import { MODERN_OWNER } from '../sim/epoch';
 
 type Ring = [number, number][];
 interface Segment { line: [number, number][]; owners: number[] }
@@ -30,7 +30,7 @@ function edges(): Segment[] {
 
 /** Landesgrenzen und Küsten nach heutigem Besitz. moved: Provinzen mit neuem Eigentümer. */
 export function borderLines(moved: Record<number, string>): FeatureCollection {
-  const owner = (p: number) => moved[p] ?? provinces()[p].owner;
+  const owner = (p: number) => moved[p] ?? MODERN_OWNER[p];
   const byPair = new Map<string, [number, number][][]>();
   for (const s of edges()) {
     const a = owner(s.owners[0]);

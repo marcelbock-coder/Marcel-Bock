@@ -1,4 +1,6 @@
 // Geheimdienste: aufklären, stehlen, sabotieren, beeinflussen, abwehren. Alle Vorgänge sind erfunden und bewusst abstrakt.
+import { epoch } from './epoch';
+import { SERVICES_1936 } from '../data/epoch1936';
 import { SERVICES } from '../data/services2026';
 import { report } from './actions';
 import { LEVELS } from './levels';
@@ -14,7 +16,7 @@ export const OPS = {
 } as const;
 export type Op = keyof typeof OPS;
 
-export const serviceName = (id: string) => SERVICES[id] ?? 'Staatlicher Nachrichtendienst';
+export const serviceName = (id: string) => (epoch() === 1936 ? SERVICES_1936 : SERVICES)[id] ?? 'Staatlicher Nachrichtendienst';
 
 /** 5 bis 99: Größe und Technik des Staates, dazu der eigene Ausbau. */
 export const skill = (n: Nation) => Math.round(clamp(Math.log10(n.gdp) * 12 - 40 + n.tech * 0.35 + n.agency, 5, 99));
@@ -68,7 +70,10 @@ export function operate(w: World, from: string, to: string, op: Op): boolean {
     if (from === w.player || to === w.player) report(w, 'geheim', `Agenten aus ${a.name} in ${b.name} enttarnt. Das Verhältnis leidet.`, [from, to]);
     else if (a.gdp > 1e6 && b.gdp > 1e6) report(w, 'geheim', `Spionageaffäre zwischen ${a.name} und ${b.name}.`, [from, to]);
   } else if (success && to === w.player && op !== 'recon') {
-    report(w, 'geheim', op === 'steal' ? 'Forschungsdaten sind abgeflossen. Die Täter sind unbekannt.' : op === 'cyber' ? 'Ein Cyberangriff legt Netze lahm. Die Täter sind unbekannt.' : 'Eine gesteuerte Kampagne heizt die Stimmung an.', [to]);
+    const unknown = op === 'steal' ? 'Forschungsdaten sind abgeflossen. Die Täter sind unbekannt.'
+      : op !== 'cyber' ? 'Eine gesteuerte Kampagne heizt die Stimmung an.'
+      : w.epoch === 1936 ? 'Sabotage legt Fabriken lahm. Die Täter sind unbekannt.' : 'Ein Cyberangriff legt Netze lahm. Die Täter sind unbekannt.';
+    report(w, 'geheim', unknown, [to]);
   }
   return success;
 }

@@ -3,7 +3,9 @@ import { ALLIANCES } from '../data/states2026';
 import { dayOf } from './calendar';
 import { random } from './rng';
 import { clamp, relation } from './relations';
-import { setupUkraine } from './war';
+import { setupAbyssinia, setupUkraine } from './war';
+import { epoch } from './epoch';
+import { AUTOCRACY_1936, ELECTIONS_1936, FRIENDS_1936, RIVALS_1936, STATES_1936, TRAITS_1936 } from '../data/epoch1936';
 import { createBlocs } from './blocs';
 import { createAdvisors } from './advisors';
 import type { Level } from './levels';
@@ -40,24 +42,67 @@ const FRIENDS: [string, string, number, boolean][] = [
   ['UKR', 'DEU', 70, false], ['UKR', 'FRA', 65, false], ['UKR', 'POL', 55, false], ['TWN', 'USA', 55, false], ['TWN', 'JPN', 50, false],
 ];
 
+type Set_ = (a: string, b: string, value: number, extra?: { trade?: boolean; pact?: boolean }) => void;
+const each = (ids: string[], f: (a: string, b: string) => void) => ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => f(a, b)));
+const members = (id: string) => ALLIANCES.find((a) => a.id === id)!.members;
+const rivals = (w: World, set: Set_, list: [string, string, number][]) => {
+  for (const [a, b, v] of list) {
+    set(a, b, v);
+    if (w.relations[a < b ? `${a}|${b}` : `${b}|${a}`]) Object.assign(relation(w, a, b), { trade: false, pact: false });
+  }
+};
+
+function setup1936(w: World, set: Set_) {
+  for (const [id, near] of Object.entries(w.neighbors)) for (const other of near) if (id < other) set(id, other, 10, { trade: random(w) < 0.5 });
+  each(members('entente'), (a, b) => set(a, b, 55, { pact: true, trade: true }));
+  each(members('balkan'), (a, b) => set(a, b, 45, { pact: true }));
+  each(members('commonwealth'), (a, b) => set(a, b, 70, { pact: true, trade: true }));
+  for (const [a, b, v, pact] of FRIENDS_1936) set(a, b, v, { pact, trade: true });
+  rivals(w, set, RIVALS_1936);
+  setupAbyssinia(w);
+}
+
+function setup2026(w: World, set: Set_, neighbors: World['neighbors']) {
+  each(members('brics'), (a, b) => set(a, b, 20, { trade: true }));
+  each(members('csto'), (a, b) => set(a, b, 50, { pact: true, trade: true }));
+  each(members('nato'), (a, b) => set(a, b, 55, { pact: true }));
+  each(members('eu'), (a, b) => set(a, b, 68, { pact: true, trade: true }));
+  for (const [id, list_] of Object.entries(neighbors)) for (const other of list_) if (id < other && !w.relations[`${id}|${other}`]) set(id, other, 10, { trade: random(w) < 0.5 });
+  for (const [a, b, v, pact] of FRIENDS) set(a, b, v, { pact, trade: true });
+  rivals(w, set, RIVALS);
+  // Ausgangslage: Krieg und Sanktionen.
+  if (w.nations.RUS && w.nations.UKR) relation(w, 'RUS', 'UKR').war = true;
+  const west = new Set([...members('eu'), 'USA', 'GBR', 'CAN', 'JPN', 'AUS', 'CHE', 'NOR']);
+  for (const id of west) {
+    if (!w.nations[id] || !w.nations.RUS) continue;
+    const r = relation(w, id, 'RUS');
+    Object.assign(r, { value: id === 'USA' ? -40 : -65, base: id === 'USA' ? -30 : -55, trade: false, pact: false, sanctions: [id] });
+  }
+  if (w.nations.IRN && w.nations.USA) relation(w, 'USA', 'IRN').sanctions = ['USA'];
+  if (w.nations.CUB && w.nations.USA) relation(w, 'USA', 'CUB').sanctions = ['USA'];
+  setupUkraine(w);
+}
+
 export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: number, player: string | null, level: Level = 'offizier', ironman = false): World {
-  const w: World = { seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, intel: {}, battles: [], captures: [], treaties: {}, born: {}, resistance: {}, access: {}, renamed: {}, referendum: {}, blocs: createBlocs(), applications: [], left: {}, tributes: [], nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: true, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
+  const era = epoch();
+  const then = era === 1936 ? new Map(STATES_1936.map((s) => [s[0], s])) : null;
+  const w: World = { epoch: era, seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, intel: {}, battles: [], captures: [], treaties: {}, born: {}, resistance: {}, access: {}, renamed: {}, referendum: {}, blocs: createBlocs(), applications: [], left: {}, tributes: [], nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: true, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
   for (const s of seeds) {
     const pop = Math.max(s.pop, 10000);
     const gdp = Math.max(s.gdp, 200);
-    const industry = Math.max(1, Math.round(gdp / 100000));
-    const rich = gdp / pop > 0.02;
-    const el = ELECTIONS[s.id];
-    const democracy = !AUTOCRACY.includes(s.id);
+    const industry = Math.max(1, Math.round(gdp / (then ? 20000 : 100000)));
+    const rich = gdp / pop > (then ? 0.003 : 0.02);
+    const el = (then ? ELECTIONS_1936 : ELECTIONS)[s.id];
+    const democracy = !(then ? AUTOCRACY_1936 : AUTOCRACY).includes(s.id);
     const n: Nation = {
       id: s.id, name: s.name, pop, gdp, growth: rich ? 1.5 : 3, treasury: gdp * 0.05, industry,
       energy: { out: industry * (ENERGY[s.id] ?? 0.7), use: industry },
       materials: { out: industry * (MATERIALS[s.id] ?? 0.8), use: industry },
       manpower: Math.round(pop * 0.004),
-      military: Math.round((gdp / 1000) * (s.id === 'RUS' || s.id === 'UKR' || s.id === 'PRK' || s.id === 'ISR' ? 3 : 1)),
+      military: Math.round(then ? (gdp / 100) * then.get(s.id)![4] : (gdp / 1000) * (s.id === 'RUS' || s.id === 'UKR' || s.id === 'PRK' || s.id === 'ISR' ? 3 : 1)),
       tech: rich ? 60 : 30, stability: clamp((rich ? 68 : 50) + (random(w) - 0.5) * 16, 20, 90), trust: (rich ? 58 : 45) + (random(w) - 0.5) * 24, prestige: clamp(Math.log10(gdp) * 14 - 30, 5, 90),
-      budget: { industry: 30, social: 40, military: s.id === 'RUS' || s.id === 'UKR' ? 30 : 15, research: 15 },
-      traits: TRAITS[s.id] ?? { aggression: 0.15 + random(w) * 0.45, trade: 0.35 + random(w) * 0.5, caution: 0.35 + random(w) * 0.5 },
+      budget: { industry: 30, social: 40, military: (then ? ['DEU', 'JPN', 'RUS', 'ITA'].includes(s.id) : s.id === 'RUS' || s.id === 'UKR') ? 30 : 15, research: 15 },
+      traits: (then ? TRAITS_1936 : TRAITS)[s.id] ?? { aggression: 0.15 + random(w) * 0.45, trade: 0.35 + random(w) * 0.5, caution: 0.35 + random(w) * 0.5 },
       agency: 0, spyReady: 0, democracy, parties: createParties(w, s.id, democracy), nextElection: el ? dayOf(el[0], el[1]) : democracy ? Math.floor(200 + random(w) * 1400) : null,
       newGovernment: null, shock: { growth: 0, until: 0 }, stabilityFactors: [], growthFactors: [],
     };
@@ -70,29 +115,8 @@ export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: 
     if (extra.trade) r.trade = true;
     if (extra.pact) r.pact = true;
   };
-  const members = (id: string) => ALLIANCES.find((a) => a.id === id)!.members;
-  const each = (ids: string[], f: (a: string, b: string) => void) => ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => f(a, b)));
-  each(members('brics'), (a, b) => set(a, b, 20, { trade: true }));
-  each(members('csto'), (a, b) => set(a, b, 50, { pact: true, trade: true }));
-  each(members('nato'), (a, b) => set(a, b, 55, { pact: true }));
-  each(members('eu'), (a, b) => set(a, b, 68, { pact: true, trade: true }));
-  for (const [id, list_] of Object.entries(neighbors)) for (const other of list_) if (id < other && !w.relations[`${id}|${other}`]) set(id, other, 10, { trade: random(w) < 0.5 });
-  for (const [a, b, v, pact] of FRIENDS) set(a, b, v, { pact, trade: true });
-  for (const [a, b, v] of RIVALS) {
-    set(a, b, v);
-    if (w.relations[a < b ? `${a}|${b}` : `${b}|${a}`]) Object.assign(relation(w, a, b), { trade: false, pact: false });
-  }
-  // Ausgangslage: Krieg und Sanktionen.
-  if (w.nations.RUS && w.nations.UKR) relation(w, 'RUS', 'UKR').war = true;
-  const west = new Set([...members('eu'), 'USA', 'GBR', 'CAN', 'JPN', 'AUS', 'CHE', 'NOR']);
-  for (const id of west) {
-    if (!w.nations[id] || !w.nations.RUS) continue;
-    const r = relation(w, id, 'RUS');
-    Object.assign(r, { value: id === 'USA' ? -40 : -65, base: id === 'USA' ? -30 : -55, trade: false, pact: false, sanctions: [id] });
-  }
-  if (w.nations.IRN && w.nations.USA) relation(w, 'USA', 'IRN').sanctions = ['USA'];
-  if (w.nations.CUB && w.nations.USA) relation(w, 'USA', 'CUB').sanctions = ['USA'];
-  setupUkraine(w);
+  if (then) setup1936(w, set);
+  else setup2026(w, set, neighbors);
   if (player && w.nations[player]) {
     w.advisors = createAdvisors(w);
     w.baseline = { gdp: w.nations[player].gdp };

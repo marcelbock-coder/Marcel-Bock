@@ -146,7 +146,7 @@ export const cards = () => (all ??= { ...BASE_CARDS, ...MORE_CARDS });
 export function drawCard(w: World) {
   if (!w.player || w.card || random(w) > 0.4) return;
   const me = w.player;
-  const ids = Object.keys(cards()).filter((id) => !w.seen.includes(id) && (cards()[id].when?.(w, me) ?? true));
+  const ids = Object.keys(cards()).filter((id) => !w.seen.includes(id) && !(w.epoch === 1936 && id === 'cyber') && (cards()[id].when?.(w, me) ?? true));
   const id = pick(w, ids);
   const card = cards()[id];
   const other = card.target ? card.target(w, w.player) : undefined;

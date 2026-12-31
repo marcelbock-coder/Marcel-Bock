@@ -147,6 +147,16 @@ export function declareWar(w: World, attacker: string, target: string, armies?: 
   return true;
 }
 
+/** Ausgangslage 1936: Italien führt seit Oktober 1935 Krieg gegen Äthiopien. */
+export function setupAbyssinia(w: World) {
+  if (!w.nations.ITA || !w.nations.ETH) return;
+  for (const p of coreOf('ETH')) if (provinces()[p].name === 'Tigray') w.control[p] = 'ITA';
+  declareWar(w, 'ITA', 'ETH', { ITA: 8, ETH: 5 });
+  w.news = [];
+  const war = warOf(w, 'ETH');
+  if (war) { war.old = true; skirmishes(w, war); }
+}
+
 /** Ausgangslage 2026: Russland hält Teile der Ukraine. Die Frontlinie ist grob auf Provinzen gerundet. */
 export function setupUkraine(w: World) {
   if (!w.nations.RUS || !w.nations.UKR) return;

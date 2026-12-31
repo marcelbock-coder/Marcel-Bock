@@ -15,7 +15,7 @@ import { Panel } from './Panel';
 import { Search, type Hit } from './Search';
 import { WorldMap, type Target } from './WorldMap';
 
-const EPOCHS = ['1914', '1936', '1962', '1989', '2001'];
+const LATER = ['1914', '1962', '1989', '2001'];
 
 export function App() {
   const [countryId, setCountry] = useState<string | null>(null);
@@ -40,11 +40,13 @@ export function App() {
     ? { own: focus, values: Object.fromEntries(Object.keys(world.nations).map((id) => [id, Math.round(peek(world, focus, id).value)])) }
     : null;
   const [tutorial, setTutorial] = useState(false);
-  const begin = ({ player, level: difficulty, ironman, tutorial: guide }: NewGame) => {
-    sim.start(player, difficulty, ironman);
+  const begin = ({ era, player, level: difficulty, ironman, tutorial: guide }: NewGame) => {
+    sim.start(era, player, difficulty, ironman);
     setPicked([]);
     setStarted(true);
     setTutorial(guide);
+    setAlliance(null);
+    setFocusWar(null);
     setCountry(null);
     if (player) pick({ country: countries.get(player)! });
   };
@@ -73,9 +75,11 @@ export function App() {
       <header>
         <h1>Zeitenwende</h1>
         <label>Einstieg
-          <select value="2026" onChange={() => {}}>
-            <option value="2026">31.12.2026</option>
-            {EPOCHS.map((y) => <option key={y} disabled>{y} (folgt)</option>)}
+          {/* Gewechselt wird über eine neue Partie. */}
+          <select value={world?.epoch ?? 2026} onChange={() => setStarted(false)}>
+            <option value={2026}>31.12.2026</option>
+            <option value={1936}>01.01.1936</option>
+            {LATER.map((y) => <option key={y} disabled>{y} (folgt)</option>)}
           </select>
         </label>
         <label>Ansicht

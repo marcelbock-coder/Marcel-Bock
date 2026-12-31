@@ -1,3 +1,5 @@
+import { setEpoch, statesOf } from '../src/sim/epoch';
+import { OFFICES_1936, STATES_1936 } from '../src/data/epoch1936';
 import { BREAKAWAYS } from '../src/data/breakaways';
 import { mayBreakAway, secede } from '../src/sim/secession';
 import { heldLands, resistanceMonth } from '../src/sim/resistance';
@@ -13,14 +15,15 @@ import { buildAgency, intelMonth, known, odds, operate, serviceName, skill } fro
 import { relation } from '../src/sim/relations';
 import { considerWar } from '../src/sim/war';
 import type { Level } from '../src/sim/levels';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import neighbors from '../src/data/neighbors.json';
 import { act, chance } from '../src/sim/actions';
 import { peek } from '../src/sim/relations';
 import { createWorld } from '../src/sim/setup';
 import { command, tick } from '../src/sim/tick';
 import type { World } from '../src/sim/types';
-import { seeds } from '../src/sim/useSim';
+import { formatDay } from '../src/sim/calendar';
+import { neighborsOf, seeds } from '../src/sim/useSim';
 import { advice, advisorMonth } from '../src/sim/advisors';
 import { answer, cards, cardView, drawCard } from '../src/sim/cards';
 import { asText, goals } from '../src/sim/chronicle';
@@ -523,4 +526,47 @@ describe('Neue Staaten und Kriege ohne den Spieler', () => {
     expect(wars).toBeGreaterThan(3);
     expect(wars).toBeLessThan(60);
   }, 60000);
+});
+
+describe('Zeiteinstieg 1936', () => {
+  const start = (seed = 1, player: string | null = null) => {
+    setEpoch(1936);
+    return createWorld(seeds(1936), neighborsOf(1936), seed, player);
+  };
+  afterAll(() => { setEpoch(2026); });
+  it('hat die Staaten, Grenzen und den Krieg von damals', () => {
+    const w = start();
+    expect(w.epoch).toBe(1936);
+    expect(Object.keys(w.nations).length).toBe(STATES_1936.length);
+    expect(statesOf(1936).some((s) => s.id === 'UKR')).toBe(false);
+    expect(w.nations.RUS.name).toBe('Sowjetunion');
+    const region = (name: string) => provinces().findIndex((p) => p.name === name);
+    expect(ownerOf(w, region('Lwiw'))).toBe('POL');
+    expect(ownerOf(w, region('Kaliningrad'))).toBe('DEU');
+    expect(ownerOf(w, region('Charkiw'))).toBe('RUS');
+    expect(formatDay(0)).toBe('01.01.1936');
+    expect(warOf(w, 'ETH')?.attackers).toContain('ITA');
+    for (const [id] of STATES_1936) expect(coreOf(id).length, id).toBeGreaterThan(0);
+    // Jede Region gehört einem Staat, den es gibt (außer der Antarktis).
+    expect([...new Set(provinces().map((p) => p.owner).filter((id) => !w.nations[id]))]).toEqual(['ATA']);
+    expect(Object.keys(OFFICES_1936).every((id) => w.nations[id])).toBe(true);
+  });
+  it('läuft über zehn Jahre und erzeugt Kriege', () => {
+    let wars = 0;
+    for (const seed of [1, 2, 3]) {
+      const w = start(seed, 'CHE');
+      const seen = new Set(w.wars.map((x) => x.id));
+      for (let i = 0; i < 3650; i++) { step(w); for (const x of w.wars) seen.add(x.id); }
+      wars += seen.size - 1;
+      console.log(`1936, Lauf ${seed}: ${w.news.filter((n) => /erklärt .* den Krieg/.test(n.text)).slice(-5).map((n) => n.text).join(' | ')}`);
+    }
+    console.log(`1936: ${wars} neue Kriege in drei Läufen`);
+    expect(wars).toBeGreaterThan(2);
+  }, 90000);
+  it('der Wechsel zurück nach 2026 stellt alles wieder her', () => {
+    setEpoch(2026);
+    expect(coreOf('UKR').length).toBeGreaterThan(20);
+    expect(make().nations.RUS.name).toBe('Russland');
+    expect(formatDay(0)).toBe('31.12.2026');
+  });
 });

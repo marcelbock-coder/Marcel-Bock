@@ -1,3 +1,5 @@
+import { epoch } from '../sim/epoch';
+import { OFFICES_1936, PARTIES_1936 } from '../data/epoch1936';
 import type { ReactNode } from 'react';
 import { ALLIANCES } from '../data/states2026';
 import { formatDay } from '../sim/calendar';
@@ -10,7 +12,9 @@ interface Props { countryId: string; city: City | null; onCity: (c: City) => voi
 
 export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, members, name, pop, children }: Props) {
   const country = countries.get(countryId);
-  const info = stateInfo(countryId);
+  // 1936 gibt es eine eigene Liste; heutige Quellen gelten dafür nicht.
+  const then = epoch() === 1936;
+  const info = then ? (OFFICES_1936[countryId] ? { offices: OFFICES_1936[countryId], parties: PARTIES_1936[countryId]?.map((x) => x[0]), fromWikidata: false } : undefined) : stateInfo(countryId);
   if (city) {
     const sites = sitesNear(city);
     return (
@@ -45,7 +49,7 @@ export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernme
             <li key={o.role + o.name}>
               <small>{o.role}</small>
               <strong>{o.name}</strong>
-              {o.source ? <a href={o.source} target="_blank" rel="noreferrer">belegt</a> : <span className="muted">{info.fromWikidata || inWikidata(countryId, o.name) ? 'Wikidata' : 'ungeprüft'}</span>}
+              {o.source ? <a href={o.source} target="_blank" rel="noreferrer">belegt</a> : <span className="muted">{!then && (info.fromWikidata || inWikidata(countryId, o.name)) ? 'Wikidata' : 'ungeprüft'}</span>}
             </li>
           ))}
         </ul>

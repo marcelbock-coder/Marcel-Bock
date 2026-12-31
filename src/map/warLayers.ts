@@ -1,3 +1,4 @@
+import { MODERN_OWNER } from '../sim/epoch';
 import type { FeatureCollection } from 'geojson';
 import { provinces } from '../sim/geo';
 import { planOf } from '../sim/plan';
@@ -77,9 +78,17 @@ export function warMap(w: World | null, selected: number[]): WarMap {
     const n = w.nations[b.nation];
     const kinds: FxKind[] = ['boden'];
     if (op === 'air' || n.military >= 1000) kinds.push('luft');
-    if (op === 'drones' || n.military >= 200) kinds.push('drohne');
+    if (w.epoch !== 1936 && (op === 'drones' || n.military >= 200)) kinds.push('drohne');
     return [{ key: `${b.from}-${b.to}`, from: point(b.from), to: point(b.to), color: color(b.nation), kinds }];
   });
   const captures = w.captures.map((c) => ({ key: `${c.p}-${c.nation}-${c.day}`, at: point(c.p), color: color(c.nation) }));
-  return { moved: w.owner, fx: { battles, captures }, held, armies: collection(armies), arrows: collection(arrows) };
+  // Gegenüber der heutigen Karte hat jede Region einen neuen Besitzer, die 1936 jemand anderem gehörte.
+  const moved: Record<number, string> = {};
+  provinces().forEach((_, i) => {
+    const owner = ownerOf(w, i);
+    if (owner !== MODERN_OWNER[i]) moved[i] = owner;
+  });
+  const listed = new Set(held.map((h) => h.i));
+  for (const i of Object.keys(moved).map(Number)) if (!listed.has(i)) held.push({ i, holder: controllerOf(w, i), occupied: false, mine: false });
+  return { moved, fx: { battles, captures }, held, armies: collection(armies), arrows: collection(arrows) };
 }
