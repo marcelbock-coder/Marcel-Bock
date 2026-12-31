@@ -8,6 +8,7 @@ export type Family = 'konservativ' | 'sozial' | 'liberal' | 'grün' | 'links' | 
 export interface Party { name: string; family: Family; support: number; gov: boolean }
 export interface Advisor { role: 'finanzen' | 'verteidigung' | 'aussen' | 'innen'; character: number; mood: number }
 export interface YearReport { year: number; gdp: number; rank: number; stability: number; prestige: number; war: boolean }
+export type Help = 'troops' | 'aid';
 export interface Factor { label: string; value: number }
 
 export interface Nation {
@@ -61,7 +62,7 @@ export interface Army {
   supply: number; // 0..1
   fighting: boolean;
 }
-export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean }
+export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; asked?: Record<string, number>; aid?: Record<string, number> }
 export type PeaceKind = 'ceasefire' | 'white' | 'annex';
 
 export interface World {
@@ -103,4 +104,5 @@ export type Command =
   | { type: 'card'; choice: number }
   | { type: 'spy'; op: Op; target: string }
   | { type: 'agency' }
+  | { type: 'ask'; war: number; ally: string; help: Help }
   | { type: 'peace'; war: number; kind: PeaceKind };

@@ -60,7 +60,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
                 const side = defendersOf(world, me!, id);
                 const helpers = side.length > 1 ? `\n${side.length - 1} Verbündete stehen ihm bei.` : '';
                 const nuclear = side.some((s) => NUCLEAR.includes(s)) ? '\nAuf der Gegenseite steht eine Atommacht.' : '';
-                if (window.confirm(`${n.name} wirklich den Krieg erklären?${helpers}${nuclear}`)) send({ type: 'war', target: id });
+                if (window.confirm(`${n.name} wirklich den Krieg erklären?${helpers}${nuclear}\nUnter „Kriege“ kannst du danach Freunde um Hilfe bitten.`)) send({ type: 'war', target: id });
               }}>Krieg erklären</button>
             )}
           </div>

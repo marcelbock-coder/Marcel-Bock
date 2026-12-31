@@ -1,5 +1,5 @@
 import { formatDay } from '../sim/calendar';
-import { exhaustion, occupied, peaceChance, sideOf, warOf } from '../sim/war';
+import { exhaustion, helpChance, helpers, mayAsk, occupied, peaceChance, sideOf, warOf } from '../sim/war';
 import type { Command, PeaceKind, War, World } from '../sim/types';
 
 const PEACE: [PeaceKind, string][] = [['ceasefire', 'Waffenstillstand (Front bleibt)'], ['white', 'Frieden auf alten Grenzen'], ['annex', 'Gebiete fordern']];
@@ -34,6 +34,23 @@ export function Wars({ world, send, onCountry, onShow }: { world: World; send: (
             <Side world={world} war={war} ids={war.attackers} onCountry={onCountry} />
             <div className="muted">gegen</div>
             <Side world={world} war={war} ids={war.defenders} onCountry={onCountry} />
+            {own && world.player && helpers(world, war, world.player).length > 0 && (
+              <div className="help">
+                <b>Um Hilfe bitten</b>
+                {helpers(world, war, world.player).map((id) => (
+                  <div key={id} className="row">
+                    <button className="link" onClick={() => onCountry(id)}>{world.nations[id].name}</button>
+                    <span className="actions">
+                      {(['troops', 'aid'] as const).map((help) => {
+                        const c = helpChance(world, war, world.player!, id, help);
+                        return <button key={help} disabled={!mayAsk(world, war, id)} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'ask', war: war.id, ally: id, help })}>{help === 'troops' ? 'Truppen' : 'Waffen'} {c.percent} %</button>;
+                      })}
+                    </span>
+                  </div>
+                ))}
+                <small>Truppen schicken fast nur enge Freunde und Bündnispartner. Jeden kannst du alle sechs Monate einmal fragen.</small>
+              </div>
+            )}
             {own && (
               <div className="actions">
                 <label className="check"><input type="checkbox" checked={world.generals} onChange={(e) => send({ type: 'generals', on: e.target.checked })} /> Generäle führen meine Armeen</label>

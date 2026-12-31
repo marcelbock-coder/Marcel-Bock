@@ -18,7 +18,7 @@ Die Ansicht „Beziehungen“ färbt die Karte aus Sicht des gewählten Staates.
 
 **Krieg:** Beim anderen Staat „Krieg erklären“. Verbündete des Angegriffenen ziehen mit. Die Armeen folgen den Generälen,
 oder du klickst eine eigene Armee und dann das Ziel an. Nachschub läuft von der Hauptstadt aus; abgeschnittene Armeen schwinden.
-Unter „Kriege“ stehen Verluste, Kriegsmüdigkeit und Friedensangebote.
+Dort bittest du auch Freunde um Truppen oder Waffen. Unter „Kriege“ stehen Verluste, Kriegsmüdigkeit und Friedensangebote.
 
 **Politik:** Jeder Staat mit Wahlen hat Parteien; der Wahlsieger ändert Haushalt und Auftreten. Vier erfundene Berater raten und
 treten zurück, wenn man sie zu lange übergeht. Krisenkarten halten die Zeit an, bis du entschieden hast. Die Chronik zeigt vier

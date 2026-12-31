@@ -1,3 +1,4 @@
+import { askHelp, helpChance, helpers, mayAsk } from '../src/sim/war';
 import { buildAgency, intelMonth, known, odds, operate, serviceName, skill } from '../src/sim/intel';
 import { relation } from '../src/sim/relations';
 import { considerWar } from '../src/sim/war';
@@ -230,5 +231,33 @@ describe('Geheimdienste', () => {
     for (let m = 0; m < 120; m++) { w.day += 61; intelMonth(w); spent.push(Object.values(w.nations).filter((n) => n.spyReady > w.day).length); }
     expect(Math.max(...spent)).toBeGreaterThan(0);
     expect(w.news.some((n) => n.kind === 'geheim' && n.ids.includes('UKR'))).toBe(false);
+  });
+});
+
+describe('Hilfe im Krieg', () => {
+  const war = () => {
+    const w = make(2, 'BRA');
+    command(w, { type: 'war', target: 'PRY' });
+    return { w, war: warOf(w, 'BRA')! };
+  };
+  it('Freunde lassen sich fragen, Feinde nicht, und nicht ständig', () => {
+    const { w, war: x } = war();
+    const friend = helpers(w, x, 'BRA')[0];
+    expect(friend).toBeDefined();
+    expect(helpers(w, x, 'BRA')).not.toContain('PRY');
+    expect(helpChance(w, x, 'BRA', friend, 'aid').percent).toBeGreaterThan(helpChance(w, x, 'BRA', friend, 'troops').percent);
+    askHelp(w, x, 'BRA', friend, 'aid');
+    expect(mayAsk(w, x, friend)).toBe(false);
+  });
+  it('ein Freund kann Truppen schicken und zieht mit in den Krieg', () => {
+    const { w, war: x } = war();
+    const friend = helpers(w, x, 'BRA')[0];
+    relation(w, 'BRA', friend).value = 100;
+    relation(w, 'BRA', friend).pact = true;
+    w.nations[friend].traits.caution = 0;
+    for (let i = 0; i < 40 && !x.attackers.includes(friend); i++) { w.day += 200; askHelp(w, x, 'BRA', friend, 'troops'); }
+    expect(x.attackers).toContain(friend);
+    expect(w.armies.some((a) => a.nation === friend)).toBe(true);
+    run(w, 200);
   });
 });

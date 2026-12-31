@@ -66,6 +66,10 @@ details ul { margin: 0 0 6px 10px !important; color: #9fb0c9; }
 .side small { display: flex; }
 .actions .danger { border-color: #b4434a; color: #fca5a5; margin-top: 4px; }
 .notice button { margin-left: 8px; }
+.help { margin-top: 8px; display: grid; gap: 4px; }
+.help .row { align-items: center; }
+.help .actions { display: flex; margin: 0; gap: 4px; }
+.help .actions button { font-size: 12px; padding: 2px 6px; margin: 0; }
 .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(5, 9, 18, 0.6); padding: 16px; }
 .card { background: #111a2e; border: 1px solid #e9b949; border-radius: 12px; padding: 20px; max-width: 440px; width: 100%; max-height: 100%; overflow: auto; }
 .card h2 { margin: 6px 0; }

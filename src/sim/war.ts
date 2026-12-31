@@ -4,7 +4,7 @@ import { report } from './actions';
 import { capitalOf, coreOf, km, provinces } from './geo';
 import { random } from './rng';
 import { clamp, partners, peek, relation, shift } from './relations';
-import type { Army, PeaceKind, War, World } from './types';
+import type { Army, Help, PeaceKind, War, World } from './types';
 
 export const NUCLEAR = ['USA', 'RUS', 'CHN', 'GBR', 'FRA', 'IND', 'PAK', 'PRK', 'ISR'];
 
@@ -67,6 +67,63 @@ export const canDeclare = (w: World, a: string, b: string) =>
 export const defendersOf = (w: World, attacker: string, target: string) =>
   [target, ...partners(w, target).filter(([id, r]) => r.pact && !peek(w, attacker, id).pact && !warOf(w, id) && id !== attacker).map(([id]) => id)];
 
+/** Freunde, die man im Krieg um Hilfe bitten kann. */
+export function helpers(w: World, war: War, from: string): string[] {
+  const side = sideOf(war, from);
+  if (!side) return [];
+  return partners(w, from)
+    .filter(([id, r]) => (r.pact || r.value >= 10) && !warOf(w, id) && coreOf(id).length > 0 && !enemiesOf(war, from).some((e) => peek(w, id, e).pact))
+    .sort((a, b) => Number(b[1].pact) - Number(a[1].pact) || b[1].value - a[1].value)
+    .slice(0, 10)
+    .map(([id]) => id);
+}
+
+export function helpChance(w: World, war: War, from: string, ally: string, help: Help): { percent: number; reasons: [string, number][] } {
+  const r = peek(w, from, ally);
+  const enemies = enemiesOf(war, from);
+  const reasons: [string, number][] = [
+    ['Grundwert', help === 'troops' ? -35 : 5],
+    ['Verhältnis', Math.round(r.value * 0.7)],
+  ];
+  if (r.pact) reasons.push(['Bündnis', 30]);
+  if (war.defenders.includes(from)) reasons.push(['Du wirst angegriffen', 15]);
+  const grudge = Math.round(-Math.min(0, ...enemies.map((e) => peek(w, ally, e).value)) * 0.25);
+  if (grudge) reasons.push(['Groll auf den Gegner', grudge]);
+  if (help === 'troops') {
+    reasons.push(['Vorsicht', -Math.round((w.nations[ally].traits.caution - 0.5) * 50)]);
+    if (enemies.some((e) => NUCLEAR.includes(e))) reasons.push(['Gegner ist Atommacht', -25]);
+  }
+  return { percent: clamp(reasons.reduce((s, [, v]) => s + v, 0), 0, 95), reasons };
+}
+
+/** Darf dieser Freund schon wieder gefragt werden? */
+export const mayAsk = (w: World, war: War, ally: string) => w.day - (war.asked?.[ally] ?? -999) >= 180;
+
+export function askHelp(w: World, war: War, from: string, ally: string, help: Help): boolean {
+  if (!helpers(w, war, from).includes(ally) || !mayAsk(w, war, ally)) return false;
+  (war.asked ??= {})[ally] = w.day;
+  const a = w.nations[ally];
+  if (random(w) * 100 >= helpChance(w, war, from, ally, help).percent) {
+    report(w, 'krieg', `${a.name} lehnt die Bitte um Hilfe ab.`, [from, ally]);
+    return false;
+  }
+  if (help === 'aid') {
+    const gift = a.gdp * 0.004;
+    a.treasury -= gift;
+    w.nations[from].treasury += gift;
+    (war.aid ??= {})[from] = Math.min(3, (war.aid?.[from] ?? 0) + 1);
+    for (const army of w.armies) if (army.nation === from) army.strength = Math.min(100, army.strength + 10);
+    report(w, 'krieg', `${a.name} schickt ${w.nations[from].name} Waffen und Geld.`, [from, ally]);
+    return true;
+  }
+  const side = sideOf(war, from)!;
+  side.push(ally);
+  for (const e of enemiesOf(war, from)) Object.assign(relation(w, ally, e), { war: true, trade: false, pact: false, value: -90, base: -60 });
+  mobilize(w, war, ally);
+  report(w, 'krieg', `${a.name} tritt an der Seite von ${w.nations[from].name} in den Krieg ein.`, [ally, from]);
+  return true;
+}
+
 export function declareWar(w: World, attacker: string, target: string, armies?: Record<string, number>): boolean {
   if (!canDeclare(w, attacker, target)) return false;
   const war: War = { id: w.nextId++, attackers: [attacker], defenders: defendersOf(w, attacker, target), start: w.day, losses: {}, quota: {} };
@@ -98,7 +155,8 @@ export function setupUkraine(w: World) {
 
 /** Waffenhilfe von Freunden stärkt die Armeen. */
 function support(w: World, id: string) {
-  return (1 + 0.1 * Math.min(5, partners(w, id).filter(([, r]) => r.value > 50 && !r.pact).length)) * rules(w, id).combat;
+  const friends = 0.1 * Math.min(5, partners(w, id).filter(([, r]) => r.value > 50 && !r.pact).length);
+  return (1 + friends + 0.1 * (warOf(w, id)?.aid?.[id] ?? 0)) * rules(w, id).combat;
 }
 const power = (w: World, a: Army) => (a.strength / 100) * (1 + w.nations[a.nation].tech / 100) * a.supply;
 
@@ -264,6 +322,13 @@ function general(w: World, war: War, a: Army, ratio: number) {
       const owner = ownerOf(w, front[i]);
       if (NUCLEAR.includes(owner) && !side.includes(owner)) front.splice(i, 1);
     }
+  }
+  // Verbündete ohne Weg zur Front verlegen zuerst ins Land des Anführers.
+  const lead = side[0];
+  const meet = capitalOf(lead);
+  if (!front.length && a.nation !== lead && meet !== undefined && ownerOf(w, a.at) !== lead && !foes.includes(controllerOf(w, meet))) {
+    order(w, a, meet);
+    if (a.path.length) return;
   }
   const goal = capitalOf(foes[0]);
   const score = (p: number) =>
