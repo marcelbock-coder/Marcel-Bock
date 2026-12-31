@@ -14,9 +14,9 @@ npm run leaders  # Staats- und Regierungschefs aus Wikidata ergänzen
 ## Datenquellen
 - Übersichtskarte, Städte, Häfen, Flughäfen: [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei), Grenzen in deutscher Sichtweise.
 - Straßenkarte ab Stadtzoom: © OpenStreetMap-Mitwirkende, Kacheln von [OpenFreeMap](https://openfreemap.org) (braucht Internet).
-- Personen: `src/data/states2026.ts` von Hand; Einträge ohne Quelle sind ungeprüft.
+- Personen: `src/data/states2026.ts` von Hand, ergänzt um Staats- und Regierungschefs aus [Wikidata](https://www.wikidata.org) (CC0). „ungeprüft“ heißt: weder belegt noch von Wikidata bestätigt.
 
 ## Bekannte Lücken
-- Figuren sind nur für die wichtigsten Staaten erfasst.
+- Minister und Parteien sind nur für die wichtigsten Staaten erfasst.
 - Häfen und Flughäfen sind unvollständig und teils veraltet.
 - Die Straßenkarte zeigt den heutigen Stand.

@@ -1,5 +1,5 @@
 import { ALLIANCES } from '../data/states2026';
-import { citiesOf, countries, sitesNear, stateInfo, type City } from '../world';
+import { citiesOf, countries, inWikidata, sitesNear, stateInfo, type City } from '../world';
 
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const people = (n: number) => (n >= 1e6 ? `${num.format(n / 1e6)} Mio.` : num.format(n));
@@ -42,7 +42,7 @@ export function Panel({ countryId, city, onCity, onCountry, onClose }: Props) {
             <li key={o.role + o.name}>
               <small>{o.role}</small>
               <strong>{o.name}</strong>
-              {o.source ? <a href={o.source} target="_blank" rel="noreferrer">belegt</a> : <span className="muted">{info.fromWikidata ? 'Wikidata' : 'ungeprüft'}</span>}
+              {o.source ? <a href={o.source} target="_blank" rel="noreferrer">belegt</a> : <span className="muted">{info.fromWikidata || inWikidata(countryId, o.name) ? 'Wikidata' : 'ungeprüft'}</span>}
             </li>
           ))}
         </ul>

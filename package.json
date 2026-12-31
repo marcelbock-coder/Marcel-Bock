@@ -4,7 +4,7 @@
   "description": "Zeitenwende - Weltstrategiespiel (Phase 1: Weltkarte)",
   "scripts": {
     "data": "node scripts/build-data.mjs",
-    "leaders": "node scripts/fetch-wikidata.mjs",
+    "leaders": "NODE_USE_ENV_PROXY=1 node scripts/fetch-wikidata.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run"

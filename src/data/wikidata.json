@@ -1,1 +1,2018 @@
-{}
+{
+ "LCA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Philip Pierre"
+  }
+ ],
+ "KNA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Terrance Drew"
+  }
+ ],
+ "JAM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Andrew Holness"
+  }
+ ],
+ "GRD": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Dickon Mitchell"
+  }
+ ],
+ "GTM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Bernardo Arévalo de León"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Bernardo Arévalo de León"
+  }
+ ],
+ "BHS": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Philip Davis"
+  }
+ ],
+ "ATG": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Gaston Browne"
+  }
+ ],
+ "HND": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Nasry Asfura"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Nasry Asfura"
+  }
+ ],
+ "DMA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Sylvanie Burton"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Roosevelt Skerrit"
+  }
+ ],
+ "DOM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Luis Abinader"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Luis Abinader"
+  }
+ ],
+ "HTI": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Conseil de Transition (Haiti)"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Alix Didier Fils-Aimé"
+  }
+ ],
+ "SLV": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Nayib Bukele"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Nayib Bukele"
+  }
+ ],
+ "IRN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Modschtaba Chamenei"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Massud Peseschkian"
+  }
+ ],
+ "IRQ": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Nizar Amidi"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mohammed Schia' as-Sudani"
+  }
+ ],
+ "CRI": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Laura Fernández Delgado"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Laura Fernández Delgado"
+  }
+ ],
+ "ISR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Jitzchak Herzog"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Gadi Eisenkot"
+  }
+ ],
+ "PAN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "José Raúl Mulino"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "José Raúl Mulino"
+  }
+ ],
+ "YEM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Rashad al-Alimi"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Salem Saleh bin Braik"
+  }
+ ],
+ "JOR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Abdullah II. bin al-Hussein"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Jafar Hassan"
+  }
+ ],
+ "NIC": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Daniel Ortega"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Daniel Ortega"
+  }
+ ],
+ "KGZ": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Sadyr Dschaparow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Akylbek Dschaparow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sooronbai Dscheenbekow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sadyr Dschaparow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sapar Dschumakadirowitsch Issakow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Muchammedkaly Abylgasijew"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Kubatbek Boronow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Artjom Nowikow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Ulukbek Maripow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Adylbek Kassymalijew"
+  }
+ ],
+ "KWT": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mischal al-Ahmad al-Dschabir as-Sabah"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sabah al-Khaled al-Hamad as-Sabah"
+  }
+ ],
+ "LAO": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Thongloun Sisoulith"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sonexay Siphandone"
+  }
+ ],
+ "LBN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Joseph Aoun"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Nawaf Salam"
+  }
+ ],
+ "MDV": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mohamed Muizzu"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mohamed Muizzu"
+  }
+ ],
+ "MYS": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Ibrahim Ismail von Johor"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Anwar Ibrahim"
+  }
+ ],
+ "MMR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Myint Swe"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Min Aung Hlaing"
+  }
+ ],
+ "NPL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Ram Chandra Poudel"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Pushpa Kamal Dahal"
+  }
+ ],
+ "OMN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Haitham bin Tariq Al Said"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Haitham bin Tariq Al Said"
+  }
+ ],
+ "PAK": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Asif Ali Zardari"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Shahbaz Sharif"
+  }
+ ],
+ "QAT": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Tamim bin Hamad Al Thani"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mohammed bin Abdulrahman Al Thani"
+  }
+ ],
+ "SAU": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Salman ibn Abd al-Aziz"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Salman ibn Abd al-Aziz"
+  }
+ ],
+ "LKA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Anura Kumara Dissanayake"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Harini Amarasuriya"
+  }
+ ],
+ "SYR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Ahmed al-Scharaa"
+  }
+ ],
+ "TJK": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Emomalii Rahmon"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Kochir Rasulsoda"
+  }
+ ],
+ "TWN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Lai Ching‑te"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Cho Jung-tai"
+  }
+ ],
+ "THA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Maha Vajiralongkorn"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Peatongtarn Shinawatra"
+  }
+ ],
+ "TKM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Serdar Berdimuhamedow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Serdar Berdimuhamedow"
+  }
+ ],
+ "ARE": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Muhammad bin Zayid Al Nahyan"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Muhammad bin Raschid Al Maktum"
+  }
+ ],
+ "VNM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Tô Lâm"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Phạm Minh Chính"
+  }
+ ],
+ "KOR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Lee Jae-myung"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Han Seong-sook"
+  }
+ ],
+ "AFG": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Haibatullah Achundsada"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mohammed Hassan Achund"
+  }
+ ],
+ "BGD": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mohammad Shahabuddin"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Tarique Rahman"
+  }
+ ],
+ "MLI": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Assimi Goita"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Abdoulaye Maïga"
+  }
+ ],
+ "AGO": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "João Lourenço"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "João Lourenço"
+  }
+ ],
+ "BTN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Jigme Khesar Namgyel Wangchuck"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Tshering Tobgay"
+  }
+ ],
+ "BRN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Hassanal Bolkiah"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Hassanal Bolkiah"
+  }
+ ],
+ "TZA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Samia Hassan Suluhu"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Samia Hassan Suluhu"
+  }
+ ],
+ "PHL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Ferdinand Marcos, Jr."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Ferdinand Marcos, Jr."
+  }
+ ],
+ "CAF": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Faustin-Archange Touadéra"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Félix Moloua"
+  }
+ ],
+ "TGO": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Jean-Lucien Savi de Tové"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Faure Gnassingbé"
+  }
+ ],
+ "TUN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Kais Saied"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sarra Zaafrani"
+  }
+ ],
+ "ZMB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Hakainde Hichilema"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Edgar Lungu"
+  }
+ ],
+ "ZWE": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Emmerson Mnangagwa"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Emmerson Mnangagwa"
+  }
+ ],
+ "BEN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Romuald Wadagni"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Pascal Koupaki"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Lionel Zinsou"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Patrice Talon"
+  }
+ ],
+ "BWA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Duma Boko"
+  }
+ ],
+ "BFA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Ibrahim Traoré"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Apollinaire de Tambèla"
+  }
+ ],
+ "BDI": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Évariste Ndayishimiye"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Gervais Ndirakobuca"
+  }
+ ],
+ "COM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Azali Assoumani"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Azali Assoumani"
+  }
+ ],
+ "COG": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Denis Sassou-Nguesso"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Anatole Collinet Makosso"
+  }
+ ],
+ "COD": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Félix Tshisekedi"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sylvestre Ilunga"
+  }
+ ],
+ "DJI": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Ismaïl Omar Guelleh"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Dileita Mohamed Dileita"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Abdoulkader Kamil Mohamed"
+  }
+ ],
+ "GNQ": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Teodoro Obiang Nguema Mbasogo"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Manuel Osa Nsue Nsua"
+  }
+ ],
+ "ERI": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Isayas Afewerki"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Isayas Afewerki"
+  }
+ ],
+ "GAB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Brice Oligui Nguema"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Raymond Ndong Sima"
+  }
+ ],
+ "GMB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Adama Barrow"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Adama Barrow"
+  }
+ ],
+ "GIN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mamadi Doumbouya"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Bah Oury"
+  }
+ ],
+ "GNB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Manuel Serifo Nhamadjo"
+  },
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Umaro Sissoco Embaló"
+  },
+  {
+   "role": "Staatsoberhaupt",
+   "name": "José Mário Vaz"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Rui Duarte de Barros"
+  }
+ ],
+ "CIV": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Alassane Ouattara"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Robert Beugré Mambé"
+  }
+ ],
+ "CMR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Paul Biya"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Joseph Dion Ngute"
+  }
+ ],
+ "CPV": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "José Maria Neves"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Francisco Carvalho"
+  }
+ ],
+ "LSO": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Letsie III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sam Matekane"
+  }
+ ],
+ "LBR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Joseph Boakai"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Joseph Boakai"
+  }
+ ],
+ "LBY": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mohamed al-Menfi"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Abdulhamid Dabaiba"
+  }
+ ],
+ "MDG": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Michael Randrianirina"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mamitiana Rajaonarison"
+  }
+ ],
+ "MWI": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Peter Mutharika"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Lazarus Chakwera"
+  }
+ ],
+ "MRT": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mohamed Ould Ghazouani"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Moctar Ould Diay"
+  }
+ ],
+ "MUS": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Dharam Gokhool"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Pravind Jugnauth"
+  }
+ ],
+ "MAR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mohammed VI."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Fatima Ezzahra El Mansouri"
+  }
+ ],
+ "MOZ": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Daniel Chapo"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Maria Benvida Levy"
+  }
+ ],
+ "NAM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Netumbo Nandi-Ndaitwah"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Elijah Ngurare"
+  }
+ ],
+ "NER": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Abdourahamane Tiani"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Ali Lamine Zeine"
+  }
+ ],
+ "NGA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Bola Tinubu"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Bola Tinubu"
+  }
+ ],
+ "UGA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Yoweri Museveni"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Robinah Nabbanja"
+  }
+ ],
+ "RWA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Paul Kagame"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Justin Nsengiyumva"
+  }
+ ],
+ "STP": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Carlos Vila Nova"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Américo Ramos"
+  }
+ ],
+ "SEN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Bassirou Diomaye Faye"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Bassirou Diomaye Faye"
+  }
+ ],
+ "SYC": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Patrick Herminie"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Patrick Herminie"
+  }
+ ],
+ "SLE": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Julius Maada Bio"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "David Sengeh"
+  }
+ ],
+ "SOM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Hassan Sheikh Mohamud"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Hamza Abdi Barre"
+  }
+ ],
+ "SDN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Abdel Fattah Burhan"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Abdalla Hamdok"
+  }
+ ],
+ "SWZ": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mswati III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Russell Mmemo Dlamini"
+  }
+ ],
+ "XKS": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Justina Pula"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Albin Kurti"
+  }
+ ],
+ "NLD": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Willem-Alexander"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Rob Jetten"
+  }
+ ],
+ "CAN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mark Carney"
+  }
+ ],
+ "JPN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Naruhito"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sanae Takaichi"
+  }
+ ],
+ "NOR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Haakon VIII. von Norwegen"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Jonas Gahr Støre"
+  }
+ ],
+ "IRL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Catherine Connolly"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Micheál Martin"
+  }
+ ],
+ "HUN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "András Baka"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Péter Magyar"
+  }
+ ],
+ "ESP": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Felipe VI."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Pedro Sánchez"
+  }
+ ],
+ "USA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Donald Trump"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Donald Trump"
+  }
+ ],
+ "BEL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Philippe I von Belgien"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Bart De Wever"
+  }
+ ],
+ "LUX": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Guillaume V, Großherzog von Luxembourg"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Luc Frieden"
+  }
+ ],
+ "FIN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Alexander Stubb"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Petteri Orpo"
+  }
+ ],
+ "SWE": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Carl XVI. Gustaf"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Ulf Kristersson"
+  }
+ ],
+ "POL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Karol Nawrocki"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Donald Tusk"
+  }
+ ],
+ "LTU": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Gitanas Nausėda"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mindaugas Sinkevičius"
+  }
+ ],
+ "ITA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Sergio Mattarella"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Giorgia Meloni"
+  }
+ ],
+ "CHE": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Schweizerischer Bundesrat"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Schweizerischer Bundesrat"
+  }
+ ],
+ "AUT": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Alexander Van der Bellen"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Christian Stocker"
+  }
+ ],
+ "GRC": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Konstantinos Tasoulas"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Kyriakos Mitsotakis"
+  }
+ ],
+ "TUR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Recep Tayyip Erdoğan"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Recep Tayyip Erdoğan"
+  }
+ ],
+ "PRT": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "António José Seguro"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Luís Montenegro"
+  }
+ ],
+ "URY": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Yamandú Orsi"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Yamandú Orsi"
+  }
+ ],
+ "EGY": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Abd al-Fattah as-Sisi"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mustafa Madbuli"
+  }
+ ],
+ "MEX": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Claudia Sheinbaum"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Claudia Sheinbaum"
+  }
+ ],
+ "KEN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "William Ruto"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "William Ruto"
+  }
+ ],
+ "ETH": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Taye Atskeselassie"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Abiy Ahmed"
+  }
+ ],
+ "GHA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "John Dramani Mahama"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Nana Addo Dankwa Akufo-Addo"
+  }
+ ],
+ "FRA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Emmanuel Macron"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sébastien Lecornu"
+  }
+ ],
+ "GBR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Andy Burnham"
+  }
+ ],
+ "CHN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Xi Jinping"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Li Qiang"
+  }
+ ],
+ "BRA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Luiz Inácio Lula da Silva"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Luiz Inácio Lula da Silva"
+  }
+ ],
+ "RUS": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Wladimir Wladimirowitsch Putin"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Michail Wladimirowitsch Mischustin"
+  }
+ ],
+ "DEU": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Frank-Walter Steinmeier"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Friedrich Merz"
+  }
+ ],
+ "BLR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Aljaksandr Lukaschenka"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Aljaksandr Turtschyn"
+  }
+ ],
+ "ISL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Halla Tómasdóttir"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Kristrún Mjöll Frostadóttir"
+  }
+ ],
+ "EST": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Ülle Madise"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Kristen Michal"
+  }
+ ],
+ "LVA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Edgars Rinkēvičs"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Andris Kulbergs"
+  }
+ ],
+ "UKR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Wolodymyr Selenskyj"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Serhij Korezkyj"
+  }
+ ],
+ "CZE": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Petr Pavel"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Andrej Babiš"
+  }
+ ],
+ "SVK": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Peter Pellegrini"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Robert Fico"
+  }
+ ],
+ "SVN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Nataša Pirc Musar"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Janez Janša"
+  }
+ ],
+ "MDA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Maia Sandu"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Vasile Tofan"
+  }
+ ],
+ "ROU": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Nicușor Dan"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Luca Niculescu"
+  }
+ ],
+ "BGR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Ilijana Jotowa"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Rumen Radew"
+  }
+ ],
+ "MKD": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Gordana Siljanovska-Davkova"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Hristijan Mickoski"
+  }
+ ],
+ "ALB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Bajram Begaj"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Edi Rama"
+  }
+ ],
+ "HRV": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Zoran Milanović"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Andrej Plenković"
+  }
+ ],
+ "BIH": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Željko Komšić"
+  },
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Željka Cvijanović"
+  },
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Denis Bećirović"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Borjana Krišto"
+  }
+ ],
+ "AZE": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "İlham Əliyev"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Ali Asadow"
+  }
+ ],
+ "AND": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Emmanuel Macron"
+  },
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Josep-Lluís Serrano Pentinat"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Xavier Espot Zamora"
+  }
+ ],
+ "CYP": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Nikos Christodoulidis"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Nikos Christodoulidis"
+  }
+ ],
+ "GEO": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Micheil Kawelaschwili"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Irakli Kobachidse"
+  }
+ ],
+ "KAZ": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Qassym-Schomart Toqajew"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Olschas Bektenow"
+  }
+ ],
+ "MLT": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Myriam Spiteri Debono"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Robert Abela"
+  }
+ ],
+ "MCO": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Albert II."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Christophe Mirmand"
+  }
+ ],
+ "MNE": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Jakov Milatović"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Milojko Spajić"
+  }
+ ],
+ "VAT": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Leo XIV."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Raffaella Petrini"
+  }
+ ],
+ "SMR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Denise Bronzetti"
+  },
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Italo Righi"
+  }
+ ],
+ "CUB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Miguel Díaz-Canel"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Manuel Marrero Cruz"
+  }
+ ],
+ "BLZ": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Johnny Briceño"
+  }
+ ],
+ "BRB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Sandra Mason"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mia Mottley"
+  }
+ ],
+ "IDN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Prabowo Subianto"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Prabowo Subianto"
+  }
+ ],
+ "ZAF": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Cyril Ramaphosa"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Cyril Ramaphosa"
+  }
+ ],
+ "DZA": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Abdelmadjid Tebboune"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sifi Ghrieb"
+  }
+ ],
+ "UZB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Schawkat Mirsijojew"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Schawkat Mirsijojew"
+  }
+ ],
+ "CHL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "José Antonio Kast"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "José Antonio Kast"
+  }
+ ],
+ "SGP": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Tharman Shanmugaratnam"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Lawrence Wong"
+  }
+ ],
+ "LIE": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Hans-Adam II."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Brigitte Haas"
+  }
+ ],
+ "BHR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Hamad bin Isa Al Chalifa"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Salman bin Hamad bin Isa Al Chalifa"
+  }
+ ],
+ "ARM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Wahagn Chatschaturjan"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Nikol Paschinjan"
+  }
+ ],
+ "SRB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Aleksandar Čupić"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Đuro Macut"
+  }
+ ],
+ "AUS": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Anthony Albanese"
+  }
+ ],
+ "ARG": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Javier Milei"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Javier Milei"
+  }
+ ],
+ "PER": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Keiko Fujimori"
+  }
+ ],
+ "PRK": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Kim Jong-un"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Pak Thae-song"
+  }
+ ],
+ "KHM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Norodom Sihamoni"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Hun Manet"
+  }
+ ],
+ "TLS": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "José Ramos-Horta"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Xanana Gusmão"
+  }
+ ],
+ "TCD": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mahamat Déby Itno"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Idriss Déby"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Albert Pahimi Padacké"
+  }
+ ],
+ "NZL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Christopher Luxon"
+  }
+ ],
+ "IND": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Draupadi Murmu"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Narendra Modi"
+  }
+ ],
+ "TUV": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Feleti Teo"
+  }
+ ],
+ "TON": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Tupou VI von Tonga"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Fatafehi Kinikinilau Lolomana‘ia Fakafanua"
+  }
+ ],
+ "WSM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Vaʻaletoa Sualauvi II."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sailele Tuilaʻepa Malielegaoi"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Naomi Mataʻafa"
+  }
+ ],
+ "SLB": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Jeremiah Manele"
+  }
+ ],
+ "VUT": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Nikenike Vurobaravu"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Bob Loughman"
+  }
+ ],
+ "PNG": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "James Marape"
+  }
+ ],
+ "PLW": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Surangel Whipps Jr."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Surangel Whipps Jr."
+  }
+ ],
+ "NRU": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "David Adeang"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "David Adeang"
+  }
+ ],
+ "FSM": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Wesly Simina"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Wesly Simina"
+  }
+ ],
+ "MHL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Hilda Heine"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Hilda Heine"
+  }
+ ],
+ "KIR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Taneti Maamau"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Taneti Maamau"
+  }
+ ],
+ "MNG": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Uchnaagiin Chürelsüch"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Uchral Nyam-Osor"
+  }
+ ],
+ "FJI": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Wiliame Katonivere"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Sitiveni Rabuka"
+  }
+ ],
+ "VEN": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Delcy Rodríguez"
+  }
+ ],
+ "SUR": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Jennifer Simons"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Jennifer Simons"
+  }
+ ],
+ "PRY": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Pedro Alliana"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Pedro Alliana"
+  }
+ ],
+ "GUY": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Irfaan Ali"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mark Phillips"
+  }
+ ],
+ "ECU": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Daniel Noboa Azin"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Daniel Noboa Azin"
+  }
+ ],
+ "COL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Abelardo de la Espriella Otero"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Abelardo de la Espriella Otero"
+  }
+ ],
+ "BOL": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Rodrigo Paz Pereira"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Rodrigo Paz Pereira"
+  }
+ ],
+ "TTO": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Christine Kangaloo"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Kamla Persad-Bissessar"
+  }
+ ],
+ "VCT": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Charles III."
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Godwin Friday"
+  }
+ ],
+ "SDS": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Salva Kiir Mayardit"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Salva Kiir Mayardit"
+  }
+ ],
+ "PSX": [
+  {
+   "role": "Staatsoberhaupt",
+   "name": "Mahmoud Abbas"
+  },
+  {
+   "role": "Regierungschef/in",
+   "name": "Mohammad Mustafa"
+  }
+ ]
+}

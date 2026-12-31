@@ -41,6 +41,13 @@ export const sitesNear = (city: City, km = 40): Site[] => sites.filter((s) => di
 export const citiesOf = (id: string): City[] => cities.filter((c) => c.country === id).sort((a, b) => b.pop - a.pop);
 
 const wikidata = wikidataRaw as unknown as Record<string, Office[]>;
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/\u2011/g, '-').replace(/\./g, '').toLowerCase();
+/** Steht der Nachname auch in Wikidata beim selben Staat? */
+export function inWikidata(id: string, name: string): boolean {
+  const last = plain(name).split(' ').pop()!;
+  return (wikidata[id] ?? []).some((o) => plain(o.name).includes(last));
+}
+
 /** Handgepflegte Daten haben Vorrang; Wikidata füllt nur Staaten ohne eigenen Eintrag. */
 export function stateInfo(id: string): (StateInfo & { fromWikidata?: boolean }) | undefined {
   return STATES[id] ?? (wikidata[id] ? { offices: wikidata[id], fromWikidata: true } : undefined);

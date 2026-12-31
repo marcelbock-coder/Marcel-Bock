@@ -6,7 +6,7 @@ SELECT ?iso ?role ?personLabel WHERE {
   ?state wdt:P31 wd:Q3624078; wdt:P298 ?iso.
   { ?state wdt:P35 ?person. BIND("Staatsoberhaupt" AS ?role) }
   UNION { ?state wdt:P6 ?person. BIND("Regierungschef/in" AS ?role) }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "de,en". }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "de,mul,en". }
 }`;
 const res = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(query), {
   headers: { 'User-Agent': 'zeitenwende-datenimport/0.1', Accept: 'application/sparql-results+json' },
