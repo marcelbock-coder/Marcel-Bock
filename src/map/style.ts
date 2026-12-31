@@ -1,0 +1,60 @@
+import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
+import admin1 from '../data/admin1.json';
+import { airportsGeo, citiesGeo, countriesGeo, labelsGeo, portsGeo } from '../world';
+import { ALLIANCES } from '../data/states2026';
+
+const PALETTE = ['#5b7f6b', '#8a7a55', '#6d6f92', '#8c6560', '#4f7d82', '#7d8456', '#83607c', '#607a9b', '#93754d'];
+const FONT = ['Arial', 'sans-serif'];
+
+export function fillColor(alliance: string | null): ExpressionSpecification | string {
+  const a = ALLIANCES.find((x) => x.id === alliance);
+  if (a) return ['match', ['get', 'id'], a.members, a.color, '#3a4250'];
+  return ['match', ['get', 'color'], ...PALETTE.flatMap((c, i) => [i + 1, c]), '#5c6370'] as unknown as ExpressionSpecification;
+}
+
+// NE-Feld min_zoom steuert, ab wann eine Stadt erscheint.
+const cityFilter = ['step', ['zoom'],
+  ['<=', ['get', 'zoom'], 2], 3, ['<=', ['get', 'zoom'], 3.5], 4, ['<=', ['get', 'zoom'], 5],
+  5, ['<=', ['get', 'zoom'], 6.5], 6.5, ['<=', ['get', 'zoom'], 8], 8, true,
+] as unknown as ExpressionSpecification;
+
+/** Straßenebene aus OpenStreetMap (Kacheln von OpenFreeMap). Fehlt das Netz, bleibt die Übersichtskarte nutzbar. */
+const street = (id: string, type: 'fill' | 'line', sourceLayer: string, minzoom: number, paint: object): LayerSpecification =>
+  ({ id, type, source: 'streets', 'source-layer': sourceLayer, minzoom, paint }) as LayerSpecification;
+
+export function buildStyle(): StyleSpecification {
+  return {
+    version: 8,
+    projection: { type: 'globe' },
+    sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.8, 5, 0] },
+    sources: {
+      countries: { type: 'geojson', data: countriesGeo },
+      labels: { type: 'geojson', data: labelsGeo },
+      admin1: { type: 'geojson', data: admin1 as never },
+      cities: { type: 'geojson', data: citiesGeo },
+      airports: { type: 'geojson', data: airportsGeo },
+      ports: { type: 'geojson', data: portsGeo },
+      streets: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenStreetMap-Mitwirkende, OpenFreeMap' },
+    },
+    layers: [
+      { id: 'ocean', type: 'background', paint: { 'background-color': '#14263d' } },
+      { id: 'countries', type: 'fill', source: 'countries', paint: { 'fill-color': fillColor(null), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, 1, 10, 0.45] } },
+      { id: 'admin1', type: 'line', source: 'admin1', minzoom: 3.5, paint: { 'line-color': '#dbe4f0', 'line-opacity': 0.3, 'line-width': 0.7, 'line-dasharray': [3, 2] } },
+      street('water', 'fill', 'water', 8, { 'fill-color': '#1d3a5c' }),
+      street('green', 'fill', 'park', 9, { 'fill-color': '#3f6b4a', 'fill-opacity': 0.6 }),
+      street('roads', 'line', 'transportation', 8, { 'line-color': '#f1e9d8', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 8, 0.4, 14, 2.5, 18, 12] }),
+      street('buildings', 'fill', 'building', 13, { 'fill-color': '#b9b2a3', 'fill-opacity': 0.75 }),
+      { id: 'borders', type: 'line', source: 'countries', paint: { 'line-color': '#0d1422', 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.5, 6, 1.6, 12, 3] } },
+      { id: 'selected', type: 'line', source: 'countries', filter: ['==', ['get', 'id'], ''], paint: { 'line-color': '#ffd166', 'line-width': 2.5 } },
+      { id: 'airports', type: 'circle', source: 'airports', minzoom: 5, paint: { 'circle-radius': 4, 'circle-color': '#7dd3fc', 'circle-stroke-width': 1, 'circle-stroke-color': '#0d1422' } },
+      { id: 'ports', type: 'circle', source: 'ports', minzoom: 5, paint: { 'circle-radius': 4, 'circle-color': '#c4b5fd', 'circle-stroke-width': 1, 'circle-stroke-color': '#0d1422' } },
+      { id: 'city-dots', type: 'circle', source: 'cities', filter: cityFilter, paint: { 'circle-radius': ['case', ['==', ['get', 'capital'], 1], 4.5, 2.8], 'circle-color': ['case', ['==', ['get', 'capital'], 1], '#ffd166', '#f8fafc'], 'circle-stroke-width': 1, 'circle-stroke-color': '#0d1422' } },
+      { id: 'city-names', type: 'symbol', source: 'cities', minzoom: 3, filter: cityFilter,
+        layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'symbol-sort-key': ['-', 0, ['get', 'pop']] },
+        paint: { 'text-color': '#f8fafc', 'text-halo-color': '#0d1422', 'text-halo-width': 1.4 } },
+      { id: 'country-names', type: 'symbol', source: 'labels', maxzoom: 7,
+        layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': ['interpolate', ['linear'], ['zoom'], 1, 11, 5, 18], 'symbol-sort-key': ['get', 'rank'] },
+        paint: { 'text-color': '#ffffff', 'text-halo-color': '#0d1422', 'text-halo-width': 1.6 } },
+    ],
+  };
+}

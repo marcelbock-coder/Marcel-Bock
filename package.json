@@ -1,0 +1,38 @@
+{
+  "name": "zeitenwende",
+  "version": "0.1.0",
+  "description": "Zeitenwende - Weltstrategiespiel (Phase 1: Weltkarte)",
+  "scripts": {
+    "data": "node scripts/build-data.mjs",
+    "leaders": "node scripts/fetch-wikidata.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marcelbock-coder/Marcel-Bock.git"
+  },
+  "bugs": {
+    "url": "https://github.com/marcelbock-coder/Marcel-Bock/issues"
+  },
+  "homepage": "https://github.com/marcelbock-coder/Marcel-Bock#readme",
+  "dependencies": {
+    "maplibre-gl": "^5.24.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "mapshaper": "^0.8.40",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}
