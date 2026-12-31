@@ -5,6 +5,8 @@ import { partners, peek } from '../sim/relations';
 import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/types';
 import { canDeclare, defendersOf, NUCLEAR } from '../sim/war';
 import { Wars } from './Wars';
+import { known } from '../sim/intel';
+import { Intel } from './Intel';
 import { LEVELS, type Level } from '../sim/levels';
 import { tutorialSeen } from './Tutorial';
 import { Cabinet, Chronicle, Parties } from './Politics';
@@ -31,6 +33,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
   if (!n) return null;
   const me = world.player;
   const own = id === me;
+  const secret = known(world, id);
   const rel = me && !own ? peek(world, me, id) : null;
   const supply = (s: { out: number; use: number }) => `${Math.round((s.out / s.use) * 100)} % gedeckt`;
   const links = partners(world, id);
@@ -63,6 +66,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
           </div>
         </section>
       )}
+      <Intel world={world} id={id} send={send} />
       <Parties nation={n} />
       <section>
         <h3>Lage</h3>
@@ -70,12 +74,12 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
         <Factors title="Wachstum" value={`${num.format(n.growth)} %`} factors={n.growthFactors} />
         <dl>
           <dt>Wirtschaft</dt><dd>{money(n.gdp)}</dd>
-          <dt>Kasse</dt><dd className={n.treasury < 0 ? 'bad' : ''}>{money(n.treasury)}</dd>
+          <dt>Kasse</dt><dd className={secret && n.treasury < 0 ? 'bad' : ''}>{secret ? money(n.treasury) : '?'}</dd>
           <dt>Industrie</dt><dd>{num.format(n.industry)}</dd>
           <dt>Energie</dt><dd>{supply(n.energy)}</dd>
           <dt>Rohstoffe</dt><dd>{supply(n.materials)}</dd>
-          <dt>Personal</dt><dd>{num.format(n.manpower / 1000)} Tsd.</dd>
-          <dt>Militärstärke</dt><dd>{num.format(n.military)}</dd>
+          <dt>Personal</dt><dd>{secret ? `${num.format(n.manpower / 1000)} Tsd.` : '?'}</dd>
+          <dt>Militärstärke</dt><dd>{secret ? num.format(n.military) : `etwa ${num.format(+n.military.toPrecision(1))}`}</dd>
           <dt>Technik</dt><dd>{Math.round(n.tech)} / 100</dd>
           <dt>Ansehen</dt><dd>{Math.round(n.prestige)} / 100</dd>
           {n.nextElection !== null && <><dt>Nächste Wahl</dt><dd>{formatDay(n.nextElection)}</dd></>}

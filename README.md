@@ -27,6 +27,9 @@ Siegwege, Jahresbilanzen und deine Geschichte zum Speichern.
 **Stufen:** Rekrut, Offizier, General, Stratege. Erst ab General kann die KI dich angreifen, frühestens nach einem Jahr.
 **Ironman** speichert selbst in einen eigenen Spielstand. Eine kurze **Einführung** erklärt die ersten Schritte.
 
+**Geheimdienste:** Jeder Staat hat einen. Aufklären, Technik ausspähen, sabotieren oder beeinflussen; enttarnte Agenten kosten
+Vertrauen. Ohne Lagebericht sind Kasse und Truppen fremder Staaten unbekannt oder nur geschätzt.
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen

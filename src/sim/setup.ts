@@ -40,7 +40,7 @@ const FRIENDS: [string, string, number, boolean][] = [
 ];
 
 export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: number, player: string | null, level: Level = 'offizier', ironman = false): World {
-  const w: World = { seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: true, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
+  const w: World = { seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, intel: {}, nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: true, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
   for (const s of seeds) {
     const pop = Math.max(s.pop, 10000);
     const gdp = Math.max(s.gdp, 200);
@@ -57,7 +57,7 @@ export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: 
       tech: rich ? 60 : 30, stability: clamp((rich ? 68 : 50) + (random(w) - 0.5) * 16, 20, 90), trust: (rich ? 58 : 45) + (random(w) - 0.5) * 24, prestige: clamp(Math.log10(gdp) * 14 - 30, 5, 90),
       budget: { industry: 30, social: 40, military: s.id === 'RUS' || s.id === 'UKR' ? 30 : 15, research: 15 },
       traits: TRAITS[s.id] ?? { aggression: 0.15 + random(w) * 0.45, trade: 0.35 + random(w) * 0.5, caution: 0.35 + random(w) * 0.5 },
-      democracy, parties: createParties(w, s.id, democracy), nextElection: el ? dayOf(el[0], el[1]) : democracy ? Math.floor(200 + random(w) * 1400) : null,
+      agency: 0, spyReady: 0, democracy, parties: createParties(w, s.id, democracy), nextElection: el ? dayOf(el[0], el[1]) : democracy ? Math.floor(200 + random(w) * 1400) : null,
       newGovernment: null, shock: { growth: 0, until: 0 }, stabilityFactors: [], growthFactors: [],
     };
     w.nations[s.id] = n;

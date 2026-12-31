@@ -1,3 +1,4 @@
+import type { Op } from './intel';
 import type { Level } from './levels';
 export interface Seed { id: string; name: string; pop: number; gdp: number; lx: number; ly: number }
 
@@ -29,6 +30,8 @@ export interface Nation {
   traits: Traits;
   democracy: boolean;
   parties: Party[];
+  agency: number; // Ausbau des Geheimdienstes, 0..30
+  spyReady: number; // Tag, ab dem der Dienst wieder einsatzbereit ist
   nextElection: number | null; // Spieltag
   newGovernment: number | null; // Spieltag des letzten Wechsels
   shock: { growth: number; until: number };
@@ -45,7 +48,7 @@ export interface Relation {
   war: boolean;
 }
 
-export interface News { day: number; text: string; ids: string[]; kind: 'diplomatie' | 'politik' | 'wirtschaft' | 'krise' | 'krieg' }
+export interface News { day: number; text: string; ids: string[]; kind: 'geheim' | 'diplomatie' | 'politik' | 'wirtschaft' | 'krise' | 'krieg' }
 
 export interface Army {
   id: number;
@@ -68,6 +71,7 @@ export interface World {
   player: string | null;
   delegate: boolean;
   level: Level;
+  intel: Record<string, number>; // Lageberichte des Spielers: gültig bis Tag
   ironman: boolean; // ein Spielstand, der sich selbst speichert
   nations: Record<string, Nation>;
   relations: Record<string, Relation>;
@@ -97,4 +101,6 @@ export type Command =
   | { type: 'order'; armies: number[]; to: number }
   | { type: 'generals'; on: boolean }
   | { type: 'card'; choice: number }
+  | { type: 'spy'; op: Op; target: string }
+  | { type: 'agency' }
   | { type: 'peace'; war: number; kind: PeaceKind };

@@ -1,3 +1,4 @@
+import { buildAgency, intelMonth, known, odds, operate, serviceName, skill } from '../src/sim/intel';
 import { relation } from '../src/sim/relations';
 import { considerWar } from '../src/sim/war';
 import type { Level } from '../src/sim/levels';
@@ -203,5 +204,31 @@ describe('Schwierigkeit', () => {
     expect(tries('stratege', 100)).toBe(false);
     expect(tries('general', 800)).toBe(true);
     expect(tries('stratege', 800)).toBe(true);
+  });
+});
+
+describe('Geheimdienste', () => {
+  it('jeder Staat hat einen Dienst, Ausbau macht ihn stärker', () => {
+    const w = make(1, 'DEU');
+    expect(serviceName('DEU')).toContain('BND');
+    for (const n of Object.values(w.nations)) expect(skill(n)).toBeGreaterThanOrEqual(5);
+    const before = odds(w, 'DEU', 'RUS', 'cyber');
+    expect(buildAgency(w, 'DEU')).toBe(true);
+    expect(odds(w, 'DEU', 'RUS', 'cyber').success).toBeGreaterThan(before.success);
+  });
+  it('Aufklärung liefert einen Lagebericht, danach ruht der Dienst', () => {
+    const w = make(1, 'DEU');
+    expect(known(w, 'RUS')).toBe(false);
+    expect(known(w, 'FRA')).toBe(true);
+    for (let i = 0; i < 20 && !known(w, 'RUS'); i++) { w.nations.DEU.spyReady = 0; command(w, { type: 'spy', op: 'recon', target: 'RUS' }); }
+    expect(known(w, 'RUS')).toBe(true);
+    expect(operate(w, 'DEU', 'CHN', 'recon')).toBe(false);
+  });
+  it('die KI setzt ihre Dienste ein, auf Rekrut nie gegen den Spieler', () => {
+    const w = createWorld(seeds(), neighbors, 5, 'UKR', 'rekrut');
+    const spent: number[] = [];
+    for (let m = 0; m < 120; m++) { w.day += 61; intelMonth(w); spent.push(Object.values(w.nations).filter((n) => n.spyReady > w.day).length); }
+    expect(Math.max(...spent)).toBeGreaterThan(0);
+    expect(w.news.some((n) => n.kind === 'geheim' && n.ids.includes('UKR'))).toBe(false);
   });
 });

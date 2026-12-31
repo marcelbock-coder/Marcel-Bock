@@ -8,6 +8,7 @@ import { clamp } from './relations';
 import { advisorMonth } from './advisors';
 import { answer, drawCard } from './cards';
 import { yearly } from './chronicle';
+import { buildAgency, intelMonth, operate } from './intel';
 import { driftSupport, FAMILIES, rulingFamily } from './politics';
 import { considerWar, declareWar, makePeace, order, peaceChance, sideOf, warDay, warMonth, warOf } from './war';
 import type { Command, World } from './types';
@@ -43,6 +44,7 @@ export function tick(w: World) {
     warMonth(w);
     driftSupport(w);
     advisorMonth(w);
+    intelMonth(w);
     drawCard(w);
   }
   yearly(w);
@@ -74,6 +76,8 @@ export function command(w: World, c: Command) {
   else if (c.type === 'budget') w.nations[player].budget = { ...c.budget };
   else if (c.type === 'delegate') w.delegate = c.on;
   else if (c.type === 'card') answer(w, c.choice);
+  else if (c.type === 'spy') operate(w, player, c.target, c.op);
+  else if (c.type === 'agency') buildAgency(w, player);
   else if (c.type === 'war') { if (declareWar(w, player, c.target)) w.attacked = true; }
   else if (c.type === 'generals') {
     w.generals = c.on;
