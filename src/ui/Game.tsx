@@ -1,3 +1,4 @@
+import { Estimate } from './Strategy';
 import { Mailbox, unread } from './Mailbox';
 import { Pledges } from './Pledges';
 import { EPOCHS, statesOf, type Epoch } from '../sim/epoch';
@@ -7,7 +8,7 @@ import { formatDay } from '../sim/calendar';
 import { partners, peek } from '../sim/relations';
 import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/types';
 import { hasNukes } from '../sim/forces';
-import { canDeclare, defendersOf } from '../sim/war';
+import { callUp, canDeclare, defendersOf } from '../sim/war';
 import { cessionChance, heldFrom, price, treatyReady } from '../sim/treaty';
 import { StateForm, Unrest, Zones } from './State';
 import { Blocs } from './Blocs';
@@ -73,13 +74,17 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
             {!rel.war && heldFrom(world, id, me!).length > 0 && (
               <button onClick={() => { if (window.confirm(`Die von ${n.name} besetzten Gebiete auf Dauer abtreten?`)) send({ type: 'sell', target: id }); }}>Besetztes Gebiet abtreten (+{money(price(world, id, me!))})</button>
             )}
+            {canDeclare(world, me!, id) && <Estimate world={world} target={id} />}
             {canDeclare(world, me!, id) && <Pledges world={world} target={id} send={send} />}
             {canDeclare(world, me!, id) && (
               <button className="danger" onClick={() => {
                 const side = defendersOf(world, me!, id);
                 const helpers = side.length > 1 ? `\n${side.length - 1} Verbündete stehen ihm bei.` : '';
                 const nuclear = side.some((s) => hasNukes(world, s)) ? '\nAuf der Gegenseite steht eine Atommacht.' : '';
-                if (window.confirm(`${n.name} wirklich den Krieg erklären?${helpers}${nuclear}\nUnter „Kriege“ kannst du danach Freunde um Hilfe bitten.`)) send({ type: 'war', target: id });
+                const call = callUp(world, me!, id);
+                const own = call.join.length ? `\nDein Bündnis zieht mit: ${call.join.map((x) => world.nations[x].name).join(', ')}.` : '';
+                const out = call.exempt.length ? `\nSondererklärung (nehmen nicht teil): ${call.exempt.map((x) => world.nations[x.id].name).join(', ')}.` : '';
+                if (window.confirm(`${n.name} wirklich den Krieg erklären?${helpers}${nuclear}${own}${out}\nUnter „Kriege“ kannst du danach Freunde um Hilfe bitten.`)) send({ type: 'war', target: id });
               }}>Krieg erklären</button>
             )}
           </div>

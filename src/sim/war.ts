@@ -1,6 +1,7 @@
 import { LEVELS, rules } from './levels';
 // Krieg: Armeen ziehen von Provinz zu Provinz, Nachschub läuft von der Hauptstadt aus.
 import { report } from './actions';
+import { mail } from './mail';
 import { operationOf, planOf, type Operation } from './plan';
 import { liberate } from './resistance';
 import { armyCount, composition, hasNukes, homeBase, KINDS, marches, mayRaise, power, raiseCost, done, type Kind } from './forces';
@@ -112,6 +113,51 @@ export const canDeclare = (w: World, a: string, b: string) =>
 export const defendersOf = (w: World, attacker: string, target: string) =>
   [target, ...partners(w, target).filter(([id, r]) => r.pact && !peek(w, attacker, id).pact && warsOf(w, id).length < 3 && id !== attacker && !friendsOf(w, attacker).includes(id)).map(([id]) => id)];
 
+/**
+ * Bündnisfall für den Angreifer: Steht hinter dem Ziel ein Bündnis, zieht das eigene Bündnis mit.
+ * Draußen bleibt nur, wer aus einem triftigen Grund eine schriftliche Sondererklärung abgibt.
+ */
+export function callUp(w: World, attacker: string, target: string): { join: string[]; exempt: { id: string; why: string }[] } {
+  const out = { join: [] as string[], exempt: [] as { id: string; why: string }[] };
+  const enemies = defendersOf(w, attacker, target);
+  if (enemies.length < 2 && !partners(w, target).some(([, r]) => r.pact)) return out;
+  for (const [id, r] of partners(w, attacker)) {
+    if (!r.pact || !w.nations[id] || id === target || enemies.includes(id)) continue;
+    const why = enemies.some((e) => peek(w, id, e).pact) ? 'auch mit der Gegenseite verbündet'
+      : w.nations[id].stability < 35 ? 'innenpolitisch nicht handlungsfähig'
+      : warsOf(w, id).length >= 3 ? 'bereits in drei Kriegen' : null;
+    if (why) out.exempt.push({ id, why });
+    else out.join.push(id);
+  }
+  return out;
+}
+
+/** Post an den Spieler, wenn ihn das Bündnis in einen Krieg zieht. */
+function draftNotice(w: World, war: War, lead: string) {
+  const foe = w.nations[(war.attackers.includes(lead) ? war.defenders : war.attackers)[0]].name;
+  mail(w, 'aus', lead, 'Bündnisfall', `${w.nations[lead].name} steht im Krieg gegen ${foe}. Als Bündnispartner bist du dabei. Nur mit einer schriftlichen Sondererklärung bleibst du draußen, das kostet Vertrauen und Ansehen.`, { kind: 'draft', other: lead, war: war.id });
+}
+
+/** Die Sondererklärung: Der Staat scheidet aus diesem Krieg aus. */
+export function withdraw(w: World, war: War, id: string): boolean {
+  const side = sideOf(war, id);
+  if (!side || side[0] === id) return false;
+  const foes = enemiesOf(war, id);
+  const lead = side[0];
+  side.splice(side.indexOf(id), 1);
+  delete war.quota[id];
+  for (const f of foes) if (!warBetween(w, id, f)) Object.assign(relation(w, id, f), { war: false, value: -30, base: -10 });
+  for (const p of Object.keys(w.control).map(Number)) {
+    const holder = w.control[p];
+    if ((holder === id && foes.includes(ownerOf(w, p))) || (foes.includes(holder) && ownerOf(w, p) === id)) delete w.control[p];
+  }
+  if (!warOf(w, id)) w.armies = w.armies.filter((a) => a.nation !== id);
+  shift(w, id, lead, -30);
+  w.nations[id].prestige = clamp(w.nations[id].prestige - 8, 0, 100);
+  report(w, 'diplomatie', `${w.nations[id].name} erklärt schriftlich, am Krieg von ${w.nations[lead].name} nicht teilzunehmen.`, [id, lead]);
+  return true;
+}
+
 /** Freunde, die man im Krieg um Hilfe bitten kann. */
 export function helpers(w: World, war: War, from: string): string[] {
   const side = sideOf(war, from);
@@ -184,8 +230,10 @@ export function openWar(w: World, attacker: string, target: string): War {
   return war;
 }
 
-export function declareWar(w: World, attacker: string, target: string, armies?: Record<string, number>): boolean {
+export function declareWar(w: World, attacker: string, target: string, armies?: Record<string, number>, alone = false): boolean {
   if (!canDeclare(w, attacker, target)) return false;
+  // Die Ausgangslage (armies vorgegeben) und Aufstände ziehen kein Bündnis mit.
+  const call = armies || alone ? { join: [], exempt: [] } : callUp(w, attacker, target);
   const war: War = { id: w.nextId++, attackers: [attacker], defenders: defendersOf(w, attacker, target), start: w.day, losses: {}, quota: {} };
   w.wars.push(war);
   for (const a of war.attackers) for (const d of war.defenders) {
@@ -200,6 +248,16 @@ export function declareWar(w: World, attacker: string, target: string, armies?: 
     if (w.nations[friend] && !war.defenders.includes(friend) && !peek(w, friend, target).pact) joinWar(w, war, attacker, friend);
   }
   delete w.pledges[`${attacker}>${target}`];
+  for (const ally of call.join) joinWar(w, war, attacker, ally);
+  for (const { id, why } of call.exempt) {
+    const text = `${w.nations[id].name} gibt eine Sondererklärung ab und nimmt nicht teil: ${why}.`;
+    report(w, 'diplomatie', text, [id, attacker]);
+    if (attacker === w.player) mail(w, 'aus', id, 'Sondererklärung', text);
+  }
+  if (w.player && w.player !== attacker && w.player !== target) {
+    if (war.attackers.includes(w.player)) draftNotice(w, war, attacker);
+    else if (war.defenders.includes(w.player)) draftNotice(w, war, target);
+  }
   // Die Ausgangslage 2026 (armies vorgegeben) hat ihre Sanktionen schon.
   if (!armies) outrage(w, attacker, target, [...war.attackers, target]);
   const helpers = war.defenders.length - 1;
@@ -278,7 +336,10 @@ export function findPath(w: World, id: string, from: number, to: number): number
 }
 
 function travelDays(w: World, side: string[], from: number, to: number) {
-  return Math.max(2, Math.round(km(from, to) / (side.includes(controllerOf(w, to)) ? 70 : 9)));
+  if (side.includes(controllerOf(w, to))) return Math.max(2, Math.round(km(from, to) / 70));
+  // Eigenes Land, aus dem der Gegner abgezogen ist, ist viel schneller zurückgeholt.
+  const empty = side.includes(ownerOf(w, to)) && !w.armies.some((a) => a.at === to && !side.includes(a.nation));
+  return Math.max(2, Math.round(km(from, to) / (empty ? 50 : 9)));
 }
 
 export const airRange = (w: World, id: string) => (w.epoch === 1936 ? 900 : 2000) * (done(w, id, 'aviation') ? 1.4 : 1);
@@ -536,20 +597,32 @@ function general(w: World, war: War, a: Army, ratio: number) {
 export function staging(w: World, id: string): number[] {
   const side = friendsOf(w, id);
   const foes = foesOf(w, id);
-  return provinces().flatMap((q, i) => (side.includes(controllerOf(w, i)) && q.n.some((x) => foes.includes(controllerOf(w, x))) ? [i] : []));
+  // Alle Verbände einer Seite teilen sich das Ergebnis eines Tages.
+  const key = `${w.day}|${side.slice().sort()}|${foes.slice().sort()}`;
+  let cache = staged.get(w);
+  if (cache?.day !== w.day) staged.set(w, (cache = { day: w.day, sides: new Map() }));
+  const known = cache.sides.get(key);
+  if (known) return known;
+  const mine = new Set(side);
+  const theirs = new Set(foes);
+  const list = provinces().flatMap((q, i) => (mine.has(controllerOf(w, i)) && q.n.some((x) => theirs.has(controllerOf(w, x))) ? [i] : []));
+  cache.sides.set(key, list);
+  return list;
 }
+const staged = new WeakMap<World, { day: number; sides: Map<string, number[]> }>();
 
 /** Schickt eine Armee ohne Landweg an die Front. */
 function deploy(w: World, a: Army): boolean {
-  const posts = staging(w, a.nation).sort((x, y) => km(a.at, x) - km(a.at, y));
+  const posts = [...staging(w, a.nation)].sort((x, y) => km(a.at, x) - km(a.at, y));
   if (!posts.length || posts.includes(a.at)) return false;
   const post = posts[a.id % Math.min(3, posts.length)];
   if (!order(w, a, post)) return true;
   // Liegt die Front im Binnenland: zum nächsten befreundeten Hafen, von dort zu Land weiter.
   const side = friendsOf(w, a.nation);
-  const ports = provinces().flatMap((q, i) => (q.c && side.includes(controllerOf(w, i)) && findPath(w, a.nation, i, post) ? [i] : []))
-    .sort((x, y) => km(x, post) - km(y, post));
-  if (ports.length && ports[0] !== a.at && !order(w, a, ports[0], 'ship')) return true;
+  // Nur die nächsten Häfen prüfen: Wegsuchen sind teuer.
+  const port = provinces().flatMap((q, i) => (q.c && side.includes(controllerOf(w, i)) ? [i] : []))
+    .sort((x, y) => km(x, post) - km(y, post)).slice(0, 5).find((i) => findPath(w, a.nation, i, post));
+  if (port !== undefined && port !== a.at && !order(w, a, port, 'ship')) return true;
   return !order(w, a, post, 'air');
 }
 

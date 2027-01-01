@@ -6,7 +6,7 @@ import type { Box, Mail } from '../sim/mail';
 import type { Command, World } from '../sim/types';
 
 const ANSWERS: Record<NonNullable<Mail['kind']>, string[]> = {
-  trade: ['Annehmen', 'Ablehnen'], pact: ['Annehmen', 'Ablehnen'], peace: ['Annehmen', 'Ablehnen'], bloc: ['Beitreten', 'Ablehnen'],
+  trade: ['Annehmen', 'Ablehnen'], pact: ['Annehmen', 'Ablehnen'], peace: ['Annehmen', 'Ablehnen'], bloc: ['Beitreten', 'Ablehnen'], draft: ['Mitkämpfen', 'Sondererklärung abgeben'],
   help: ['Truppen schicken', 'Waffen schicken', 'Ablehnen'],
 };
 export const unread = (world: World) => world.mails.filter((m) => !m.read).length;

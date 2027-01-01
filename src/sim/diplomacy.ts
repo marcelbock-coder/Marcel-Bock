@@ -4,7 +4,7 @@ import { hasNukes } from './forces';
 import { mail, type Mail } from './mail';
 import { random } from './rng';
 import { clamp, partners, peek, relation, shift } from './relations';
-import { exhaustion, friendsOf, foesOf, joinWar, makePeace, sideOf, warOf, warsOf } from './war';
+import { exhaustion, friendsOf, foesOf, joinWar, makePeace, withdraw, sideOf, warOf, warsOf } from './war';
 import type { War, World } from './types';
 
 // ---------- Hilfe für Freunde ----------
@@ -152,6 +152,11 @@ export function answerMail(w: World, id: number, choice: number) {
       shift(w, me, other, peek(w, me, other).pact ? -35 : -15);
       m.answer = 'Abgelehnt';
     }
+  } else if (m.kind === 'draft') {
+    const war = w.wars.find((x) => x.id === m.war);
+    if (!war) m.answer = 'Der Krieg ist vorbei';
+    else if (yes) m.answer = 'Du kämpfst mit';
+    else m.answer = withdraw(w, war, me) ? 'Sondererklärung abgegeben' : 'Nicht mehr möglich';
   } else if (m.kind === 'peace') {
     const war = w.wars.find((x) => x.id === m.war);
     if (yes && war) makePeace(w, war, 'white');

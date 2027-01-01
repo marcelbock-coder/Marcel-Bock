@@ -44,6 +44,15 @@ Sanktionen und gekündigte Bündnisse.
 **Staat und Name:** Per Volksabstimmung änderst du Staatsform oder Namen. Die Namen sind regelbasierte Vorschläge
 (z. B. „Polnisches Reich“ nur mit autoritärer Führung und dazugewonnenem Land).
 
+**Bündnisfall:** Greifst du einen Staat mit Bündnis an, zieht dein Bündnis mit. Draußen bleibt nur, wer schriftlich eine
+Sondererklärung abgibt; wirst du selbst hineingezogen, steht diese Wahl unter „Post“.
+
+**Rat der Verbündeten:** Im Kriegsrat schlagen Verbündete Taktik, Schwerpunkt, Verstärkung, Aufrüstung und Forschung vor.
+
+**Lagebild und Feldzug:** Vor einer Kriegserklärung siehst du die geschätzte Siegchance, was sie hebt und was Verbündete
+sagen. Der Feldzugsplaner unter „Kriege“ schlägt für eine Region Reihenfolge, Vorgehen und Partner vor. Eigenes Land, aus
+dem der Gegner abgezogen ist, ist schnell zurückgeholt.
+
 **Truppen verlegen:** Neutrale Länder darf niemand betreten; ohne Landweg geht es per Schiff oder Flug.
 
 **Widerstand:** Verlorene Länder bleiben drei Jahre ruhig, danach wächst der Widerstand langsam. Bei einem Aufstand muss

@@ -9,7 +9,7 @@ export interface Mail {
   from: string; // Absender: Staats-ID oder Ressort
   title: string;
   text: string;
-  kind?: 'trade' | 'pact' | 'help' | 'peace' | 'bloc'; // Anfragen mit Antwort
+  kind?: 'trade' | 'pact' | 'help' | 'peace' | 'bloc' | 'draft'; // Anfragen mit Antwort
   other?: string;
   war?: number;
   bloc?: string;

@@ -160,3 +160,8 @@ button:disabled { opacity: .45; cursor: default; }
 .hud b { font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; }
 .news { top: var(--top); }
 .notice { background: var(--panel); }
+.tip { border-left: 2px solid var(--gold); padding-left: 8px; display: grid; justify-items: start; }
+.estimate { width: 100%; }
+.estimate progress { width: 100%; accent-color: var(--gold); }
+.estimate small, .estimate .tip { display: block; margin: 2px 0; }
+.estimate small.row { display: flex; justify-content: space-between; gap: 8px; }

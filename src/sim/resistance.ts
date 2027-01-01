@@ -37,7 +37,7 @@ export function uprising(w: World, g: Held) {
   origin.manpower = Math.max(origin.manpower, 30000);
   relation(w, g.origin, g.holder).pact = false;
   if (!canDeclare(w, g.origin, g.holder)) return;
-  declareWar(w, g.origin, g.holder);
+  declareWar(w, g.origin, g.holder, undefined, true);
   const war = warBetween(w, g.origin, g.holder)!;
   for (const friend of Object.keys(w.nations)) {
     if (friend === g.holder || friend === g.origin || friend === w.player || warOf(w, friend)) continue;

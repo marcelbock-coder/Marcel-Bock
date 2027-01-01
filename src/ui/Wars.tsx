@@ -1,3 +1,5 @@
+import { Campaign } from './Strategy';
+import { alliedAdvice } from '../sim/advice';
 import { Friends } from './Mailbox';
 import { formatDay } from '../sim/calendar';
 import { Negotiation } from './Peace';
@@ -45,7 +47,7 @@ function Council({ world, war, send, onPoint, choosing, onChooseFocus }: { world
       <b>Kriegsrat</b>
       <p className="muted">
         Dein Verteidigungsressort: Kräfteverhältnis {num.format(ratio * 100)} %. Empfehlung: <button className="link" disabled={!leads} onClick={() => send({ type: 'operation', war: war.id, op: advised })}>{OPERATIONS[advised].name}</button>.
-        {allies.length > 0 && ` Mit dir kämpfen ${allies.map((x) => world.nations[x].name).join(', ')}; sie folgen dem gemeinsamen Plan.`}
+        {allies.length > 0 && ` Mit dir kämpfen ${allies.slice(0, 5).map((x) => world.nations[x].name).join(', ')}${allies.length > 5 ? ` und ${allies.length - 5} weitere` : ''}; sie folgen dem gemeinsamen Plan.`}
       </p>
       {leads ? (
         <>
@@ -59,6 +61,12 @@ function Council({ world, war, send, onPoint, choosing, onChooseFocus }: { world
           </div>
         </>
       ) : <small>Die Operation bestimmt {world.nations[side[0]].name}: {OPERATIONS[plan.op].name}.</small>}
+      {alliedAdvice(world, war, me).map((a) => (
+        <div key={a.from} className="tip">
+          <small><b>{world.nations[a.from].name} rät:</b> {a.text}</small>
+          {a.command && <button className="link" onClick={() => send(a.command!)}>{a.label}</button>}
+        </div>
+      ))}
       {sectors(world, war, me).map((s) => (
         <div key={s.at} className="row">
           <button className="link" onClick={() => onPoint(s.at)}>{s.attacking ? 'Angriff' : 'Abwehr'}: {s.name}</button>
@@ -81,6 +89,7 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
     <>
       {world.player && <Forces world={world} send={send} onPoint={front.onPoint} />}
       {world.player && <Friends world={world} send={send} />}
+      {world.player && <Campaign world={world} onCountry={onCountry} />}
       {world.player && <Research world={world} send={send} />}
       {!wars.length && <p className="muted">Zurzeit herrscht kein Krieg.</p>}
       {wars.map((war) => {

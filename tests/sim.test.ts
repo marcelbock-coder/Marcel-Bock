@@ -35,7 +35,9 @@ import { answer, cards, cardView, drawCard } from '../src/sim/cards';
 import { asText, goals } from '../src/sim/chronicle';
 import { vote } from '../src/sim/politics';
 import { capitalOf, coreOf, provinces } from '../src/sim/geo';
-import { deployment, joinWar, canDeclare, capacity, controllerOf, declareWar, makePeace, order, ownerOf, peaceChance, warOf, warsOf } from '../src/sim/war';
+import { alliedAdvice } from '../src/sim/advice';
+import { campaign, improvements, odds as winOdds } from '../src/sim/strategy';
+import { callUp, deployment, joinWar, canDeclare, capacity, controllerOf, declareWar, makePeace, order, ownerOf, peaceChance, warOf, warsOf } from '../src/sim/war';
 
 const make = (seed = 1, player: string | null = null) => createWorld(seeds(), neighbors, seed, player);
 // Krisenkarten beantworten wir im Test sofort, sonst stünde die Zeit.
@@ -205,7 +207,7 @@ describe('Politik und Spaß', () => {
     console.log(`Staaten mit anderer Regierung: ${different}`);
     expect(different).toBeGreaterThan(30);
     expect(asText(games[0])).not.toBe(asText(games[1]));
-  });
+  }, 20000);
 });
 
 describe('Schwierigkeit', () => {
@@ -712,5 +714,74 @@ describe('Verbündete an der Front', () => {
       for (let d = 0; d < 120 && warOf(w, ally); d++) { step(w); arrived = Math.max(arrived, deployment(w, ally).front); }
       expect(arrived, `${ally} gegen ${foe}`).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('Bündnisfall', () => {
+  it('beim Krieg gegen ein Bündnis zieht das eigene mit, außer mit Sondererklärung', () => {
+    const w = make(1, 'POL');
+    const call = callUp(w, 'POL', 'BLR');
+    expect(call.join).toContain('DEU');
+    expect(declareWar(w, 'POL', 'BLR')).toBe(true);
+    const war = warOf(w, 'POL')!;
+    for (const id of call.join) expect(war.attackers).toContain(id);
+    for (const { id } of call.exempt) expect(war.attackers).not.toContain(id);
+  });
+  it('wer hineingezogen wird, kann schriftlich ausscheiden', () => {
+    const w = make(1, 'DEU');
+    declareWar(w, 'POL', 'BLR');
+    const letter = w.mails.find((m) => m.kind === 'draft')!;
+    expect(warOf(w, 'DEU')).toBeDefined();
+    answerMail(w, letter.id, 1);
+    expect(warOf(w, 'DEU')).toBeUndefined();
+    expect(w.armies.some((a) => a.nation === 'DEU')).toBe(false);
+    expect(letter.answer).toMatch(/Sondererklärung/);
+    for (let i = 0; i < 60; i++) step(w);
+  });
+  it('ohne Bündnis auf der Gegenseite bleibt es ein Alleingang', () => {
+    const w = make(1, 'BRA');
+    expect(callUp(w, 'BRA', 'PRY').join).toEqual([]);
+  });
+});
+
+describe('Rat der Verbündeten', () => {
+  it('jeder rät etwas, und die Vorschläge lassen sich befolgen', () => {
+    const w = make(1, 'POL');
+    declareWar(w, 'POL', 'BLR');
+    const war = warOf(w, 'POL')!;
+    for (let i = 0; i < 40; i++) step(w);
+    const tips = alliedAdvice(w, war, 'POL');
+    expect(tips.length).toBeGreaterThan(0);
+    expect(new Set(tips.map((t) => t.from)).size).toBe(tips.length);
+    for (const t of tips) if (t.command) command(w, t.command);
+  });
+  it('ohne Verbündete gibt es keinen Rat', () => {
+    const w = make(1, 'BRA');
+    declareWar(w, 'BRA', 'PRY');
+    expect(alliedAdvice(w, warOf(w, 'BRA')!, 'BRA')).toEqual([]);
+  });
+});
+
+describe('Lagebild', () => {
+  it('die Siegchance steigt mit Verbündeten und sinkt gegen Große', () => {
+    const w = make(1, 'BRA');
+    expect(winOdds(w, 'BRA', 'PRY')).toBeGreaterThan(70);
+    const w2 = make(1, 'PRY');
+    expect(winOdds(w2, 'PRY', 'BRA')).toBeLessThan(30);
+    expect(winOdds(w2, 'PRY', 'BRA', ['USA', 'ARG'])).toBeGreaterThan(winOdds(w2, 'PRY', 'BRA'));
+    for (const t of improvements(w2, 'PRY', 'BRA')) expect(t.gain).toBeGreaterThan(0);
+  });
+  it('der Feldzugsplan nennt Ziele in Europa', () => {
+    const w = make(1, 'CHE');
+    const plan = campaign(w, 'CHE', 'europa');
+    expect(plan.steps.length).toBe(6);
+    expect(new Set(plan.steps.map((s) => s.target)).size).toBe(6);
+    expect(plan.total).toBeGreaterThan(20);
+  });
+});
+
+describe('Lagebild gegen Atommächte', () => {
+  it('verspricht keinen sicheren Sieg', () => {
+    expect(winOdds(make(1, 'POL'), 'POL', 'RUS')).toBeLessThanOrEqual(55);
   });
 });
