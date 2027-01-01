@@ -1,8 +1,9 @@
 import { MODERN_OWNER } from '../sim/epoch';
 import type { FeatureCollection } from 'geojson';
 import { provinces } from '../sim/geo';
+import { unitImage } from './units';
 import { planOf } from '../sim/plan';
-import { controllerOf, ownerOf, sideOf, warOf } from '../sim/war';
+import { controllerOf, foesOf, friendsOf, ownerOf, warOf } from '../sim/war';
 import type { World } from '../sim/types';
 import { countries } from '../world';
 import { PALETTE } from './style';
@@ -32,39 +33,40 @@ export function warMap(w: World | null, selected: number[]): WarMap {
     mine: controllerOf(w, i) !== ownerOf(w, i) && controllerOf(w, i) === w.player,
   }));
 
-  // Armeen desselben Staates in derselben Provinz werden zu einer Marke.
+  // Verbände desselben Staates und derselben Gattung in einer Provinz werden zu einer Marke.
   const groups = new Map<string, typeof w.armies>();
   for (const a of w.armies) {
-    const k = `${a.at}:${a.nation}`;
+    const k = `${a.at}:${a.nation}:${a.kind}`;
     (groups.get(k) ?? groups.set(k, []).get(k)!).push(a);
   }
   const seen = new Map<number, number>();
   const armies: FeatureCollection['features'] = [];
   const arrows: FeatureCollection['features'] = [];
+  const friends = w.player ? friendsOf(w, w.player) : [];
+  const foes = w.player ? foesOf(w, w.player) : [];
   for (const group of groups.values()) {
-    const { at, nation } = group[0];
+    const { at, nation, kind } = group[0];
     const p = provinces()[at];
-    const offset = seen.get(at) ?? 0;
-    seen.set(at, offset + 1);
-    const at_ = [p.x + offset * 0.35, p.y - offset * 0.2];
+    const slot = seen.get(at) ?? 0;
+    seen.set(at, slot + 1);
     const war = warOf(w, nation);
-    const mine = w.player && war && sideOf(war, w.player);
-    const tone = nation === w.player ? '#e9b949'
-      : mine ? (sideOf(war!, w.player!)!.includes(nation) ? '#3b82f6' : '#dc2626')
-      : war?.attackers.includes(nation) ? '#dc2626' : '#3b82f6';
+    const tone = nation === w.player ? '#c89b2c'
+      : friends.includes(nation) && war ? '#2f6db5' : foes.includes(nation) ? '#b3362c'
+      : war?.attackers.includes(nation) ? '#b3362c' : war ? '#2f6db5' : '#5d6650';
     const strength = Math.round(group.reduce((s, a) => s + a.strength, 0) / group.length);
     armies.push({
       type: 'Feature',
-      geometry: { type: 'Point', coordinates: at_ },
+      geometry: { type: 'Point', coordinates: [p.x, p.y] },
       properties: {
-        ids: JSON.stringify(group.map((a) => a.id)), nation, label: String(group.length), strength, color: tone,
+        ids: JSON.stringify(group.map((a) => a.id)), nation, icon: unitImage(kind, tone), label: String(group.length), strength,
+        offset: [(slot % 2) * 40, Math.floor(slot / 2) * 28], textOffset: [(slot % 2) * 3.3 + 1.5, Math.floor(slot / 2) * 2.3],
         selected: group.some((a) => selected.includes(a.id)) ? 1 : 0, fighting: group.some((a) => a.fighting) ? 1 : 0,
       },
     });
-    const targets = new Set(group.flatMap((a) => (a.path.length ? [a.path.at(-1)!] : [])));
+    const targets = new Set(group.flatMap((a) => (a.strike !== undefined ? [a.strike] : a.path.length ? [a.path.at(-1)!] : [])));
     for (const t of targets) {
       const q = provinces()[t];
-      arrows.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [at_, [q.x, q.y]] }, properties: { color: tone } });
+      arrows.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[p.x, p.y], [q.x, q.y]] }, properties: { color: tone } });
     }
   }
   const point = (i: number): [number, number] => [provinces()[i].x, provinces()[i].y];

@@ -85,13 +85,17 @@ export function buildStyle(): StyleSpecification {
         layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': ['interpolate', ['linear'], ['zoom'], 1, 11, 5, 18], 'symbol-sort-key': ['get', 'rank'] },
         paint: { 'text-color': '#ffffff', 'text-halo-color': '#0d1422', 'text-halo-width': 1.6 } },
       { id: 'arrows', type: 'line', source: 'arrows', minzoom: 2.5, paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': 0.8, 'line-dasharray': [2, 1.5] } },
-      { id: 'armies', type: 'circle', source: 'armies', minzoom: 2.5, paint: {
-        'circle-radius': 10, 'circle-color': ['get', 'color'], 'circle-opacity': ['+', 0.35, ['/', ['get', 'strength'], 155]],
-        'circle-stroke-width': ['case', ['==', ['get', 'selected'], 1], 4, ['==', ['get', 'fighting'], 1], 3, 1.5],
-        'circle-stroke-color': ['case', ['==', ['get', 'selected'], 1], '#ffffff', ['==', ['get', 'fighting'], 1], '#fb923c', '#0d1422'] } },
-      { id: 'army-count', type: 'symbol', source: 'armies', minzoom: 2.5,
-        layout: { 'text-field': ['get', 'label'], 'text-font': FONT, 'text-size': 11, 'text-allow-overlap': true },
-        paint: { 'text-color': '#ffffff', 'text-halo-color': '#0d1422', 'text-halo-width': 1 } },
+      { id: 'armies', type: 'symbol', source: 'armies', minzoom: 2.2,
+        layout: {
+          'icon-image': ['get', 'icon'], 'icon-offset': ['get', 'offset'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 2.2, 0.7, 5, 1.1],
+          'text-field': ['get', 'label'], 'text-font': FONT, 'text-size': 13, 'text-offset': ['get', 'textOffset'], 'text-allow-overlap': true, 'text-ignore-placement': true,
+        },
+        paint: {
+          'icon-opacity': ['+', 0.45, ['/', ['get', 'strength'], 182]],
+          'text-color': ['case', ['==', ['get', 'selected'], 1], '#ffe27a', ['==', ['get', 'fighting'], 1], '#ffab57', '#ffffff'],
+          'text-halo-color': '#0b0f0a', 'text-halo-width': 2,
+        } },
     ],
   };
 }

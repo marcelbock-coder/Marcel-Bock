@@ -4,12 +4,12 @@ import { report } from './actions';
 import { coreOf, provinces } from './geo';
 import { random } from './rng';
 import { clamp, relation, shift } from './relations';
-import { annex, landShare, ownerOf } from './transfer';
+import { annex, annexOrOccupy, landShare, ownerOf } from './transfer';
 import { endWar, peaceChance } from './war';
 import type { War, World } from './types';
 
 export const STATUS = {
-  annex: { name: 'Annexion', text: 'Die Gebiete werden Teil deines Staates, samt Menschen und Wirtschaft. Die Grenze verschiebt sich.', chance: 0 },
+  annex: { name: 'Annexion', text: 'Angrenzende Gebiete werden Teil deines Staates. Was nicht an dein Land grenzt, wird Besatzungszone.', chance: 0 },
   admin: { name: 'Besatzungsverwaltung', text: 'Du verwaltest die Gebiete von außen. Rechtlich bleiben sie beim alten Staat, du erhältst Einnahmen.', chance: 12 },
   self: { name: 'Selbstverwaltung mit Tribut', text: 'Der alte Staat verwaltet selbst weiter und zahlt dir zehn Jahre lang Tribut. Beim ganzen Land: Protektorat.', chance: 28 },
 } as const;
@@ -91,7 +91,7 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
   // Was nicht gefordert wird, geht zurück.
   for (const p of conquered(w, war, me)) if (!regions.includes(p)) delete w.control[p];
   for (const [id, list] of shares) {
-    if (t.status === 'annex') annex(w, id, list);
+    if (t.status === 'annex') annexOrOccupy(w, id, list);
     else if (t.status === 'admin') for (const p of list) w.control[p] = id;
     else {
       for (const p of list) delete w.control[p];

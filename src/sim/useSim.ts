@@ -113,7 +113,10 @@ export function useSim() {
       saved.treaties ??= {};
       saved.born ??= {};
       saved.resistance ??= {};
-      saved.access ??= {};
+      saved.nukes ??= [];
+      saved.research ??= {};
+      saved.pledges ??= {};
+      for (const a of saved.armies) a.kind ??= 'land';
       saved.renamed ??= {};
       saved.referendum ??= {};
       saved.blocs ??= createBlocs();

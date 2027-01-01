@@ -4,7 +4,8 @@ import { ACTIONS, aidCost, available, chance, improveCost } from '../sim/actions
 import { formatDay } from '../sim/calendar';
 import { partners, peek } from '../sim/relations';
 import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/types';
-import { canDeclare, defendersOf, NUCLEAR } from '../sim/war';
+import { hasNukes } from '../sim/forces';
+import { canDeclare, defendersOf } from '../sim/war';
 import { cessionChance, heldFrom, price, treatyReady } from '../sim/treaty';
 import { StateForm, Unrest } from './State';
 import { Blocs } from './Blocs';
@@ -74,7 +75,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
               <button className="danger" onClick={() => {
                 const side = defendersOf(world, me!, id);
                 const helpers = side.length > 1 ? `\n${side.length - 1} Verbündete stehen ihm bei.` : '';
-                const nuclear = side.some((s) => NUCLEAR.includes(s)) ? '\nAuf der Gegenseite steht eine Atommacht.' : '';
+                const nuclear = side.some((s) => hasNukes(world, s)) ? '\nAuf der Gegenseite steht eine Atommacht.' : '';
                 if (window.confirm(`${n.name} wirklich den Krieg erklären?${helpers}${nuclear}\nUnter „Kriege“ kannst du danach Freunde um Hilfe bitten.`)) send({ type: 'war', target: id });
               }}>Krieg erklären</button>
             )}

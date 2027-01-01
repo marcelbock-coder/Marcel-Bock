@@ -1,3 +1,4 @@
+import type { Kind } from './forces';
 import type { Terms } from './peace';
 import type { Operation, Plan } from './plan';
 import type { Op } from './intel';
@@ -57,6 +58,9 @@ export interface News { day: number; text: string; ids: string[]; kind: 'geheim'
 export interface Army {
   id: number;
   nation: string;
+  kind: Kind;
+  via?: 'ship' | 'air'; // unterwegs per Transport
+  strike?: number; // Angriffsziel einer Staffel
   at: number; // Provinz
   strength: number; // 0..100, entspricht bis zu 10 000 Soldaten
   path: number[];
@@ -95,7 +99,9 @@ export interface World {
   applications: { id: string; bloc: string; due: number }[];
   left: Record<string, number>; // Austrittstag je Staat und Bündnis
   tributes: { from: string; to: string; share: number; until: number }[];
-  access: Record<string, number>; // Durchmarschrecht: Ablauftag je "Gast>Gastgeber"
+  nukes: string[]; // Staaten, die Atomwaffen erst im Spiel entwickelt haben
+  research: Record<string, { active: string | null; progress: number; done: string[] }>;
+  pledges: Record<string, string[]>; // zugesagte Hilfe je "Angreifer>Ziel"
   renamed: Record<string, string>; // neue Staatsnamen
   referendum: Record<string, number>; // Tag der letzten Volksabstimmung
   resistance: Record<string, number>; // Widerstand je verlorenem Staat, ab 100 Aufstand
@@ -117,7 +123,10 @@ export type Command =
   | { type: 'budget'; budget: Budget }
   | { type: 'delegate'; on: boolean }
   | { type: 'war'; target: string }
-  | { type: 'order'; armies: number[]; to: number }
+  | { type: 'order'; armies: number[]; to: number; via?: 'ship' | 'air' }
+  | { type: 'recruit'; kind: Kind }
+  | { type: 'disband'; armies: number[] }
+  | { type: 'spread'; armies: number[] }
   | { type: 'generals'; on: boolean }
   | { type: 'card'; choice: number }
   | { type: 'spy'; op: Op; target: string }

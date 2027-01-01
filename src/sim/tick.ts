@@ -14,11 +14,12 @@ import { cede, offerCession, price, treatyMonth } from './treaty';
 import { apply, blocMonth, leave } from './blocs';
 import { changeRegime, rename } from './names';
 import { resist, resistanceMonth } from './resistance';
-import { hostsOnWay, requestAccess } from './passage';
+import { marches } from './forces';
+import { provinces } from './geo';
 import { occupationMonth, offerTerms } from './peace';
 import { buildAgency, intelMonth, operate } from './intel';
 import { driftSupport, FAMILIES, rulingFamily } from './politics';
-import { askHelp, atWar, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, peaceChance, controllerOf, sideOf, warDay, warMonth, warOf } from './war';
+import { askHelp, atWar, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, recruit, foesOf, peaceChance, controllerOf, sideOf, warDay, warMonth, warOf } from './war';
 import type { Command, World } from './types';
 
 const powers = new WeakMap<World, { month: number; ids: string[] }>();
@@ -119,13 +120,28 @@ export function command(w: World, c: Command) {
     w.generals = c.on;
     if (c.on) for (const a of w.armies) if (a.nation === player) a.manual = false;
   } else if (c.type === 'order') {
-    const war = warOf(w, player);
     const mine = w.armies.filter((a) => a.nation === player && c.armies.includes(a.id));
-    if (!war || !mine.length) return;
-    // Liegt fremdes Land auf dem Weg, wird zuerst um Durchmarsch gebeten.
-    const hosts = hostsOnWay(w, war, player, mine[0].at, c.to, (p) => controllerOf(w, p));
-    if (hosts && !hosts.every((h) => requestAccess(w, player, h))) return;
-    for (const a of mine) if (order(w, a, c.to)) a.manual = true;
+    let refused: string | null = null;
+    for (const a of mine) {
+      const why = order(w, a, c.to, c.via);
+      if (why) refused = why;
+      else a.manual = true;
+    }
+    if (refused) w.news.push({ day: w.day, kind: 'krieg', text: refused, ids: [player] });
+  } else if (c.type === 'recruit') {
+    const why = recruit(w, player, c.kind);
+    if (why) w.news.push({ day: w.day, kind: 'krieg', text: why, ids: [player] });
+  } else if (c.type === 'disband') {
+    const gone = w.armies.filter((a) => a.nation === player && c.armies.includes(a.id));
+    for (const a of gone) { w.nations[player].manpower += a.strength * 50; const war = warOf(w, player); if (war && marches(a)) war.quota[player] = Math.max(0, war.quota[player] - 1); }
+    w.armies = w.armies.filter((a) => !gone.includes(a));
+  } else if (c.type === 'spread') {
+    // Gewählte Verbände gleichmäßig auf die eigene Front verteilen.
+    const foes = foesOf(w, player);
+    const front = provinces().flatMap((q, i) => (controllerOf(w, i) === player && q.n.some((x) => foes.includes(controllerOf(w, x))) ? [i] : []));
+    w.armies.filter((a) => a.nation === player && c.armies.includes(a.id) && marches(a)).forEach((a, i) => {
+      if (front.length && !order(w, a, front[i % front.length])) a.manual = true;
+    });
   } else {
     const war = w.wars.find((x) => x.id === c.war);
     if (!war || !sideOf(war, player)) return;

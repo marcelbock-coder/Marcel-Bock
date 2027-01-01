@@ -33,3 +33,19 @@ export function annex(w: World, to: string, regions: number[]) {
     else w.owner[p] = to;
   }
 }
+
+/** Was ans eigene Gebiet grenzt (auch über andere neue Regionen), wird angeschlossen. Der Rest wird Besatzungszone. */
+export function annexOrOccupy(w: World, to: string, regions: number[]): { annexed: number; occupied: number } {
+  const left = new Set(regions);
+  const joined: number[] = [];
+  const queue = regions.filter((p) => provinces()[p].n.some((q) => ownerOf(w, q) === to));
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i];
+    if (!left.delete(p)) continue;
+    joined.push(p);
+    queue.push(...provinces()[p].n.filter((q) => left.has(q)));
+  }
+  annex(w, to, joined);
+  for (const p of left) w.control[p] = to;
+  return { annexed: joined.length, occupied: left.size };
+}

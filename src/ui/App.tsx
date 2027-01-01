@@ -8,6 +8,7 @@ import { useSim } from '../sim/useSim';
 import { NationView, Newspaper, StartDialog, type NewGame } from './Game';
 import { Tutorial } from './Tutorial';
 import { Surrender } from './Peace';
+import { chosenArmies, Orders, type Selection } from './Orders';
 import { ALLIANCES } from '../data/states2026';
 import { ZOOM_LEVELS, zoomLevel } from '../map/zoom';
 import { countries, type City } from '../world';
@@ -29,11 +30,10 @@ export function App() {
   const sim = useSim();
   const { world } = sim;
   const [started, setStarted] = useState(false);
-  const [picked, setPicked] = useState<number[]>([]);
+  const [selection, setSelection] = useState<Selection | null>(null);
   const [focusWar, setFocusWar] = useState<number | null>(null);
-  // Nur Armeen, die es noch gibt.
-  const chosen = world ? picked.filter((id) => world.armies.some((a) => a.id === id)) : [];
-  const war = useMemo(() => warMap(world, picked), [world, picked]);
+  const chosen = useMemo(() => chosenArmies(world, selection), [world, selection]);
+  const war = useMemo(() => warMap(world, chosen), [world, chosen]);
   // Ansicht "Beziehungen" zeigt das Verhältnis zum gewählten oder eigenen Staat.
   const focus = alliance === 'relations' ? (countryId ?? world?.player ?? null) : null;
   const relations = world && focus && world.nations[focus]
@@ -42,7 +42,7 @@ export function App() {
   const [tutorial, setTutorial] = useState(false);
   const begin = ({ era, player, level: difficulty, ironman, tutorial: guide }: NewGame) => {
     sim.start(era, player, difficulty, ironman);
-    setPicked([]);
+    setSelection(null);
     setStarted(true);
     setTutorial(guide);
     setAlliance(null);
@@ -64,14 +64,17 @@ export function App() {
     <>
       <WorldMap selected={countryId} alliance={alliance} blocs={world?.blocs} renamed={world?.renamed} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)}
         war={war} ordering={chosen.length > 0 || focusWar !== null}
-        onArmy={(nation, ids) => (nation === world?.player ? setPicked(ids) : openCountry(nation))}
+        onArmy={(nation, ids) => {
+          if (nation !== world?.player) return openCountry(nation);
+          // Beim Anklicken ist zunächst die ganze Marke gewählt.
+          const group = world.armies.filter((a) => ids.includes(a.id));
+          if (group.length) setSelection({ at: group[0].at, via: '', counts: { [group[0].kind]: group.length } });
+        }}
         onProvince={(to) => {
           if (focusWar !== null) { sim.send({ type: 'focus', war: focusWar, province: to }); setFocusWar(null); return; }
-          sim.send({ type: 'order', armies: chosen, to }); setPicked([]);
+          sim.send({ type: 'order', armies: chosen, to, via: selection?.via || undefined }); setSelection(null);
         }} />
-      {chosen.length > 0 && (
-        <div className="notice">{chosen.length} {chosen.length === 1 ? 'Armee' : 'Armeen'} gewählt ({provinces()[world!.armies.find((a) => a.id === chosen[0])!.at].name}). Ziel anklicken. Durch fremde Länder wird Durchmarsch angefragt. <button className="link" onClick={() => setPicked([])}>Abbrechen</button></div>
-      )}
+      {world && started && selection && <Orders world={world} sel={selection} onChange={setSelection} send={sim.send} />}
       <header>
         <h1>Zeitenwende</h1>
         <label>Einstieg

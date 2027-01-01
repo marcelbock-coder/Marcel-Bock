@@ -29,7 +29,7 @@ import { answer, cards, cardView, drawCard } from '../src/sim/cards';
 import { asText, goals } from '../src/sim/chronicle';
 import { vote } from '../src/sim/politics';
 import { capitalOf, coreOf, provinces } from '../src/sim/geo';
-import { canDeclare, controllerOf, declareWar, makePeace, ownerOf, peaceChance, warOf } from '../src/sim/war';
+import { canDeclare, capacity, controllerOf, declareWar, makePeace, order, ownerOf, peaceChance, warOf, warsOf } from '../src/sim/war';
 
 const make = (seed = 1, player: string | null = null) => createWorld(seeds(), neighbors, seed, player);
 // Krisenkarten beantworten wir im Test sofort, sonst stünde die Zeit.
@@ -111,6 +111,7 @@ describe('Krieg', () => {
   it('ein Konflikt lässt sich führen und beenden', () => {
     const w = make(3, 'BRA');
     expect(canDeclare(w, 'BRA', 'PRY')).toBe(true);
+    command(w, { type: 'generals', on: true });
     command(w, { type: 'war', target: 'PRY' });
     expect(warOf(w, 'BRA')).toBeDefined();
     let days = 0;
@@ -349,16 +350,16 @@ describe('Friedensbedingungen und Bündnisse', () => {
   it('Eroberungen in Übersee bleiben beim Frieden erhalten', () => {
     const { w, war, land } = conquest();
     makePeace(w, war, 'annex', 'POL');
-    expect(land.every((p) => ownerOf(w, p) === 'POL')).toBe(true);
+    // Nicht angrenzend: Besatzungszone statt Anschluss.
+    expect(land.every((p) => controllerOf(w, p) === 'POL' && ownerOf(w, p) === 'MAR')).toBe(true);
   });
   it('man kann auswählen, was und wie man es nimmt', () => {
     const { w, war, land } = conquest();
     const before = w.nations.POL.gdp;
     applyTerms(w, war, 'POL', terms({ scope: 'chosen', regions: [land[0]] }));
-    expect(ownerOf(w, land[0])).toBe('POL');
-    expect(ownerOf(w, land[1])).toBe('MAR');
+    expect(w.control[land[0]]).toBe('POL');
     expect(w.control[land[1]]).toBeUndefined();
-    expect(w.nations.POL.gdp).toBeGreaterThan(before);
+    expect(w.nations.POL.gdp).toBe(before);
   });
   it('Besatzungsverwaltung lässt das Recht, Selbstverwaltung zahlt Tribut', () => {
     const a = conquest();
@@ -397,18 +398,45 @@ describe('Friedensbedingungen und Bündnisse', () => {
 
 describe('Name, Durchmarsch, Ereignisse', () => {
   const province = (owner: string, name: string) => coreOf(owner).find((i) => provinces()[i].name === name)!;
-  it('Armeen erreichen ein drittes Land, wenn die Staaten dazwischen zustimmen', () => {
+  it('ohne Landweg geht es nur per Schiff oder Flug, langsam und in begrenzter Zahl', () => {
     const w = make(2, 'POL');
+    w.nations.POL.military = 3000;
     command(w, { type: 'war', target: 'MAR' });
-    const army = w.armies.find((a) => a.nation === 'POL')!;
-    const goal = coreOf('MDA')[0];
-    relation(w, 'POL', 'UKR').value = 100;
-    relation(w, 'POL', 'MDA').value = 100;
-    for (let i = 0; i < 8 && !army.path.length; i++) { w.day += 100; command(w, { type: 'order', armies: [army.id], to: goal }); }
-    expect(army.path.at(-1)).toBe(goal);
-    for (let i = 0; i < 200 && army.at !== goal; i++) step(w);
-    expect(army.at).toBe(goal);
-    expect(w.control[goal]).toBeUndefined();
+    const mine = w.armies.filter((a) => a.nation === 'POL' && a.kind === 'land');
+    const coast = coreOf('MAR').find((p) => provinces()[p].c)!;
+    expect(order(w, mine[0], coreOf('UKR')[0])).toMatch(/Neutrales Gebiet/);
+    const sent = mine.filter((a) => !order(w, a, coast, 'ship'));
+    expect(sent.length).toBe(capacity(w, 'POL', 'ship'));
+    expect(sent[0].wait).toBeGreaterThan(10);
+    const flyer = mine.find((a) => !sent.includes(a))!;
+    expect(order(w, flyer, coast, 'air')).toBeNull();
+    expect(flyer.wait).toBeLessThan(5);
+  });
+  it('man kann mehrere Kriege zugleich führen', () => {
+    const w = make(2, 'BRA');
+    command(w, { type: 'war', target: 'PRY' });
+    command(w, { type: 'war', target: 'BOL' });
+    expect(warsOf(w, 'BRA')).toHaveLength(2);
+    const before = w.armies.filter((a) => a.nation === 'BRA').length;
+    makePeace(w, warsOf(w, 'BRA')[0], 'white');
+    expect(warsOf(w, 'BRA')).toHaveLength(1);
+    expect(w.armies.filter((a) => a.nation === 'BRA').length).toBe(before);
+  });
+  it('die Gattungen verhalten sich verschieden', () => {
+    const w = make(1, 'USA');
+    command(w, { type: 'war', target: 'CUB' });
+    const kinds = new Set(w.armies.filter((a) => a.nation === 'USA').map((a) => a.kind));
+    expect([...kinds].sort()).toEqual(['air', 'land', 'robot', 'sea']);
+    const plane = w.armies.find((a) => a.nation === 'USA' && a.kind === 'air')!;
+    const havana = capitalOf('CUB')!;
+    const owner = controllerOf(w, havana);
+    order(w, plane, havana);
+    for (let i = 0; i < 20; i++) step(w);
+    expect(plane.at === havana).toBe(false);
+    expect(controllerOf(w, havana) === owner || w.armies.some((a) => a.at === havana && a.kind === 'land')).toBe(true);
+    const count = w.armies.filter((a) => a.nation === 'USA').length;
+    command(w, { type: 'recruit', kind: 'robot' });
+    expect(w.armies.filter((a) => a.nation === 'USA').length).toBe(count + 1);
   });
   it('Namensvorschläge hängen von der Lage ab und brauchen die Volksabstimmung', () => {
     const w = make(1, 'POL');

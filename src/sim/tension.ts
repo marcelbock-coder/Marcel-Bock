@@ -2,7 +2,8 @@
 import { report } from './actions';
 import { random } from './rng';
 import { peek, shift } from './relations';
-import { canDeclare, declareWar, defendersOf, NUCLEAR, warOf } from './war';
+import { hasNukes } from './forces';
+import { canDeclare, declareWar, defendersOf, warOf } from './war';
 import type { World } from './types';
 
 export function tensionMonth(w: World) {
@@ -26,6 +27,6 @@ export function tensionMonth(w: World) {
   }
   if (w.wars.length >= 5 || warOf(w, a) || warOf(w, b)) return;
   const [attacker, target] = w.nations[a].military >= w.nations[b].military ? [a, b] : [b, a];
-  if (!canDeclare(w, attacker, target) || defendersOf(w, attacker, target).some((d) => NUCLEAR.includes(d)) || NUCLEAR.includes(target)) return;
+  if (!canDeclare(w, attacker, target) || defendersOf(w, attacker, target).some((d) => hasNukes(w, d)) || hasNukes(w, target)) return;
   if (random(w) < Math.min(0.5, -value / 200)) declareWar(w, attacker, target);
 }

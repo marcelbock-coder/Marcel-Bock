@@ -1,8 +1,9 @@
 import { formatDay } from '../sim/calendar';
 import { Negotiation } from './Peace';
+import { Forces } from './Forces';
 import { provinces } from '../sim/geo';
 import { OPERATIONS, planOf, sectors, type Operation } from '../sim/plan';
-import { exhaustion, helpChance, helpers, mayAsk, occupied, peaceChance, sideOf, warOf } from '../sim/war';
+import { exhaustion, helpChance, helpers, mayAsk, occupied, peaceChance, sideOf } from '../sim/war';
 import type { Command, PeaceKind, War, World } from '../sim/types';
 
 const PEACE: [PeaceKind, string][] = [['ceasefire', 'Waffenstillstand (Front bleibt)'], ['white', 'Frieden auf alten Grenzen']];
@@ -68,11 +69,12 @@ function Council({ world, war, send, onPoint, choosing, onChooseFocus }: { world
 export interface FrontControls { onPoint: (province: number) => void; choosing: number | null; onChooseFocus: (war: number) => void }
 
 export function Wars({ world, send, onCountry, onShow, front }: { world: World; send: (c: Command) => void; onCountry: (id: string) => void; onShow: (war: War) => void; front: FrontControls }) {
-  const mine = world.player ? warOf(world, world.player) : undefined;
-  const wars = [...world.wars].sort((a) => (a.id === mine?.id ? -1 : 0));
-  if (!wars.length) return <p className="muted">Zurzeit herrscht kein Krieg.</p>;
+  const own = (w: War) => (world.player && sideOf(w, world.player) ? 1 : 0);
+  const wars = [...world.wars].sort((a, b) => own(b) - own(a));
   return (
     <>
+      {world.player && <Forces world={world} send={send} onPoint={front.onPoint} />}
+      {!wars.length && <p className="muted">Zurzeit herrscht kein Krieg.</p>}
       {wars.map((war) => {
         const own = world.player && sideOf(war, world.player);
         return (
@@ -101,12 +103,11 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
             )}
             {own && (
               <div className="actions">
-                <label className="check"><input type="checkbox" checked={world.generals} onChange={(e) => send({ type: 'generals', on: e.target.checked })} /> Generäle führen meine Armeen</label>
                 {own[0] === world.player ? PEACE.map(([kind, label]) => {
                   const c = peaceChance(world, war, world.player!, kind);
                   return <button key={kind} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'peace', war: war.id, kind })}>{label} ({c.percent} %)</button>;
                 }).concat(<Negotiation key="terms" world={world} war={war} send={send} />) : <small>Über den Frieden entscheidet {world.nations[own[0]].name}.</small>}
-                <small>Eigene Armee auf der Karte anklicken, dann das Ziel.</small>
+                <small>Eigene Marke auf der Karte anklicken, Anzahl wählen, dann das Ziel.</small>
               </div>
             )}
           </section>

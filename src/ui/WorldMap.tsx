@@ -1,3 +1,4 @@
+import { drawUnit } from '../map/units';
 import { epoch } from '../sim/epoch';
 import { citiesGeo } from '../world';
 import { useEffect, useRef } from 'react';
@@ -91,6 +92,10 @@ export function WorldMap(props: Props) {
     (window as unknown as { zwMap: maplibregl.Map }).zwMap = m;
     m.addControl(new maplibregl.NavigationControl(), 'bottom-right');
     m.addControl(new maplibregl.ScaleControl(), 'bottom-left');
+    m.on('styleimagemissing', (e) => {
+      const image = drawUnit(e.id);
+      if (image && !m.hasImage(e.id)) m.addImage(e.id, image, { pixelRatio: 2 });
+    });
     m.on('load', () => { apply(); applyWar(); });
     m.on('zoom', () => latest.current.onZoom(m.getZoom()));
     m.on('error', (e) => {
