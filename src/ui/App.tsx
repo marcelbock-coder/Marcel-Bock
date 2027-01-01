@@ -1,3 +1,4 @@
+import { Hud } from './Hud';
 import { allBlocs } from '../sim/blocs';
 import { useMemo, useState } from 'react';
 import { CrisisCard } from './Politics';
@@ -109,6 +110,7 @@ export function App() {
         )}
         <Search onPick={pick} />
       </header>
+      {world?.player && started && <Hud world={world} />}
       <nav aria-label="Zoomstufe">
         {ZOOM_LEVELS.map((l, i) => (
           <button key={l.name} className={i === level ? 'active' : ''} onClick={() => {

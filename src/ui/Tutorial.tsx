@@ -12,7 +12,7 @@ const STEPS: { title: string; text: string; done?: (s: State) => boolean }[] = [
   { title: 'Die Zeit', text: 'Oben startest du die Zeit. Nimm ▶▶ für eine Woche je Sekunde.', done: (s) => s.running },
   { title: 'Entscheidungen', text: 'Ab und zu erscheint eine Krisenkarte. Dann steht die Zeit, bis du gewählt hast.' },
   { title: 'Rat und Ziele', text: 'Rechts findest du unter „Berater“ Vorschläge und unter „Chronik“ deine vier Wege zum Sieg.' },
-  { title: 'Krieg', text: 'Krieg erklärst du im Fenster eines Staates. Unter „Kriege“ verfolgst du die Front und bietest Frieden an. Viel Erfolg!' },
+  { title: 'Krieg', text: 'Krieg erklärst du im Fenster eines Staates. Unter „Kriege“ führst du deine Truppen, forschst und bietest Frieden an. Angebote und Hilferufe landen unter „Post“. Viel Erfolg!' },
 ];
 
 export function Tutorial({ onDone, ...state }: State & { onDone: () => void }) {

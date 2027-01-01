@@ -43,7 +43,7 @@ Sanktionen und gekündigte Bündnisse.
 
 **Staat und Name:** Per Volksabstimmung änderst du Staatsform oder Namen. Die Namen sind regelbasierte Vorschläge
 (z. B. „Polnisches Reich“ nur mit autoritärer Führung und dazugewonnenem Land).
-**Durchmarsch:** Schickst du Armeen durch fremde Länder, wird um Erlaubnis gefragt.
+**Truppen verlegen:** Neutrale Länder darf niemand betreten; ohne Landweg geht es per Schiff oder Flug.
 
 **Widerstand:** Verlorene Länder geben nicht auf. Es kommt zu Aufständen (nach Monaten oder erst nach Jahren), starke
 Freunde beginnen Befreiungskriege, und als Sieger kannst du alte Staaten wieder befreien.
@@ -57,6 +57,9 @@ Personen und Zahlen noch ungeprüft (`src/data/epoch1936.ts`).
 **Krieg:** Heer, Marine, Luftwaffe und Robotik mit eigener Aufstellung; mehrere Kriege zugleich; ohne Landweg nur per Schiff
 oder Flug; Forschungsprojekte; Bürgerkriege; Atomschlag nur als letztes Mittel. Nicht angrenzende Eroberungen werden
 Besatzungszonen, kleine davon lassen sich einmalig über vier Jahre eingliedern.
+
+**Diplomatie und Oberfläche:** Postfach für Aus- und Inland mit Angeboten und Hilferufen, Unterstützung vor und im Krieg,
+eigene Bündnisse, Kennzahlenleiste und Einheitenmarken im Stil von Kriegsspielen (Schriften Oswald und Barlow, OFL).
 
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 

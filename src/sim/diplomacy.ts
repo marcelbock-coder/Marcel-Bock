@@ -121,7 +121,7 @@ export function invite(w: World, me: string, bloc: string, who: string): boolean
   return true;
 }
 
-const NAMES = ['Verteidigungspakt', 'Schutzbund', 'Sicherheitsrat', 'Allianz', 'Liga'];
+const NAMES = ['Pakt', 'Bund', 'Allianz', 'Liga'];
 
 // ---------- Anfragen an den Spieler ----------
 
@@ -204,7 +204,7 @@ export function diplomacyMonth(w: World) {
     if (founder) {
       const near = partners(w, founder).filter(([id, r]) => id !== me && r.value >= 20 && w.nations[id]).sort((a, b) => b[1].value - a[1].value).slice(0, 5).map(([id]) => id);
       const region = w.nations[founder].name;
-      if (near.length >= 2) found(w, founder, `${NAMES[Math.floor(random(w) * NAMES.length)]} von ${region}`.slice(0, 30), near);
+      if (near.length >= 2) found(w, founder, `${region.slice(0, 22)}-${NAMES[Math.floor(random(w) * NAMES.length)]}`, near);
     }
   }
 }

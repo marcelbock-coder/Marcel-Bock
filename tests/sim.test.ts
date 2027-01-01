@@ -402,7 +402,7 @@ describe('Friedensbedingungen und Bündnisse', () => {
   });
 });
 
-describe('Name, Durchmarsch, Ereignisse', () => {
+describe('Name, Transport, Ereignisse', () => {
   const province = (owner: string, name: string) => coreOf(owner).find((i) => provinces()[i].name === name)!;
   it('ohne Landweg geht es nur per Schiff oder Flug, langsam und in begrenzter Zahl', () => {
     const w = make(2, 'POL');
