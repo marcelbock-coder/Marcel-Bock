@@ -43,10 +43,11 @@ Sanktionen und gekündigte Bündnisse.
 
 **Staat und Name:** Per Volksabstimmung änderst du Staatsform oder Namen. Die Namen sind regelbasierte Vorschläge
 (z. B. „Polnisches Reich“ nur mit autoritärer Führung und dazugewonnenem Land).
+
 **Truppen verlegen:** Neutrale Länder darf niemand betreten; ohne Landweg geht es per Schiff oder Flug.
 
-**Widerstand:** Verlorene Länder geben nicht auf. Es kommt zu Aufständen (nach Monaten oder erst nach Jahren), starke
-Freunde beginnen Befreiungskriege, und als Sieger kannst du alte Staaten wieder befreien.
+**Widerstand:** Verlorene Länder bleiben drei Jahre ruhig, danach wächst der Widerstand langsam. Bei einem Aufstand muss
+sich das Land in einem neuen Krieg freikämpfen; ohne Verbündete hat ein kleines Land gegen eine Großmacht kaum Chancen.
 
 **Die Welt bewegt sich selbst:** Spannungen zwischen anderen Staaten können zum Krieg werden, und bei Unruhe spalten sich
 Regionen ab (Liste in `src/data/breakaways.ts`, ein Spielszenario).
