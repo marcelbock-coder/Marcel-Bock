@@ -1,16 +1,17 @@
+import { allBlocs } from '../sim/blocs';
+import type { World } from '../sim/types';
 import { epoch } from '../sim/epoch';
 import { OFFICES_1936, PARTIES_1936 } from '../data/epoch1936';
 import type { ReactNode } from 'react';
-import { ALLIANCES } from '../data/states2026';
 import { formatDay } from '../sim/calendar';
 import { citiesOf, countries, inWikidata, sitesNear, stateInfo, type City } from '../world';
 
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const people = (n: number) => (n >= 1e6 ? `${num.format(n / 1e6)} Mio.` : num.format(n));
 
-interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void; newGovernment?: number | null; members?: Record<string, string[]>; name?: string; pop?: number; children?: ReactNode }
+interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void; newGovernment?: number | null; members?: Record<string, string[]>; ownBlocs?: World['ownBlocs']; name?: string; pop?: number; children?: ReactNode }
 
-export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, members, name, pop, children }: Props) {
+export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, members, ownBlocs, name, pop, children }: Props) {
   const country = countries.get(countryId);
   // 1936 gibt es eine eigene Liste; heutige Quellen gelten dafür nicht.
   const then = epoch() === 1936;
@@ -30,7 +31,7 @@ export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernme
   }
   if (!country) return null;
   const capital = citiesOf(countryId).find((c) => c.capital);
-  const blocs = ALLIANCES.filter((a) => (members?.[a.id] ?? a.members).includes(countryId));
+  const blocs = allBlocs({ ownBlocs: ownBlocs ?? {} }).filter((a) => (members?.[a.id] ?? a.members).includes(countryId));
   return (
     <aside className="panel">
       <button className="close" onClick={onClose} aria-label="Schließen">×</button>

@@ -10,7 +10,10 @@ const EUROPE = 'ALB AND AUT BEL BGR BIH BLR CHE CYP CZE DEU DNK ESP EST FIN FRA 
 const DEFENCE = ['nato', 'eu', 'csto'];
 
 export const createBlocs = (): Record<string, string[]> => Object.fromEntries(ALLIANCES.map((a) => [a.id, [...a.members]]));
-export const blocsOf = (w: World, id: string) => ALLIANCES.filter((a) => w.blocs[a.id].includes(id));
+/** Bestehende und selbst gegründete Bündnisse. */
+export const allBlocs = (w: Pick<World, 'ownBlocs'>) => [...ALLIANCES, ...Object.entries(w.ownBlocs).map(([id, b]) => ({ id, name: b.name, color: '#c89b2c', members: [] as string[] }))];
+export const blocsOf = (w: World, id: string) => allBlocs(w).filter((a) => w.blocs[a.id].includes(id));
+const defends = (w: World, bloc: string) => DEFENCE.includes(bloc) || !!w.ownBlocs[bloc];
 
 export interface Condition { text: string; met: boolean }
 export function conditions(w: World, id: string, bloc: string): Condition[] {
@@ -35,13 +38,13 @@ export const mayApply = (w: World, id: string, bloc: string) =>
 export function apply(w: World, id: string, bloc: string): boolean {
   if (!mayApply(w, id, bloc)) return false;
   w.applications.push({ id, bloc, due: w.day + 180 });
-  report(w, 'diplomatie', `${w.nations[id].name} beantragt die Aufnahme: ${name(bloc)}.`, [id]);
+  report(w, 'diplomatie', `${w.nations[id].name} beantragt die Aufnahme: ${name(w, bloc)}.`, [id]);
   return true;
 }
-const name = (bloc: string) => ALLIANCES.find((a) => a.id === bloc)!.name;
+const name = (w: World, bloc: string) => allBlocs(w).find((a) => a.id === bloc)!.name;
 
 /** Gibt es nach einem Austritt noch ein anderes Band zwischen beiden? */
-const stillAllied = (w: World, a: string, b: string) => DEFENCE.some((d) => w.blocs[d].includes(a) && w.blocs[d].includes(b));
+const stillAllied = (w: World, a: string, b: string) => Object.keys(w.blocs).some((d) => defends(w, d) && w.blocs[d].includes(a) && w.blocs[d].includes(b));
 
 function join(w: World, id: string, bloc: string) {
   for (const m of w.blocs[bloc]) {
@@ -61,14 +64,14 @@ export function leave(w: World, id: string, bloc: string): boolean {
   for (const m of w.blocs[bloc]) {
     if (!w.nations[m]) continue;
     const r = relation(w, id, m);
-    if (DEFENCE.includes(bloc) && !stillAllied(w, id, m)) { r.pact = false; r.base = Math.min(r.base, 15); }
+    if (defends(w, bloc) && !stillAllied(w, id, m)) { r.pact = false; r.base = Math.min(r.base, 15); }
     shift(w, id, m, bloc === 'brics' ? -8 : -20);
   }
   const n = w.nations[id];
   if (bloc === 'eu') { n.shock = { growth: -2, until: w.day + 720 }; n.stability = clamp(n.stability - 4, 0, 100); }
   // Die Gegenseite begrüßt den Schritt.
   if (bloc === 'nato') for (const other of ['RUS', 'CHN']) if (other !== id && w.nations[other]) shift(w, id, other, 20);
-  report(w, 'diplomatie', `${n.name} tritt aus: ${name(bloc)}.`, [id]);
+  report(w, 'diplomatie', `${n.name} tritt aus: ${name(w, bloc)}.`, [id]);
   return true;
 }
 
@@ -77,14 +80,14 @@ export function blocMonth(w: World) {
     w.applications = w.applications.filter((x) => x !== a);
     const ok = conditions(w, a.id, a.bloc).every((c) => c.met) && random(w) < 0.8;
     if (ok) join(w, a.id, a.bloc);
-    report(w, 'diplomatie', ok ? `${w.nations[a.id].name} wird Mitglied: ${name(a.bloc)}.` : `Aufnahme abgelehnt: ${w.nations[a.id].name}, ${name(a.bloc)}.`, [a.id]);
+    report(w, 'diplomatie', ok ? `${w.nations[a.id].name} wird Mitglied: ${name(w, a.bloc)}.` : `Aufnahme abgelehnt: ${w.nations[a.id].name}, ${name(w, a.bloc)}.`, [a.id]);
   }
 }
 
 /** Ein Angriff bleibt nicht ohne Antwort: Verurteilung, Sanktionen, gekündigte Bündnisse, Ausschluss. */
 export function outrage(w: World, attacker: string, target: string, involved: string[]) {
   // Verbündete lassen sich nicht angreifen, man muss vorher austreten. Die übrigen Mitglieder reagieren hart.
-  const attacked = blocsOf(w, target).filter((a) => DEFENCE.includes(a.id));
+  const attacked = blocsOf(w, target).filter((a) => defends(w, a.id));
   let sanctions = 0;
   let pacts = 0;
   for (const c of Object.values(w.nations)) {

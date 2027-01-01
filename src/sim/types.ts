@@ -108,6 +108,7 @@ export interface World {
   capitals: Record<string, number>; // Sitz von Rebellen
   lost: Record<string, number>; // seit wann ein Staat Land verloren hat
   mails: Mail[];
+  ownBlocs: Record<string, { name: string; founder: string; day: number }>;
   integrations: Integration[];
   exclaves: string[]; // Staaten, die ihre Ausnahme schon genutzt haben
   renamed: Record<string, string>; // neue Staatsnamen
@@ -136,6 +137,12 @@ export type Command =
   | { type: 'research'; project: Project | null }
   | { type: 'nuke'; target: string }
   | { type: 'integrate'; region: number }
+  | { type: 'mail'; id: number; choice: number }
+  | { type: 'read'; box: 'in' | 'aus' }
+  | { type: 'support'; war: number; friend: string; how: Help }
+  | { type: 'pledge'; friend: string; target: string }
+  | { type: 'found'; name: string; invited: string[] }
+  | { type: 'invite'; bloc: string; who: string }
   | { type: 'disband'; armies: number[] }
   | { type: 'spread'; armies: number[] }
   | { type: 'generals'; on: boolean }

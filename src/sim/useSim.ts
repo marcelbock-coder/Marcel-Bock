@@ -119,6 +119,7 @@ export function useSim() {
       saved.capitals ??= {};
       saved.lost ??= {};
       saved.mails ??= [];
+      saved.ownBlocs ??= {};
       saved.integrations ??= [];
       saved.exclaves ??= [];
       for (const a of saved.armies) a.kind ??= 'land';

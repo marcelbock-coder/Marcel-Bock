@@ -1,4 +1,5 @@
 import { act, available, chance, improveCost } from './actions';
+import { offer } from './diplomacy';
 import { random } from './rng';
 import { peek } from './relations';
 import type { ActionKind, Nation, World } from './types';
@@ -38,6 +39,6 @@ export function aiTurn(w: World, id: string, big: string[]) {
   const chosen = best as { to: string; kind: ActionKind } | null;
   if (!chosen) return;
   // Angebote an den Spieler werden nicht ungefragt angenommen.
-  if (chosen.to === w.player && !w.delegate && (chosen.kind === 'trade' || chosen.kind === 'pact')) return;
+  if (chosen.to === w.player && !w.delegate && (chosen.kind === 'trade' || chosen.kind === 'pact')) { offer(w, id, chosen.kind); return; }
   act(w, id, chosen.to, chosen.kind, random(w));
 }

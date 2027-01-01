@@ -1,3 +1,4 @@
+import { Friends } from './Mailbox';
 import { formatDay } from '../sim/calendar';
 import { Negotiation } from './Peace';
 import { Forces, Research } from './Forces';
@@ -75,6 +76,7 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
   return (
     <>
       {world.player && <Forces world={world} send={send} onPoint={front.onPoint} />}
+      {world.player && <Friends world={world} send={send} />}
       {world.player && <Research world={world} send={send} />}
       {!wars.length && <p className="muted">Zurzeit herrscht kein Krieg.</p>}
       {wars.map((war) => {

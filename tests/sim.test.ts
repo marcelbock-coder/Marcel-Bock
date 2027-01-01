@@ -1,3 +1,4 @@
+import { answerMail, askPledge, callsFor, diplomacyMonth, found, aidFriend } from '../src/sim/diplomacy';
 import { integrate, integrationMonth, mayIntegrate } from '../src/sim/integrate';
 import { civilWar } from '../src/sim/civil';
 import { mayStrike } from '../src/sim/nukes';
@@ -661,5 +662,42 @@ describe('Exklaven', () => {
     const land = coreOf('MAR').slice(0, 5);
     for (const p of land) w.control[p] = 'POL';
     expect(mayIntegrate(w, 'POL', land)).toMatch(/kleine/);
+  });
+});
+
+describe('Postfach und Bündnisse', () => {
+  it('Freunde bitten um Hilfe, und man kann mit Truppen beistehen', () => {
+    const w = make(1, 'FRA');
+    declareWar(w, 'BRA', 'PRY');
+    relation(w, 'FRA', 'PRY').value = 60;
+    expect(callsFor(w, 'FRA').map((c) => c.friend)).toContain('PRY');
+    relation(w, 'FRA', 'PRY').pact = true;
+    diplomacyMonth(w);
+    const call = w.mails.find((m) => m.kind === 'help' && m.other === 'PRY')!;
+    expect(call.box).toBe('aus');
+    answerMail(w, call.id, 0);
+    expect(warOf(w, 'FRA')!.defenders).toContain('FRA');
+    expect(w.armies.some((a) => a.nation === 'FRA')).toBe(true);
+    expect(aidFriend(w, warOf(w, 'PRY')!, 'FRA', 'PRY', 'aid')).toBe(false);
+  });
+  it('zugesagte Freunde kämpfen beim Kriegsbeginn mit', () => {
+    let joined = false;
+    for (let seed = 1; seed <= 10 && !joined; seed++) {
+      const w = make(seed, 'POL');
+      relation(w, 'POL', 'LTU').value = 100;
+      relation(w, 'LTU', 'MAR').value = -90;
+      if (!askPledge(w, 'POL', 'LTU', 'MAR')) continue;
+      command(w, { type: 'war', target: 'MAR' });
+      joined = warOf(w, 'POL')!.attackers.includes('LTU');
+    }
+    expect(joined).toBe(true);
+  });
+  it('ein neues Bündnis bindet seine Mitglieder', () => {
+    const w = make(1, 'CHE');
+    for (const id of ['AUT', 'LIE']) { relation(w, 'CHE', id).value = 100; w.nations[id].traits.caution = 0; }
+    for (let i = 0; i < 10 && !Object.keys(w.ownBlocs).length; i++) { w.day += 400; found(w, 'CHE', 'Alpenbund', ['AUT', 'LIE']); }
+    const [id] = Object.keys(w.ownBlocs);
+    expect(w.blocs[id]).toContain('CHE');
+    expect(peek(w, 'CHE', w.blocs[id][1]).pact).toBe(true);
   });
 });

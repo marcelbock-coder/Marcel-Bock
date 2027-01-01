@@ -1,3 +1,4 @@
+import { allBlocs } from '../sim/blocs';
 import { useMemo, useState } from 'react';
 import { CrisisCard } from './Politics';
 import { warMap } from '../map/warLayers';
@@ -89,7 +90,7 @@ export function App() {
           <select value={alliance ?? ''} onChange={(e) => setAlliance(e.target.value || null)}>
             <option value="">Politisch</option>
             <option value="relations">Beziehungen</option>
-            {ALLIANCES.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            {(world ? allBlocs(world) : ALLIANCES).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </label>
         {world && (
@@ -119,7 +120,7 @@ export function App() {
       {noStreets && level === 3 && <div className="notice">Straßenkarte nicht erreichbar. Bitte Internetverbindung prüfen.</div>}
       {countryId && countries.has(countryId) && (
         <Panel countryId={countryId} city={city} onCity={openCity} onCountry={openCountry} onClose={() => { setCountry(null); setCity(null); }}
-          newGovernment={world?.nations[countryId]?.newGovernment} members={world?.blocs} name={world?.nations[countryId]?.name} pop={world?.nations[countryId]?.pop}>
+          newGovernment={world?.nations[countryId]?.newGovernment} members={world?.blocs} ownBlocs={world?.ownBlocs} name={world?.nations[countryId]?.name} pop={world?.nations[countryId]?.pop}>
           {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
         </Panel>
       )}

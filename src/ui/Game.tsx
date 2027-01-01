@@ -1,3 +1,5 @@
+import { Mailbox, unread } from './Mailbox';
+import { Pledges } from './Pledges';
 import { EPOCHS, statesOf, type Epoch } from '../sim/epoch';
 import { useState } from 'react';
 import { ACTIONS, aidCost, available, chance, improveCost } from '../sim/actions';
@@ -71,6 +73,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
             {!rel.war && heldFrom(world, id, me!).length > 0 && (
               <button onClick={() => { if (window.confirm(`Die von ${n.name} besetzten Gebiete auf Dauer abtreten?`)) send({ type: 'sell', target: id }); }}>Besetztes Gebiet abtreten (+{money(price(world, id, me!))})</button>
             )}
+            {canDeclare(world, me!, id) && <Pledges world={world} target={id} send={send} />}
             {canDeclare(world, me!, id) && (
               <button className="danger" onClick={() => {
                 const side = defendersOf(world, me!, id);
@@ -125,7 +128,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
 }
 
 export function Newspaper({ world, onCountry, send, onShow, front }: { world: World; onCountry: (id: string) => void; send: (c: Command) => void; onShow: (war: War) => void; front: FrontControls }) {
-  const [tab, setTab] = useState<'news' | 'wars' | 'advisors' | 'chronicle'>('news');
+  const [tab, setTab] = useState<'news' | 'mail' | 'wars' | 'advisors' | 'chronicle'>('news');
   const show = (t: typeof tab) => { setOpen(tab !== t || !open); setTab(t); };
   const [open, setOpen] = useState(() => window.innerWidth > 900);
   const [mine, setMine] = useState(false);
@@ -133,10 +136,11 @@ export function Newspaper({ world, onCountry, send, onShow, front }: { world: Wo
   return (
     <aside className={`news ${open ? '' : 'closed'}`}>
       <div className="tabs">
-        {([['news', 'Zeitung'], ['wars', `Kriege (${world.wars.length})`], ...(world.player ? [['advisors', 'Berater'], ['chronicle', 'Chronik']] : [])] as [typeof tab, string][]).map(([t, label]) => (
+        {([['news', 'Zeitung'], ...(world.player ? [['mail', `Post${unread(world) ? ` (${unread(world)})` : ''}`]] : []), ['wars', `Kriege (${world.wars.length})`], ...(world.player ? [['advisors', 'Berater'], ['chronicle', 'Chronik']] : [])] as [typeof tab, string][]).map(([t, label]) => (
           <button key={t} className={`news-head ${tab === t ? 'on' : ''}`} onClick={() => show(t)}>{label}</button>
         ))}
       </div>
+      {open && tab === 'mail' && <Mailbox world={world} send={send} onCountry={onCountry} />}
       {open && tab === 'advisors' && <Cabinet world={world} send={send} />}
       {open && tab === 'chronicle' && <Chronicle world={world} />}
       {open && tab === 'wars' && <Wars world={world} send={send} onCountry={onCountry} onShow={onShow} front={front} />}

@@ -16,6 +16,7 @@ import { changeRegime, rename } from './names';
 import { resist, resistanceMonth } from './resistance';
 import { marches } from './forces';
 import { civilMonth } from './civil';
+import { aidFriend, answerMail, askPledge, diplomacyMonth, found, invite } from './diplomacy';
 import { integrate, integrationMonth } from './integrate';
 import { researchMonth, startResearch } from './research';
 import { nukeMonth, strike } from './nukes';
@@ -66,6 +67,7 @@ export function tick(w: World) {
     researchMonth(w);
     civilMonth(w);
     integrationMonth(w);
+    diplomacyMonth(w);
     nukeMonth(w);
     secessionMonth(w);
     tensionMonth(w);
@@ -142,6 +144,12 @@ export function command(w: World, c: Command) {
   } else if (c.type === 'research') startResearch(w, player, c.project);
   else if (c.type === 'nuke') strike(w, player, c.target);
   else if (c.type === 'integrate') integrate(w, player, c.region);
+  else if (c.type === 'mail') answerMail(w, c.id, c.choice);
+  else if (c.type === 'read') { for (const m of w.mails) if (m.box === c.box) m.read = true; }
+  else if (c.type === 'support') { const war = w.wars.find((x) => x.id === c.war); if (war) aidFriend(w, war, player, c.friend, c.how); }
+  else if (c.type === 'pledge') askPledge(w, player, c.friend, c.target);
+  else if (c.type === 'found') found(w, player, c.name, c.invited);
+  else if (c.type === 'invite') invite(w, player, c.bloc, c.who);
   else if (c.type === 'disband') {
     const gone = w.armies.filter((a) => a.nation === player && c.armies.includes(a.id));
     for (const a of gone) { w.nations[player].manpower += a.strength * 50; const war = warOf(w, player); if (war && marches(a)) war.quota[player] = Math.max(0, war.quota[player] - 1); }
