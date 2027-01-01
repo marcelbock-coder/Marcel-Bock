@@ -1,3 +1,4 @@
+import { ZONE_ANSWERS } from '../sim/fallout';
 // Postfach: Nachrichten aus dem Ausland und aus den eigenen Ressorts.
 import { useEffect, useState } from 'react';
 import { callsFor } from '../sim/diplomacy';
@@ -6,7 +7,7 @@ import type { Box, Mail } from '../sim/mail';
 import type { Command, World } from '../sim/types';
 
 const ANSWERS: Record<NonNullable<Mail['kind']>, string[]> = {
-  trade: ['Annehmen', 'Ablehnen'], pact: ['Annehmen', 'Ablehnen'], peace: ['Annehmen', 'Ablehnen'], bloc: ['Beitreten', 'Ablehnen'], draft: ['Mitkämpfen', 'Sondererklärung abgeben'],
+  trade: ['Annehmen', 'Ablehnen'], pact: ['Annehmen', 'Ablehnen'], peace: ['Annehmen', 'Ablehnen'], bloc: ['Beitreten', 'Ablehnen'], draft: ['Mitkämpfen', 'Sondererklärung abgeben'], zone: ZONE_ANSWERS,
   help: ['Truppen schicken', 'Waffen schicken', 'Ablehnen'],
 };
 export const unread = (world: World) => world.mails.filter((m) => !m.read).length;

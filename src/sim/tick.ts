@@ -1,3 +1,7 @@
+import { borders, falloutMonth, seize, zones } from './fallout';
+import { annex } from './transfer';
+import { startSurge, surgeMonth } from './surge';
+import { ZONE_CARDS } from './zoneCards';
 import { secessionMonth } from './secession';
 import { tensionMonth } from './tension';
 import { act } from './actions';
@@ -6,7 +10,7 @@ import { dateOf } from './calendar';
 import { monthlyEconomy } from './economy';
 import { elections, monthlyEvents } from './events';
 import { random } from './rng';
-import { clamp } from './relations';
+import { clamp, relation } from './relations';
 import { advisorMonth } from './advisors';
 import { answer, drawCard } from './cards';
 import { yearly } from './chronicle';
@@ -42,6 +46,30 @@ function greatPowers(w: World): string[] {
 }
 
 /** Ein Tag. */
+/** Eigene Gebiete, die nach dem Krieg noch ein Bündnispartner hält, gehen zurück. */
+function returnHomeland(w: World) {
+  const me = w.player;
+  if (!me) return;
+  const back = [...new Set([...Object.keys(w.control), ...Object.keys(w.owner)].map(Number))].filter((p) => {
+    const holder = w.control[p] ?? w.owner[p] ?? provinces()[p].owner;
+    return provinces()[p].owner === me && holder !== me && relation(w, me, holder).pact;
+  });
+  if (back.length) annex(w, me, back);
+}
+
+/** Wer an einer Sperrzone liegt oder sie besetzt hat, bekommt von dort zu hören. */
+function zoneMonth(w: World) {
+  const me = w.player;
+  if (!me || w.card || w.delegate) return;
+  const near = Object.keys(w.seized).some((p) => (w.owner[+p] ?? provinces()[+p].owner) === me) || zones(w).some((z) => borders(w, me, z));
+  if (!near || random(w) > 0.2) return;
+  const ids = Object.keys(ZONE_CARDS).filter((id) => !w.seen.includes(id));
+  if (!ids.length) return;
+  const id = ids[Math.floor(random(w) * ids.length)];
+  w.seen = [...w.seen, id].slice(-8);
+  w.card = { id, day: w.day };
+}
+
 export function tick(w: World) {
   // Eine offene Krisenkarte hält die Zeit an.
   // Ebenso eine Kapitulation, deren Bedingungen noch offen sind.
@@ -69,6 +97,10 @@ export function tick(w: World) {
     integrationMonth(w);
     diplomacyMonth(w);
     nukeMonth(w);
+    falloutMonth(w);
+    zoneMonth(w);
+    surgeMonth(w);
+    returnHomeland(w);
     secessionMonth(w);
     tensionMonth(w);
     drawCard(w);
@@ -98,6 +130,8 @@ export function tick(w: World) {
 export function command(w: World, c: Command) {
   const player = w.player;
   if (!player) return;
+  if (c.type === 'seize') { seize(w, player, c.province); return; }
+  if (c.type === 'surge') { startSurge(w, player, c.kind); return; }
   if (c.type === 'action') act(w, player, c.target, c.kind, random(w));
   else if (c.type === 'budget') w.nations[player].budget = { ...c.budget };
   else if (c.type === 'delegate') w.delegate = c.on;

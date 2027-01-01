@@ -53,6 +53,14 @@ Sondererklärung abgibt; wirst du selbst hineingezogen, steht diese Wahl unter �
 sagen. Der Feldzugsplaner unter „Kriege“ schlägt für eine Region Reihenfolge, Vorgehen und Partner vor. Eigenes Land, aus
 dem der Gegner abgezogen ist, ist schnell zurückgeholt.
 
+**Sperrzonen:** Ein Atomschlag macht Gebiete unbewohnbar. Sie sind grau, gehören niemandem und niemand kann hinein.
+Nach acht Jahren verhandeln die Nachbarn und ihre Bündnisse. Wer sie vorher ohne Einverständnis besetzt, trägt die Folgen.
+
+**Sondermethoden:** Blitzoffensive, Luftschlagwelle, Drohnenschwarm und andere wirken nur Tage bis Wochen.
+
+**Koalitionen:** Was im Krieg erobert wird, verwaltet der Anführer. Beim Frieden bekommt jedes zusammenhängende Gebiet
+einen Herrn; anschließen kann es nur ein Nachbar, sonst bleibt es eine gemeinsame Besatzungszone.
+
 **Truppen verlegen:** Neutrale Länder darf niemand betreten; ohne Landweg geht es per Schiff oder Flug.
 
 **Widerstand:** Verlorene Länder bleiben drei Jahre ruhig, danach wächst der Widerstand langsam. Bei einem Aufstand muss

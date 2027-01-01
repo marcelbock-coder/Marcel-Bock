@@ -19,7 +19,9 @@ export interface WarMap {
   /** Besatzungszonen im Frieden: Region -> Besatzer. */
   zones: Record<number, string>;
   fx: Fx;
-  held: { i: number; holder: string; occupied: boolean; mine: boolean }[];
+  held: { i: number; holder: string; occupied: boolean; mine: boolean; dead?: boolean }[];
+  /** Sperrzonen. */
+  dead: number[];
   armies: FeatureCollection;
   arrows: FeatureCollection;
 }
@@ -27,7 +29,7 @@ export interface WarMap {
 const collection = (features: FeatureCollection['features']): FeatureCollection => ({ type: 'FeatureCollection', features });
 
 export function warMap(w: World | null, selected: number[]): WarMap {
-  if (!w) return { moved: {}, zones: {}, fx: { battles: [], captures: [] }, held: [], armies: collection([]), arrows: collection([]) };
+  if (!w) return { moved: {}, dead: [], zones: {}, fx: { battles: [], captures: [] }, held: [], armies: collection([]), arrows: collection([]) };
   const color = (id: string) => (id === w.player ? '#e9b949' : PALETTE[((countries.get(id)?.color ?? 1) - 1) % PALETTE.length]);
   // Was außerhalb eines Krieges unter fremder Verwaltung steht, ist Besatzungszone.
   const zones: Record<number, string> = {};
@@ -99,5 +101,12 @@ export function warMap(w: World | null, selected: number[]): WarMap {
   });
   const listed = new Set(held.map((h) => h.i));
   for (const i of Object.keys(moved).map(Number)) if (!listed.has(i)) held.push({ i, holder: controllerOf(w, i), occupied: false, mine: false });
-  return { moved, zones, fx: { battles, captures }, held, armies: collection(armies), arrows: collection(arrows) };
+  const dead = Object.keys(w.dead).map(Number);
+  for (const i of dead) {
+    delete zones[i];
+    const grey = { i, holder: '', occupied: false, mine: false, dead: true };
+    const at = held.findIndex((h) => h.i === i);
+    if (at >= 0) held[at] = grey; else held.push(grey);
+  }
+  return { moved, dead, zones, fx: { battles, captures }, held, armies: collection(armies), arrows: collection(arrows) };
 }

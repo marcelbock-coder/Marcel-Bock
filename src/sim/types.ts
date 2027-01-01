@@ -1,3 +1,4 @@
+import type { Surge } from './surge';
 import type { Integration } from './integrate';
 import type { Kind } from './forces';
 import type { Mail } from './mail';
@@ -72,6 +73,7 @@ export interface Army {
   supply: number; // 0..1
   fighting: boolean;
 }
+export interface Dead { day: number; origin: string }
 export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; civil?: string; liberate?: string; // Befreiungskrieg für diesen Staat
   surrender?: string; // Kapitulation: Der Spieler diktiert noch die Bedingungen
   asked?: Record<string, number>; aid?: Record<string, number>; plan?: Record<string, Plan> }
@@ -108,6 +110,11 @@ export interface World {
   capitals: Record<string, number>; // Sitz von Rebellen
   lost: Record<string, number>; // seit wann ein Staat Land verloren hat
   mails: Mail[];
+  /** Sperrzonen nach Atomschlägen: Region -> Tag und früherer Staat. */
+  dead: Record<number, Dead>;
+  /** Ohne Absprache besetzte Zonen: Region -> Tag. */
+  seized: Record<number, number>;
+  surges: { nation: string; kind: string; until: number }[];
   ownBlocs: Record<string, { name: string; founder: string; day: number }>;
   integrations: Integration[];
   exclaves: string[]; // Staaten, die ihre Ausnahme schon genutzt haben
@@ -135,6 +142,8 @@ export type Command =
   | { type: 'order'; armies: number[]; to: number; via?: 'ship' | 'air' }
   | { type: 'recruit'; kind: Kind }
   | { type: 'research'; project: Project | null }
+  | { type: 'seize'; province: number }
+  | { type: 'surge'; kind: Surge }
   | { type: 'nuke'; target: string }
   | { type: 'integrate'; region: number }
   | { type: 'mail'; id: number; choice: number }

@@ -1,3 +1,8 @@
+import { contaminate, falloutMonth, neighborsOfZone, seize, SETTLE_AFTER, zones } from '../src/sim/fallout';
+import { ZONE_CARDS } from '../src/sim/zoneCards';
+import { attackFactor, maySurge, startSurge, surgeOf } from '../src/sim/surge';
+import { capital } from '../src/sim/war';
+import { distribute } from '../src/sim/transfer';
 import { answerMail, askPledge, callsFor, diplomacyMonth, found, aidFriend } from '../src/sim/diplomacy';
 import { integrate, integrationMonth, mayIntegrate } from '../src/sim/integrate';
 import { civilWar } from '../src/sim/civil';
@@ -783,5 +788,94 @@ describe('Lagebild', () => {
 describe('Lagebild gegen Atommächte', () => {
   it('verspricht keinen sicheren Sieg', () => {
     expect(winOdds(make(1, 'POL'), 'POL', 'RUS')).toBeLessThanOrEqual(55);
+  });
+});
+
+describe('Sperrzonen', () => {
+  const hit = () => {
+    const w = make(1, 'POL');
+    contaminate(w, 'BLR');
+    return { w, zone: zones(w)[0] };
+  };
+  it('gehören niemandem und sind gesperrt', () => {
+    const { w, zone } = hit();
+    expect(zone.length).toBeGreaterThan(0);
+    declareWar(w, 'POL', 'BLR');
+    const army = w.armies.find((a) => a.nation === 'POL' && a.kind === 'land')!;
+    expect(order(w, army, zone[0])).toMatch(/Sperrzone/);
+    for (let i = 0; i < 60; i++) step(w);
+    for (const p of zone) expect(w.control[p]).toBeUndefined();
+    expect(capital(w, 'BLR')).not.toBe(zone[0]);
+  });
+  it('lassen sich ohne Einverständnis besetzen, mit Folgen', () => {
+    const { w, zone } = hit();
+    const near = neighborsOfZone(w, zone).find((x) => x !== 'BLR')!;
+    w.player = near;
+    const before = w.nations[near].prestige;
+    expect(seize(w, near, zone[0])).toBe(true);
+    expect(zones(w)).toEqual([]);
+    expect(w.owner[zone[0]]).toBe(near);
+    expect(w.nations[near].prestige).toBeLessThan(before);
+    expect(peek(w, near, 'BLR').value).toBeLessThan(0);
+  });
+  it('werden nach Jahren verhandelt', () => {
+    const { w, zone } = hit();
+    w.player = neighborsOfZone(w, zone).find((x) => x !== 'BLR')!;
+    w.day += SETTLE_AFTER;
+    falloutMonth(w);
+    const letter = w.mails.find((m) => m.kind === 'zone')!;
+    answerMail(w, letter.id, 0);
+    expect(zones(w)).toEqual([]);
+    expect(letter.answer).toBe('Zurückgegeben');
+  });
+  it('die Ereignisse dazu lassen sich alle beantworten', () => {
+    for (const id of Object.keys(ZONE_CARDS)) {
+      const w = make(1, 'POL');
+      for (let i = 0; i < ZONE_CARDS[id].choices.length; i++) { w.card = { id, day: w.day }; command(w, { type: 'answer', choice: i } as never); delete w.card; }
+    }
+  });
+});
+
+describe('Rückeroberung und Sondermethoden', () => {
+  it('eigenes Kernland kehrt sofort zurück, auch wenn ein Verbündeter es nimmt', () => {
+    const w = make(1, 'POL');
+    const p = coreOf('POL').find((i) => provinces()[i].n.some((q) => ownerOf(w, q) === 'BLR'))!;
+    w.owner[p] = 'BLR';
+    declareWar(w, 'POL', 'BLR');
+    for (let i = 0; i < 200 && ownerOf(w, p) !== 'POL'; i++) step(w);
+    expect(ownerOf(w, p)).toBe('POL');
+    expect(controllerOf(w, p)).toBe('POL');
+  });
+  it('Sondermethoden wirken kurz und brauchen dann Pause', () => {
+    const w = make(1, 'POL');
+    expect(maySurge(w, 'POL', 'blitz')).toBe('Nur im Krieg.');
+    declareWar(w, 'POL', 'BLR');
+    expect(startSurge(w, 'POL', 'blitz')).toBe(true);
+    expect(attackFactor(w, 'POL')).toBeGreaterThan(1.5);
+    expect(startSurge(w, 'POL', 'wall')).toBe(false);
+    for (let i = 0; i < 40 && warOf(w, 'POL'); i++) step(w);
+    expect(surgeOf(w, 'POL')).toBeNull();
+    if (warOf(w, 'POL')) expect(maySurge(w, 'POL', 'blitz')).toMatch(/Monaten/);
+  });
+});
+
+describe('Keine Flickenteppiche', () => {
+  it('Eroberungen einer Koalition liegen unter einem Kommando', () => {
+    const w = make(1, 'POL');
+    declareWar(w, 'POL', 'BLR');
+    const war = warOf(w, 'POL')!;
+    for (let i = 0; i < 120 && w.wars.includes(war); i++) step(w);
+    const holders = new Set(Object.entries(w.control).filter(([p, id]) => war.attackers.includes(id) && ['BLR', 'RUS'].includes(ownerOf(w, +p))).map(([, id]) => id));
+    expect(holders.size).toBeLessThanOrEqual(1);
+  });
+  it('beim Frieden schließt nur ein Nachbar an, Fernes bleibt eine Zone unter dem Anführer', () => {
+    const w = make(1, 'USA');
+    const border = coreOf('BLR').find((i) => provinces()[i].n.some((q) => ownerOf(w, q) === 'POL'))!;
+    distribute(w, ['USA', 'ESP', 'POL'], [border]);
+    expect(ownerOf(w, border)).toBe('POL');
+    const far = coreOf('BRA')[0];
+    distribute(w, ['USA', 'ESP'], [far]);
+    expect(ownerOf(w, far)).toBe('BRA');
+    expect(controllerOf(w, far)).toBe('USA');
   });
 });

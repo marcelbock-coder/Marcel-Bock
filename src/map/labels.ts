@@ -21,7 +21,7 @@ function center(land: number[]): [number, number] {
 }
 
 /** Namen neu setzen: für Staaten mit geändertem Gebiet, neuem Namen oder die es heute nicht gibt. */
-export function movedLabels(moved: Record<number, string>, zones: Record<number, string> = {}): FeatureCollection {
+export function movedLabels(moved: Record<number, string>, zones: Record<number, string> = {}, dead: number[] = []): FeatureCollection {
   const owner = (p: number) => moved[p] ?? MODERN_OWNER[p];
   const changed = new Set(Object.keys(moved).flatMap((p) => [MODERN_OWNER[Number(p)], moved[Number(p)]]));
   const land = new Map<string, number[]>();
@@ -47,5 +47,6 @@ export function movedLabels(moved: Record<number, string>, zones: Record<number,
     }
     features.push({ type: 'Feature', properties: { id: origin, name: `Zone: ${countries.get(by)!.name}`, rank: 8 }, geometry: { type: 'Point', coordinates: center(list) } });
   }
+  if (dead.length) features.push({ type: 'Feature', properties: { id: '', name: 'Sperrzone', rank: 8 }, geometry: { type: 'Point', coordinates: center(dead.slice(0, 3)) } });
   return { type: 'FeatureCollection', features };
 }

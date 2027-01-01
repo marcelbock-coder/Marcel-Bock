@@ -1,3 +1,4 @@
+import { Surges, Zones } from './Extra';
 import { Campaign } from './Strategy';
 import { alliedAdvice } from '../sim/advice';
 import { Friends } from './Mailbox';
@@ -89,6 +90,8 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
     <>
       {world.player && <Forces world={world} send={send} onPoint={front.onPoint} />}
       {world.player && <Friends world={world} send={send} />}
+      {world.player && <Surges world={world} send={send} />}
+      {world.player && <Zones world={world} send={send} />}
       {world.player && <Campaign world={world} onCountry={onCountry} />}
       {world.player && <Research world={world} send={send} />}
       {!wars.length && <p className="muted">Zurzeit herrscht kein Krieg.</p>}

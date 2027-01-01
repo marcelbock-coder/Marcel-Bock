@@ -5,7 +5,8 @@ import { mail } from './mail';
 import { operationOf, planOf, type Operation } from './plan';
 import { liberate } from './resistance';
 import { armyCount, composition, hasNukes, homeBase, KINDS, marches, mayRaise, power, raiseCost, done, type Kind } from './forces';
-import { annexOrOccupy } from './transfer';
+import { annex, distribute } from './transfer';
+import { attackFactor, defenceFactor, surgeDay, surgeOf } from './surge';
 import { reunite } from './civil';
 import { outrage } from './blocs';
 import { capitalOf, coreOf, km, provinces } from './geo';
@@ -40,7 +41,7 @@ const passable = (w: World, id: string) => {
 };
 const open = (w: World, id: string) => {
   const ok = passable(w, id);
-  return (p: number) => ok.has(controllerOf(w, p));
+  return (p: number) => !(p in w.dead) && ok.has(controllerOf(w, p));
 };
 export const atWar = (w: World, a: string, b: string) => w.wars.some((x) => sideOf(x, a) && enemiesOf(x, a).includes(b) && sideOf(x, b));
 
@@ -293,7 +294,7 @@ function support(w: World, id: string) {
   const friends = 0.1 * Math.min(5, partners(w, id).filter(([, r]) => r.value > 50 && !r.pact).length);
   return (1 + friends + 0.1 * Math.min(4, warsOf(w, id).reduce((s, x) => s + (x.aid?.[id] ?? 0), 0))) * rules(w, id).combat;
 }
-function loseStrength(w: World, war: War, a: Army, amount: number) {
+export function loseStrength(w: World, war: War, a: Army, amount: number) {
   const lost = Math.min(a.strength, amount);
   a.strength -= lost;
   war.losses[a.nation] = (war.losses[a.nation] ?? 0) + lost * 100;
@@ -359,6 +360,7 @@ export function order(w: World, army: Army, to: number, via?: 'ship' | 'air'): s
   const side = [...may].filter((x) => !foes.includes(x));
   const holder = controllerOf(w, to);
   if (!foes.length) return 'Im Frieden bleiben die Verbände in ihren Standorten.';
+  if (to in w.dead) return 'Sperrzone: Dort kann niemand hin.';
   if (!may.has(holder)) return 'Neutrales Gebiet darf niemand betreten.';
   const go = (path: number[], days: number, how?: 'ship' | 'air') => {
     army.path = path; army.wait = Math.max(1, Math.round(days)); army.via = how; army.strike = undefined;
@@ -395,7 +397,7 @@ export function order(w: World, army: Army, to: number, via?: 'ship' | 'air'): s
 
 function retreat(w: World, a: Army) {
   const side = friendsOf(w, a.nation);
-  const safe = provinces()[a.at].n.find((q) => side.includes(controllerOf(w, q)) && !w.armies.some((x) => x.at === q && !side.includes(x.nation)));
+  const safe = provinces()[a.at].n.find((q) => !(q in w.dead) && side.includes(controllerOf(w, q)) && !w.armies.some((x) => x.at === q && !side.includes(x.nation)));
   a.path = [];
   a.strike = undefined;
   if (safe !== undefined) { a.at = safe; return; }
@@ -411,7 +413,11 @@ function capture(w: World, war: War, a: Army, p: number) {
   if (side.includes(previous) || !enemiesOf(war, a.nation).includes(previous)) return;
   if (!marches(a)) return;
   const owner = ownerOf(w, p);
-  setController(w, p, side.includes(owner) ? owner : a.nation);
+  // Altes Kernland der eigenen Seite geht sofort an seinen Staat zurück, so entsteht kein Flickenteppich.
+  const home = provinces()[p].owner;
+  if (!side.includes(owner) && side.includes(home) && w.nations[home]) annex(w, home, [p]);
+  // Koalitionen haben ein gemeinsames Kommando: Erobertes verwaltet der Anführer, nicht jede Armee für sich.
+  else setController(w, p, side.includes(owner) ? owner : side[0]);
   w.captures.push({ p, nation: controllerOf(w, p), day: w.day });
   const seat = capital(w, owner);
   if (seat === p && !side.includes(owner)) report(w, 'krieg', `${w.nations[a.nation].name} erobert die Hauptstadt von ${w.nations[owner].name}.`, [a.nation, owner]);
@@ -427,6 +433,7 @@ function cover(w: World, mine: string[], theirs: string[], at: number): number {
 
 /** Ein Kriegstag: erst Nachschub, dann alle Bewegungen und Gefechte. */
 function fight(w: World) {
+  surgeDay(w);
   const supplies = new Map<string, Map<number, number>>();
   const active = w.armies.filter((a) => warOf(w, a.nation));
   for (const a of active) {
@@ -443,13 +450,13 @@ function fight(w: World) {
   }
   for (const a of active) {
     if (a.strength <= 0 || !a.path.length) continue;
-    if (a.wait > 0) { a.wait--; continue; }
+    if (a.wait > 0) { a.wait -= surgeOf(w, a.nation) === 'blitz' ? 2 : 1; continue; }
     const side = friendsOf(w, a.nation);
     const foes = foesOf(w, a.nation);
     const next = a.path[0];
     const holder = controllerOf(w, next);
     const may = passable(w, a.nation);
-    if (!may.has(holder)) { a.path = []; a.via = undefined; continue; }
+    if (!may.has(holder) || next in w.dead) { a.path = []; a.via = undefined; continue; }
     const there = w.armies.filter((x) => x.at === next && x.strength > 0 && foes.includes(x.nation) && (!x.path.length || x.wait > 0));
     const ground = there.filter(marches);
     if (ground.length === 0) {
@@ -475,10 +482,10 @@ function fight(w: World) {
     const enemySide = friendsOf(w, foe.nation);
     // Landung von See oder aus der Luft ist schwerer als ein Angriff über Land.
     const landing = a.via ? (a.via === 'air' ? 0.7 : 0.8) : 1;
-    const attack = power(w, a) * support(w, a.nation) * operationOf(war, a.nation).attack * (1 + cover(w, side, enemySide, next)) * landing * (0.75 + random(w) * 0.5);
+    const attack = power(w, a) * attackFactor(w, a.nation) * support(w, a.nation) * operationOf(war, a.nation).attack * (1 + cover(w, side, enemySide, next)) * landing * (0.75 + random(w) * 0.5);
     // Wer eigenes Land verteidigt, kennt das Gelände.
     const home = ownerOf(w, next) !== foe.nation ? 1 : capital(w, foe.nation) === next ? 1.8 : 1.3;
-    const defence = (ground.reduce((s, f) => s + power(w, f) * support(w, f.nation), 0) / ground.length) * home * operationOf(war, foe.nation).defence * (1 + cover(w, enemySide, side, next));
+    const defence = (ground.reduce((s, f) => s + power(w, f) * support(w, f.nation), 0) / ground.length) * home * operationOf(war, foe.nation).defence * defenceFactor(w, foe.nation) * (surgeOf(w, a.nation) === 'blackout' ? 0.6 : 1) * (1 + cover(w, enemySide, side, next));
     loseStrength(w, war, foe, ((attack * 2.5) / home) * operationOf(war, foe.nation).losses);
     loseStrength(w, war, a, defence * 3.6 * operationOf(war, a.nation).losses);
     if (foe.strength < 25) retreat(w, foe);
@@ -550,7 +557,7 @@ function general(w: World, war: War, a: Army, ratio: number) {
   const front: number[] = [];
   for (let i = 0; i < queue.length && front.length < 12; i++) {
     for (const q of provinces()[queue[i]].n) {
-      if (seen.has(q)) continue;
+      if (seen.has(q) || q in w.dead) continue;
       seen.add(q);
       const holder = controllerOf(w, q);
       if (foes.includes(holder)) front.push(q);
@@ -605,7 +612,7 @@ export function staging(w: World, id: string): number[] {
   if (known) return known;
   const mine = new Set(side);
   const theirs = new Set(foes);
-  const list = provinces().flatMap((q, i) => (mine.has(controllerOf(w, i)) && q.n.some((x) => theirs.has(controllerOf(w, x))) ? [i] : []));
+  const list = provinces().flatMap((q, i) => (!(i in w.dead) && mine.has(controllerOf(w, i)) && q.n.some((x) => !(x in w.dead) && theirs.has(controllerOf(w, x))) ? [i] : []));
   cache.sides.set(key, list);
   return list;
 }
@@ -692,7 +699,7 @@ export function makePeace(w: World, war: War, kind: PeaceKind, winner?: string) 
       if (kind === 'annex' && winners.includes(id)) (gains.get(id) ?? gains.set(id, []).get(id)!).push(p);
       else delete w.control[p];
     }
-    for (const [id, list] of gains) annexOrOccupy(w, id, list);
+    distribute(w, winners, [...gains.values()].flat());
   }
   endWar(w, war);
   const names = `${w.nations[war.attackers[0]].name} und ${w.nations[war.defenders[0]].name}`;

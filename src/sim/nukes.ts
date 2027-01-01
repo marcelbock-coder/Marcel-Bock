@@ -2,6 +2,7 @@
 import { report } from './actions';
 import { note } from './chronicle';
 import { hasNukes } from './forces';
+import { contaminate } from './fallout';
 import { mail } from './mail';
 import { random } from './rng';
 import { clamp, relation, shift } from './relations';
@@ -31,12 +32,14 @@ export function strike(w: World, id: string, target: string): boolean {
   if (!mayStrike(w, id) || !foesOf(w, id).includes(target)) return false;
   const name = (x: string) => w.nations[x].name;
   devastate(w, target);
+  contaminate(w, target);
   report(w, 'krieg', `${name(id)} setzt Atomwaffen gegen ${name(target)} ein.`, [id, target]);
   // Die Gegenseite schlägt zurück, wenn jemand dort Atomwaffen hat.
   const wars: War[] = warsOf(w, id).filter((x) => [...x.attackers, ...x.defenders].includes(target));
   const avenger = wars.flatMap((x) => (x.attackers.includes(target) ? x.attackers : x.defenders)).find((x) => hasNukes(w, x));
   if (avenger) {
     devastate(w, id);
+    contaminate(w, id);
     report(w, 'krieg', `${name(avenger)} antwortet mit einem Gegenschlag auf ${name(id)}.`, [avenger, id]);
   }
   w.nations[id].prestige = 0;

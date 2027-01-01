@@ -4,6 +4,7 @@ import { random } from './rng';
 import { clamp, partners, peek, shift } from './relations';
 import { note } from './chronicle';
 import { MORE_CARDS } from './eventCards';
+import { ZONE_CARDS } from './zoneCards';
 import type { Nation, World } from './types';
 
 export interface Ctx { w: World; me: Nation; other?: Nation }
@@ -140,7 +141,7 @@ const BASE_CARDS: Record<string, Card> = {
 
 // Erst beim Zugriff zusammengesetzt: die beiden Kartendateien verweisen aufeinander.
 let all: Record<string, Card> | null = null;
-export const cards = () => (all ??= { ...BASE_CARDS, ...MORE_CARDS });
+export const cards = () => (all ??= { ...BASE_CARDS, ...MORE_CARDS, ...ZONE_CARDS });
 
 /** Monatlich kann eine Karte erscheinen. Bis zur Entscheidung steht die Zeit. */
 export function drawCard(w: World) {

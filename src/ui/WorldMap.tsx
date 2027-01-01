@@ -51,11 +51,12 @@ export function WorldMap(props: Props) {
       for (const id of ['airports', 'ports']) m.setLayoutProperty(id, 'visibility', epoch() === 2026 ? 'visible' : 'none');
     }
     const zones = latest.current.war.zones;
-    const key = JSON.stringify([moved, zones]);
+    const dead = latest.current.war.dead;
+    const key = JSON.stringify([moved, zones, dead]);
     if (key !== shownBorders.current) {
       shownBorders.current = key;
       if (changed) m.getSource<maplibregl.GeoJSONSource>('new-borders')!.setData(borderLines(moved));
-      m.getSource<maplibregl.GeoJSONSource>('labels')!.setData(movedLabels(moved, zones));
+      m.getSource<maplibregl.GeoJSONSource>('labels')!.setData(movedLabels(moved, zones, dead));
     }
     const renamed = Object.entries(latest.current.renamed ?? {});
     m.setLayoutProperty('country-names', 'text-field', (renamed.length ? ['match', ['get', 'id'], ...renamed.flat(), ['get', 'name']] : ['get', 'name']) as unknown as maplibregl.ExpressionSpecification);
@@ -74,7 +75,7 @@ export function WorldMap(props: Props) {
     m.setFilter('front', only(held.filter((h) => h.occupied).map((h) => h.i)));
     m.setFilter('zones', only(Object.keys(latest.current.war.zones).map(Number)));
     const { alliance, blocs, relations } = latest.current;
-    const paint = held.flatMap((h) => [h.i, h.mine ? '#e9b949' : stateColor(h.holder, alliance, blocs, relations)]);
+    const paint = held.flatMap((h) => [h.i, h.dead ? '#8a8a86' : h.mine ? '#e9b949' : stateColor(h.holder, alliance, blocs, relations)]);
     if (held.length) m.setPaintProperty('held', 'fill-color', ['match', ['get', 'i'], ...paint, '#000000'] as unknown as maplibregl.ExpressionSpecification);
     applyBorders();
     m.getSource<maplibregl.GeoJSONSource>('armies')!.setData(armies);

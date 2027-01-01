@@ -1,3 +1,4 @@
+import { settle } from './fallout';
 // Diplomatie mit dem Spieler: Angebote und Hilferufe im Postfach, Zusagen vor dem Krieg, eigene Bündnisse.
 import { act, available, report } from './actions';
 import { hasNukes } from './forces';
@@ -138,6 +139,8 @@ export function answerMail(w: World, id: number, choice: number) {
   const m = w.mails.find((x) => x.id === id);
   const me = w.player;
   if (!m || !me || m.answer || !m.kind) return;
+  // Abkommen über Sperrzonen haben keinen einzelnen Absenderstaat.
+  if (m.kind === 'zone') { m.answer = settle(w, me, m.province!, choice); return; }
   const other = m.other!;
   const yes = choice === 0;
   if (!w.nations[other]) { m.answer = 'Erledigt'; return; }

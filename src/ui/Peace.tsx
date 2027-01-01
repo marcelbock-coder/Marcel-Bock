@@ -34,7 +34,7 @@ export function Negotiation({ world, war, send }: { world: World; war: War; send
       <small>{STATUS[terms.status].text}</small>
       {(allies || held.some((p) => freeable(world, war, me, p))) && (
         <select aria-label="Beute" value={terms.spoils} onChange={(e) => set({ spoils: e.target.value as Terms['spoils'] })}>
-          <option value="conqueror">Jeder behält, was er erobert hat</option>
+          <option value="conqueror">An angrenzende Sieger aufteilen</option>
           {allies && <option value="me">Alles an mich (verärgert Verbündete)</option>}
           {held.some((p) => freeable(world, war, me, p)) && <option value="free">Alte Staaten befreien, Rest wie erobert</option>}
         </select>

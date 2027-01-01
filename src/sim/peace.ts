@@ -4,7 +4,7 @@ import { report } from './actions';
 import { coreOf, provinces } from './geo';
 import { random } from './rng';
 import { clamp, relation, shift } from './relations';
-import { annex, annexOrOccupy, landShare, ownerOf } from './transfer';
+import { annex, annexOrOccupy, distribute, landShare, ownerOf } from './transfer';
 import { endWar, peaceChance } from './war';
 import type { War, World } from './types';
 
@@ -91,7 +91,9 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
   // Was nicht gefordert wird, geht zurück.
   for (const p of conquered(w, war, me)) if (!regions.includes(p)) delete w.control[p];
   for (const [id, list] of shares) {
-    if (t.status === 'annex') annexOrOccupy(w, id, list);
+    // Aufteilen: Jedes zusammenhängende Gebiet geht an genau einen Sieger, der angrenzt.
+    if (t.status === 'annex' && t.spoils === 'conqueror' && id === me) distribute(w, own, list);
+    else if (t.status === 'annex') annexOrOccupy(w, id, list);
     else if (t.status === 'admin') for (const p of list) w.control[p] = id;
     else {
       for (const p of list) delete w.control[p];

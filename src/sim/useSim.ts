@@ -119,6 +119,9 @@ export function useSim() {
       saved.capitals ??= {};
       saved.lost ??= {};
       saved.mails ??= [];
+      saved.dead ??= {};
+      saved.seized ??= {};
+      saved.surges ??= [];
       saved.ownBlocs ??= {};
       saved.integrations ??= [];
       saved.exclaves ??= [];

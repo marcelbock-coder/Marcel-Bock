@@ -9,9 +9,10 @@ export interface Mail {
   from: string; // Absender: Staats-ID oder Ressort
   title: string;
   text: string;
-  kind?: 'trade' | 'pact' | 'help' | 'peace' | 'bloc' | 'draft'; // Anfragen mit Antwort
+  kind?: 'trade' | 'pact' | 'help' | 'peace' | 'bloc' | 'draft' | 'zone'; // Anfragen mit Antwort
   other?: string;
   war?: number;
+  province?: number;
   bloc?: string;
   answer?: string; // wie entschieden wurde
   read?: boolean;
