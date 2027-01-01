@@ -35,7 +35,7 @@ import { answer, cards, cardView, drawCard } from '../src/sim/cards';
 import { asText, goals } from '../src/sim/chronicle';
 import { vote } from '../src/sim/politics';
 import { capitalOf, coreOf, provinces } from '../src/sim/geo';
-import { canDeclare, capacity, controllerOf, declareWar, makePeace, order, ownerOf, peaceChance, warOf, warsOf } from '../src/sim/war';
+import { deployment, joinWar, canDeclare, capacity, controllerOf, declareWar, makePeace, order, ownerOf, peaceChance, warOf, warsOf } from '../src/sim/war';
 
 const make = (seed = 1, player: string | null = null) => createWorld(seeds(), neighbors, seed, player);
 // Krisenkarten beantworten wir im Test sofort, sonst stünde die Zeit.
@@ -699,5 +699,18 @@ describe('Postfach und Bündnisse', () => {
     const [id] = Object.keys(w.ownBlocs);
     expect(w.blocs[id]).toContain('CHE');
     expect(peek(w, 'CHE', w.blocs[id][1]).pact).toBe(true);
+  });
+});
+
+describe('Verbündete an der Front', () => {
+  it('kommen auch ohne gemeinsame Grenze an, über Partnerland oder per Transport', () => {
+    for (const [me, foe, ally] of [['DEU', 'CHE', 'ESP'], ['BRA', 'BOL', 'MEX'], ['FRA', 'DZA', 'USA']]) {
+      const w = make(1, me);
+      declareWar(w, me, foe);
+      joinWar(w, warOf(w, me)!, me, ally);
+      let arrived = 0;
+      for (let d = 0; d < 120 && warOf(w, ally); d++) { step(w); arrived = Math.max(arrived, deployment(w, ally).front); }
+      expect(arrived, `${ally} gegen ${foe}`).toBeGreaterThan(0);
+    }
   });
 });

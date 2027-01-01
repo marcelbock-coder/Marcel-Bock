@@ -5,7 +5,7 @@ import { Forces, Research } from './Forces';
 import { mayStrike } from '../sim/nukes';
 import { provinces } from '../sim/geo';
 import { OPERATIONS, planOf, sectors, type Operation } from '../sim/plan';
-import { exhaustion, helpChance, helpers, mayAsk, occupied, peaceChance, sideOf } from '../sim/war';
+import { deployment, exhaustion, helpChance, helpers, mayAsk, occupied, peaceChance, sideOf } from '../sim/war';
 import type { Command, PeaceKind, War, World } from '../sim/types';
 
 const PEACE: [PeaceKind, string][] = [['ceasefire', 'Waffenstillstand (Front bleibt)'], ['white', 'Frieden auf alten Grenzen']];
@@ -20,6 +20,10 @@ function Side({ world, war, ids, onCountry }: { world: World; war: War; ids: str
     <div className="side">
       <button className="link" onClick={() => onCountry(lead)}>{world.nations[lead].name}</button>
       {ids.length > 1 && <small> +{ids.length - 1} Verbündete</small>}
+      {ids.slice(1).map((id) => {
+        const d = deployment(world, id);
+        return <small key={id} className="row"><span>{world.nations[id].name}</span><span>{d.front} an der Front{d.moving ? `, ${d.moving} unterwegs` : ''}{d.home ? `, ${d.home} daheim` : ''}</span></small>;
+      })}
       <small className="row"><span>Armeen {armies.length}</span><span>Verluste {num.format(losses)}</span></small>
       <small className="row"><span>Besetzt {num.format(occupied(world, lead, enemies) * 100)} %</span><span>Kriegsmüde {num.format(exhaustion(world, war, lead))}</span></small>
     </div>

@@ -30,9 +30,15 @@ export const friendsOf = (w: World, id: string) => {
   const foes = foesOf(w, id);
   return [...new Set([id, ...warsOf(w, id).flatMap((x) => sideOf(x, id)!)])].filter((x) => !foes.includes(x));
 };
-/** Provinzen, in die eine Armee dieses Staates marschieren darf. */
+/** Wessen Gebiet eine Armee betreten darf: die eigene Seite, die Gegner und die Bündnispartner beider. */
+const passable = (w: World, id: string) => {
+  const foes = foesOf(w, id);
+  const leads = [id, ...warsOf(w, id).map((x) => sideOf(x, id)![0])];
+  const pacts = leads.flatMap((a) => partners(w, a).filter(([b, r]) => r.pact && !foes.includes(b)).map(([b]) => b));
+  return new Set([...friendsOf(w, id), ...foes, ...pacts]);
+};
 const open = (w: World, id: string) => {
-  const ok = new Set([...friendsOf(w, id), ...foesOf(w, id)]);
+  const ok = passable(w, id);
   return (p: number) => ok.has(controllerOf(w, p));
 };
 export const atWar = (w: World, a: string, b: string) => w.wars.some((x) => sideOf(x, a) && enemiesOf(x, a).includes(b) && sideOf(x, b));
@@ -104,7 +110,7 @@ export const canDeclare = (w: World, a: string, b: string) =>
 
 /** Wer dem Verteidiger laut Bündnis beisteht. */
 export const defendersOf = (w: World, attacker: string, target: string) =>
-  [target, ...partners(w, target).filter(([id, r]) => r.pact && !peek(w, attacker, id).pact && !warOf(w, id) && id !== attacker && !friendsOf(w, attacker).includes(id)).map(([id]) => id)];
+  [target, ...partners(w, target).filter(([id, r]) => r.pact && !peek(w, attacker, id).pact && warsOf(w, id).length < 3 && id !== attacker && !friendsOf(w, attacker).includes(id)).map(([id]) => id)];
 
 /** Freunde, die man im Krieg um Hilfe bitten kann. */
 export function helpers(w: World, war: War, from: string): string[] {
@@ -279,18 +285,20 @@ export const airRange = (w: World, id: string) => (w.epoch === 1936 ? 900 : 2000
 const inTransit = (w: World, id: string, via: 'ship' | 'air') => w.armies.filter((a) => a.nation === id && a.via === via && a.path.length).length;
 /** Wie viele Verbände gleichzeitig unterwegs sein können. */
 export const capacity = (w: World, id: string, via: 'ship' | 'air') =>
-  (via === 'ship' ? 2 + w.armies.filter((a) => a.nation === id && a.kind === 'sea').length : 1) + (done(w, id, 'logistics') ? (via === 'ship' ? 3 : 2) : 0);
+  (via === 'ship' ? 2 + w.armies.filter((a) => a.nation === id && a.kind === 'sea').length : 1) + (done(w, id, 'logistics') ? (via === 'ship' ? 3 : 2) : 0)
+  + (id === w.player ? 0 : via === 'ship' ? 4 : 2);
 
 /**
  * Befehl an einen Verband. Liefert null oder den Grund, warum es nicht geht.
  * Heer und Robotik marschieren; ohne Landweg (oder auf Wunsch) per Schiff oder Flugzeug.
  */
 export function order(w: World, army: Army, to: number, via?: 'ship' | 'air'): string | null {
-  const side = friendsOf(w, army.nation);
   const foes = foesOf(w, army.nation);
+  const may = passable(w, army.nation);
+  const side = [...may].filter((x) => !foes.includes(x));
   const holder = controllerOf(w, to);
   if (!foes.length) return 'Im Frieden bleiben die Verbände in ihren Standorten.';
-  if (!side.includes(holder) && !foes.includes(holder)) return 'Neutrales Gebiet darf niemand betreten.';
+  if (!may.has(holder)) return 'Neutrales Gebiet darf niemand betreten.';
   const go = (path: number[], days: number, how?: 'ship' | 'air') => {
     army.path = path; army.wait = Math.max(1, Math.round(days)); army.via = how; army.strike = undefined;
     return null;
@@ -379,19 +387,20 @@ function fight(w: World) {
     const foes = foesOf(w, a.nation);
     const next = a.path[0];
     const holder = controllerOf(w, next);
-    if (!side.includes(holder) && !foes.includes(holder)) { a.path = []; a.via = undefined; continue; }
+    const may = passable(w, a.nation);
+    if (!may.has(holder)) { a.path = []; a.via = undefined; continue; }
     const there = w.armies.filter((x) => x.at === next && x.strength > 0 && foes.includes(x.nation) && (!x.path.length || x.wait > 0));
     const ground = there.filter(marches);
     if (ground.length === 0) {
       // Wer überraschend auf Flugzeuge oder Schiffe trifft, vertreibt sie.
       if (marches(a)) for (const x of there) retreat(w, x);
-      // Eine Luftlandung ist klein: nur ein Teil kommt an.
-      if (a.via === 'air' && marches(a)) a.strength *= 0.6;
+      // Eine Luftlandung beim Gegner ist verlustreich; bei Freunden kommt alles an.
+      if (a.via === 'air' && marches(a) && foes.includes(holder)) a.strength *= 0.6;
       a.at = next;
       a.path.shift();
       const war = warBetween(w, a.nation, holder);
       if (war) capture(w, war, a, next);
-      if (a.path.length) a.wait = travelDays(w, side, a.at, a.path[0]);
+      if (a.path.length) a.wait = travelDays(w, [...may].filter((x) => !foes.includes(x)), a.at, a.path[0]);
       else a.via = undefined;
       continue;
     }
@@ -470,6 +479,7 @@ function general(w: World, war: War, a: Army, ratio: number) {
     }
     return;
   }
+  const may = passable(w, a.nation);
   // Die Wache der Hauptstadt bleibt stehen.
   const home = capital(w, a.nation);
   if (a.at === home && w.armies.filter((x) => x.nation === a.nation && x.at === home && marches(x) && x.id < a.id).length < 2) return;
@@ -483,7 +493,7 @@ function general(w: World, war: War, a: Army, ratio: number) {
       seen.add(q);
       const holder = controllerOf(w, q);
       if (foes.includes(holder)) front.push(q);
-      else if (side.includes(holder)) queue.push(q);
+      else if (may.has(holder)) queue.push(q);
     }
   }
   // Die Generäle marschieren nicht in das Kernland einer Atommacht ein.
@@ -493,13 +503,8 @@ function general(w: World, war: War, a: Army, ratio: number) {
       if (hasNukes(w, owner) && !side.includes(owner)) front.splice(i, 1);
     }
   }
-  // Verbündete ohne Weg zur Front verlegen zuerst ins Land des Anführers.
-  const lead = side[0];
-  const meet = capital(w, lead);
-  if (!front.length && a.nation !== lead && meet !== undefined && ownerOf(w, a.at) !== lead && !foes.includes(controllerOf(w, meet))) {
-    order(w, a, meet);
-    if (a.path.length) return;
-  }
+  // Ohne Landweg zur Front wird verlegt: per Schiff oder Flugzeug dorthin, wo die Seite an den Gegner grenzt.
+  if (!front.length && deploy(w, a)) return;
   const goal = capital(w, foes[0]);
   const { op, focus } = planOf(war, a.nation);
   // Offensive wagt mehr, Verteidigung fast nichts.
@@ -525,6 +530,41 @@ function general(w: World, war: War, a: Army, ratio: number) {
     const coast = foes.flatMap((f) => coreOf(f).filter((p) => provinces()[p].c && foes.includes(controllerOf(w, p))));
     if (coast.length && goal !== undefined) order(w, a, coast.sort((x, y) => km(x, goal) - km(y, goal))[0]);
   }
+}
+
+/** Eigene und verbündete Provinzen, die an den Gegner grenzen. */
+export function staging(w: World, id: string): number[] {
+  const side = friendsOf(w, id);
+  const foes = foesOf(w, id);
+  return provinces().flatMap((q, i) => (side.includes(controllerOf(w, i)) && q.n.some((x) => foes.includes(controllerOf(w, x))) ? [i] : []));
+}
+
+/** Schickt eine Armee ohne Landweg an die Front. */
+function deploy(w: World, a: Army): boolean {
+  const posts = staging(w, a.nation).sort((x, y) => km(a.at, x) - km(a.at, y));
+  if (!posts.length || posts.includes(a.at)) return false;
+  const post = posts[a.id % Math.min(3, posts.length)];
+  if (!order(w, a, post)) return true;
+  // Liegt die Front im Binnenland: zum nächsten befreundeten Hafen, von dort zu Land weiter.
+  const side = friendsOf(w, a.nation);
+  const ports = provinces().flatMap((q, i) => (q.c && side.includes(controllerOf(w, i)) && findPath(w, a.nation, i, post) ? [i] : []))
+    .sort((x, y) => km(x, post) - km(y, post));
+  if (ports.length && ports[0] !== a.at && !order(w, a, ports[0], 'ship')) return true;
+  return !order(w, a, post, 'air');
+}
+
+/** Wo die Landtruppen eines Staates gerade sind. */
+export function deployment(w: World, id: string) {
+  const foes = foesOf(w, id);
+  const out = { front: 0, moving: 0, home: 0 };
+  for (const a of w.armies) {
+    if (a.nation !== id || !marches(a)) continue;
+    // Wer schon an den Gegner grenzt, ist an der Front, auch wenn er gerade angreift.
+    if (!a.via && (foes.includes(controllerOf(w, a.at)) || provinces()[a.at].n.some((q) => foes.includes(controllerOf(w, q))))) out.front++;
+    else if (a.path.length) out.moving++;
+    else out.home++;
+  }
+  return out;
 }
 
 const strengthOf = (w: World, side: string[]) => w.armies.filter((a) => side.includes(a.nation)).reduce((s, a) => s + power(w, a) * support(w, a.nation), 0);
@@ -640,8 +680,9 @@ export function warDay(w: World) {
     const a = strengthOf(w, war.attackers);
     const d = strengthOf(w, war.defenders);
     for (const army of w.armies) {
-      // Wer in mehreren Kriegen steht, wird nur im ersten geführt.
-      if (warOf(w, army.nation) !== war || (w.day + army.id) % 5 !== 0) continue;
+      // Wer in mehreren Kriegen steht, teilt seine Verbände auf sie auf.
+      const mine = warsOf(w, army.nation);
+      if (mine[army.id % mine.length] !== war || (w.day + army.id) % 5 !== 0) continue;
       if (army.manual || (army.nation === w.player && !w.generals && !w.delegate)) continue;
       const ratio = war.attackers.includes(army.nation) ? a / (d + 0.01) : d / (a + 0.01);
       general(w, war, army, ratio);
