@@ -59,6 +59,12 @@ export function setEpoch(e: Epoch): Geo {
       countries.set(id, { ...base, name, pop: pop * 1e6, gdp: gdp * 1000 });
     }
   }
+  if (e === 1936) {
+    for (const [id, name] of STATES_1936) {
+      const c = countries.get(id)!;
+      countries.set(`R_${id}`, { ...c, id: `R_${id}`, name: id === 'ESP' ? 'Nationalisten (Spanien)' : `Rebellen (${name})`, pop: 0, gdp: 0, color: ((c.color + 5) % 13) + 1, rank: 9 });
+    }
+  }
   ALLIANCES.splice(0, ALLIANCES.length, ...(e === 1936 ? BLOCS_1936 : modern.alliances));
   BREAKAWAYS.splice(0, BREAKAWAYS.length, ...(e === 1936 ? modern.breakaways.filter((b) => ['X_CAT', 'X_KUR', 'X_QUE'].includes(b.id)) : modern.breakaways));
   const owners = cityOwners(e);

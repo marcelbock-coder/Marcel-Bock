@@ -1,3 +1,6 @@
+import { LIMIT, mayIntegrate, stepCost, STEPS, zones } from '../sim/integrate';
+import { regionName } from '../sim/peace';
+import { formatDay } from '../sim/calendar';
 import { heldLands, resistCost } from '../sim/resistance';
 import { approval, nameOptions, ready } from '../sim/names';
 import type { Command, World } from '../sim/types';
@@ -30,6 +33,36 @@ export function StateForm({ world, send }: { world: World; send: (c: Command) =>
 
 const bn = (v: number) => `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(v / 1000)} Mrd. $`;
 
+/** Besatzungszonen: kleine lassen sich ausnahmsweise eingliedern. */
+export function Zones({ world, send }: { world: World; send: (c: Command) => void }) {
+  const me = world.player!;
+  const running = world.integrations.filter((x) => x.by === me);
+  const open = zones(world, me).filter((z) => !running.some((x) => x.land.includes(z[0])));
+  if (!open.length && !running.length) return null;
+  return (
+    <section className="blocs">
+      <h3>Besatzungszonen</h3>
+      {running.map((x) => (
+        <div key={x.land[0]} className="option">
+          <div>{regionName(x.land[0])}: Eingliederung, Schritt {x.step + 1} von {STEPS.length} ({STEPS[x.step].name}) bis {formatDay(x.due)}</div>
+          <small>{STEPS[x.step].text}</small>
+        </div>
+      ))}
+      {open.map((z) => {
+        const why = mayIntegrate(world, me, z);
+        return (
+          <div key={z[0]} className="option">
+            <div>{regionName(z[0])}{z.length > 1 ? ` und ${z.length - 1} weitere` : ''}</div>
+            <button disabled={!!why} onClick={() => send({ type: 'integrate', region: z[0] })}>Förmlich eingliedern ({bn(stepCost(world, me, 0))})</button>
+            {why && <small>{why}</small>}
+          </div>
+        );
+      })}
+      <small>Eingliederung dauert vier Jahre in drei Schritten mit Volksabstimmung am Ende. Nur einmal, höchstens {LIMIT} Regionen.</small>
+    </section>
+  );
+}
+
 /** Widerstand in den Gebieten, die der Spieler hält. */
 export function Unrest({ world, send }: { world: World; send: (c: Command) => void }) {
   const me = world.player!;
@@ -45,7 +78,7 @@ export function Unrest({ world, send }: { world: World; send: (c: Command) => vo
           <button onClick={() => send({ type: 'resist', target: g.origin, how: 'concede' })}>Zugeständnisse ({bn(resistCost(world, me, 'concede'))})</button>
         </div>
       ))}
-      <small>Bei 100 % kommt es zum Aufstand.</small>
+      <small>Nach drei ruhigen Jahren wächst der Widerstand. Ab 100 % droht ein Aufstand, dann muss das Land sich freikämpfen.</small>
     </section>
   );
 }

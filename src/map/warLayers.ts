@@ -3,7 +3,7 @@ import type { FeatureCollection } from 'geojson';
 import { provinces } from '../sim/geo';
 import { unitImage } from './units';
 import { planOf } from '../sim/plan';
-import { controllerOf, foesOf, friendsOf, ownerOf, warOf } from '../sim/war';
+import { controllerOf, foesOf, friendsOf, ownerOf, warBetween, warOf } from '../sim/war';
 import type { World } from '../sim/types';
 import { countries } from '../world';
 import { PALETTE } from './style';
@@ -16,6 +16,8 @@ export interface Fx {
 export interface WarMap {
   /** Provinzen, die den Eigentümer gewechselt haben. */
   moved: Record<number, string>;
+  /** Besatzungszonen im Frieden: Region -> Besatzer. */
+  zones: Record<number, string>;
   fx: Fx;
   held: { i: number; holder: string; occupied: boolean; mine: boolean }[];
   armies: FeatureCollection;
@@ -25,13 +27,18 @@ export interface WarMap {
 const collection = (features: FeatureCollection['features']): FeatureCollection => ({ type: 'FeatureCollection', features });
 
 export function warMap(w: World | null, selected: number[]): WarMap {
-  if (!w) return { moved: {}, fx: { battles: [], captures: [] }, held: [], armies: collection([]), arrows: collection([]) };
+  if (!w) return { moved: {}, zones: {}, fx: { battles: [], captures: [] }, held: [], armies: collection([]), arrows: collection([]) };
   const color = (id: string) => (id === w.player ? '#e9b949' : PALETTE[((countries.get(id)?.color ?? 1) - 1) % PALETTE.length]);
-  const held = [...new Set([...Object.keys(w.control), ...Object.keys(w.owner)].map(Number))].map((i) => ({
-    // Die Karte färbt das Land wie den Staat, der es hält.
-    i, holder: controllerOf(w, i), occupied: controllerOf(w, i) !== ownerOf(w, i),
-    mine: controllerOf(w, i) !== ownerOf(w, i) && controllerOf(w, i) === w.player,
-  }));
+  // Was außerhalb eines Krieges unter fremder Verwaltung steht, ist Besatzungszone.
+  const zones: Record<number, string> = {};
+  const held = [...new Set([...Object.keys(w.control), ...Object.keys(w.owner)].map(Number))].map((i) => {
+    const holder = controllerOf(w, i);
+    const foreign = holder !== ownerOf(w, i);
+    const fought = foreign && !!warBetween(w, holder, ownerOf(w, i));
+    if (foreign && !fought) zones[i] = holder;
+    // Die Karte färbt das Land wie den Staat, der es hält; Gelb nur für frische Eroberungen im Krieg.
+    return { i, holder, occupied: fought, mine: fought && holder === w.player };
+  });
 
   // Verbände desselben Staates und derselben Gattung in einer Provinz werden zu einer Marke.
   const groups = new Map<string, typeof w.armies>();
@@ -92,5 +99,5 @@ export function warMap(w: World | null, selected: number[]): WarMap {
   });
   const listed = new Set(held.map((h) => h.i));
   for (const i of Object.keys(moved).map(Number)) if (!listed.has(i)) held.push({ i, holder: controllerOf(w, i), occupied: false, mine: false });
-  return { moved, fx: { battles, captures }, held, armies: collection(armies), arrows: collection(arrows) };
+  return { moved, zones, fx: { battles, captures }, held, armies: collection(armies), arrows: collection(arrows) };
 }

@@ -26,6 +26,8 @@ BREAKAWAYS.forEach((b, i) => {
   const parent = countries.get(b.parent)!;
   countries.set(b.id, { ...parent, id: b.id, name: b.name, pop: 0, gdp: 0, color: ((parent.color + 2 + (i % 3)) % 13) + 1 });
 });
+// Rebellen eines jeden Staates, falls ein Bürgerkrieg ausbricht.
+for (const c of [...countries.values()]) if (!c.id.startsWith('X_')) countries.set(`R_${c.id}`, { ...c, id: `R_${c.id}`, name: `Rebellen (${c.name})`, pop: 0, gdp: 0, color: ((c.color + 5) % 13) + 1, rank: 9 });
 export const cities: City[] = citiesGeo.features.map((f) => ({
   ...f.properties, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
 }));

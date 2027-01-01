@@ -15,6 +15,10 @@ import { apply, blocMonth, leave } from './blocs';
 import { changeRegime, rename } from './names';
 import { resist, resistanceMonth } from './resistance';
 import { marches } from './forces';
+import { civilMonth } from './civil';
+import { integrate, integrationMonth } from './integrate';
+import { researchMonth, startResearch } from './research';
+import { nukeMonth, strike } from './nukes';
 import { provinces } from './geo';
 import { occupationMonth, offerTerms } from './peace';
 import { buildAgency, intelMonth, operate } from './intel';
@@ -59,6 +63,10 @@ export function tick(w: World) {
     occupationMonth(w);
     blocMonth(w);
     resistanceMonth(w);
+    researchMonth(w);
+    civilMonth(w);
+    integrationMonth(w);
+    nukeMonth(w);
     secessionMonth(w);
     tensionMonth(w);
     drawCard(w);
@@ -131,7 +139,10 @@ export function command(w: World, c: Command) {
   } else if (c.type === 'recruit') {
     const why = recruit(w, player, c.kind);
     if (why) w.news.push({ day: w.day, kind: 'krieg', text: why, ids: [player] });
-  } else if (c.type === 'disband') {
+  } else if (c.type === 'research') startResearch(w, player, c.project);
+  else if (c.type === 'nuke') strike(w, player, c.target);
+  else if (c.type === 'integrate') integrate(w, player, c.region);
+  else if (c.type === 'disband') {
     const gone = w.armies.filter((a) => a.nation === player && c.armies.includes(a.id));
     for (const a of gone) { w.nations[player].manpower += a.strength * 50; const war = warOf(w, player); if (war && marches(a)) war.quota[player] = Math.max(0, war.quota[player] - 1); }
     w.armies = w.armies.filter((a) => !gone.includes(a));

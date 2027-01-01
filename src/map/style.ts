@@ -66,6 +66,7 @@ export function buildStyle(): StyleSpecification {
       { id: 'provinces', type: 'fill', source: 'provinces', paint: { 'fill-opacity': 0 } },
       { id: 'held', type: 'fill', source: 'provinces', filter: ['==', ['get', 'i'], -1], paint: { 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0.95, 10, 0.4] } },
       { id: 'front', type: 'line', source: 'provinces', filter: ['==', ['get', 'i'], -1], paint: { 'line-color': '#ef4444', 'line-width': 1.6, 'line-dasharray': [2, 1] } },
+      { id: 'zones', type: 'line', source: 'provinces', filter: ['==', ['get', 'i'], -1], paint: { 'line-color': '#f2ead3', 'line-width': 1.4, 'line-dasharray': [1, 2] } },
       { id: 'admin1', type: 'line', source: 'admin1', minzoom: 3.5, paint: { 'line-color': '#dbe4f0', 'line-opacity': 0.3, 'line-width': 0.7, 'line-dasharray': [3, 2] } },
       street('water', 'fill', 'water', 8, { 'fill-color': '#1d3a5c' }),
       street('green', 'fill', 'park', 9, { 'fill-color': '#3f6b4a', 'fill-opacity': 0.6 }),

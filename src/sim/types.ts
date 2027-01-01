@@ -1,4 +1,7 @@
+import type { Integration } from './integrate';
 import type { Kind } from './forces';
+import type { Mail } from './mail';
+import type { Project } from './research';
 import type { Terms } from './peace';
 import type { Operation, Plan } from './plan';
 import type { Op } from './intel';
@@ -69,7 +72,7 @@ export interface Army {
   supply: number; // 0..1
   fighting: boolean;
 }
-export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; liberate?: string; // Befreiungskrieg für diesen Staat
+export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; civil?: string; liberate?: string; // Befreiungskrieg für diesen Staat
   surrender?: string; // Kapitulation: Der Spieler diktiert noch die Bedingungen
   asked?: Record<string, number>; aid?: Record<string, number>; plan?: Record<string, Plan> }
 export type PeaceKind = 'ceasefire' | 'white' | 'annex';
@@ -102,6 +105,11 @@ export interface World {
   nukes: string[]; // Staaten, die Atomwaffen erst im Spiel entwickelt haben
   research: Record<string, { active: string | null; progress: number; done: string[] }>;
   pledges: Record<string, string[]>; // zugesagte Hilfe je "Angreifer>Ziel"
+  capitals: Record<string, number>; // Sitz von Rebellen
+  lost: Record<string, number>; // seit wann ein Staat Land verloren hat
+  mails: Mail[];
+  integrations: Integration[];
+  exclaves: string[]; // Staaten, die ihre Ausnahme schon genutzt haben
   renamed: Record<string, string>; // neue Staatsnamen
   referendum: Record<string, number>; // Tag der letzten Volksabstimmung
   resistance: Record<string, number>; // Widerstand je verlorenem Staat, ab 100 Aufstand
@@ -125,6 +133,9 @@ export type Command =
   | { type: 'war'; target: string }
   | { type: 'order'; armies: number[]; to: number; via?: 'ship' | 'air' }
   | { type: 'recruit'; kind: Kind }
+  | { type: 'research'; project: Project | null }
+  | { type: 'nuke'; target: string }
+  | { type: 'integrate'; region: number }
   | { type: 'disband'; armies: number[] }
   | { type: 'spread'; armies: number[] }
   | { type: 'generals'; on: boolean }

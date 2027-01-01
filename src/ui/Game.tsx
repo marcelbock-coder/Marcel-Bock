@@ -7,7 +7,7 @@ import type { ActionKind, Budget, Command, Factor, War, World } from '../sim/typ
 import { hasNukes } from '../sim/forces';
 import { canDeclare, defendersOf } from '../sim/war';
 import { cessionChance, heldFrom, price, treatyReady } from '../sim/treaty';
-import { StateForm, Unrest } from './State';
+import { StateForm, Unrest, Zones } from './State';
 import { Blocs } from './Blocs';
 import { Wars, type FrontControls } from './Wars';
 import { known } from '../sim/intel';
@@ -84,6 +84,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
       )}
       {own && <Blocs world={world} send={send} />}
       {own && <StateForm world={world} send={send} />}
+      {own && <Zones world={world} send={send} />}
       {own && <Unrest world={world} send={send} />}
       <Intel world={world} id={id} send={send} />
       <Parties nation={n} />

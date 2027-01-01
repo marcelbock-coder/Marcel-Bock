@@ -54,6 +54,10 @@ Regionen ab (Liste in `src/data/breakaways.ts`, ein Spielszenario).
 **Zeiteinstieg 1936:** Im Startfenster wählbar. Grenzen auf heutige Regionen gerundet, Kolonien beim Mutterland,
 Personen und Zahlen noch ungeprüft (`src/data/epoch1936.ts`).
 
+**Krieg:** Heer, Marine, Luftwaffe und Robotik mit eigener Aufstellung; mehrere Kriege zugleich; ohne Landweg nur per Schiff
+oder Flug; Forschungsprojekte; Bürgerkriege; Atomschlag nur als letztes Mittel. Nicht angrenzende Eroberungen werden
+Besatzungszonen, kleine davon lassen sich einmalig über vier Jahre eingliedern.
+
 Die Simulation liegt in `src/sim` und läuft in einem Web Worker. Außer Bevölkerung und BIP sind alle Werte erfundene Spielwerte.
 
 ## Datenquellen

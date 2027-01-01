@@ -1,6 +1,7 @@
 import { formatDay } from '../sim/calendar';
 import { Negotiation } from './Peace';
-import { Forces } from './Forces';
+import { Forces, Research } from './Forces';
+import { mayStrike } from '../sim/nukes';
 import { provinces } from '../sim/geo';
 import { OPERATIONS, planOf, sectors, type Operation } from '../sim/plan';
 import { exhaustion, helpChance, helpers, mayAsk, occupied, peaceChance, sideOf } from '../sim/war';
@@ -74,6 +75,7 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
   return (
     <>
       {world.player && <Forces world={world} send={send} onPoint={front.onPoint} />}
+      {world.player && <Research world={world} send={send} />}
       {!wars.length && <p className="muted">Zurzeit herrscht kein Krieg.</p>}
       {wars.map((war) => {
         const own = world.player && sideOf(war, world.player);
@@ -83,6 +85,12 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
             <Side world={world} war={war} ids={war.attackers} onCountry={onCountry} />
             <div className="muted">gegen</div>
             <Side world={world} war={war} ids={war.defenders} onCountry={onCountry} />
+            {own && world.player && mayStrike(world, world.player) && (
+              <button className="danger" onClick={() => {
+                const target = (war.attackers.includes(world.player!) ? war.defenders : war.attackers)[0];
+                if (window.confirm(`Atomwaffen gegen ${world.nations[target].name} einsetzen?\nDas ist das letzte Mittel. Die Folgen sind verheerend, die Welt wird sich abwenden, und ein Gegenschlag ist möglich.`)) send({ type: 'nuke', target });
+              }}>Atomwaffen einsetzen (letztes Mittel)</button>
+            )}
             {own && <Council world={world} war={war} send={send} onPoint={front.onPoint} choosing={front.choosing === war.id} onChooseFocus={() => front.onChooseFocus(war.id)} />}
             {own && world.player && helpers(world, war, world.player).length > 0 && (
               <div className="help">

@@ -20,7 +20,7 @@ const IRON = 'zeitenwende.ironman';
 
 export const seeds = (era: Epoch = 2026): Seed[] =>
   [...countries.values()]
-    .filter((c) => (era === 1936 ? STATES_1936.some(([id]) => id === c.id) : !c.id.startsWith('X_') && (stateInfo(c.id) || c.id === 'DNK')))
+    .filter((c) => (era === 1936 ? STATES_1936.some(([id]) => id === c.id) : !c.id.startsWith('X_') && !c.id.startsWith('R_') && (stateInfo(c.id) || c.id === 'DNK')))
     .map(({ id, name, pop, gdp, lx, ly }) => ({ id, name, pop, gdp, lx, ly }));
 
 /** Wer grenzt an wen? Für 1936 aus den Regionen abgeleitet. */
@@ -116,6 +116,11 @@ export function useSim() {
       saved.nukes ??= [];
       saved.research ??= {};
       saved.pledges ??= {};
+      saved.capitals ??= {};
+      saved.lost ??= {};
+      saved.mails ??= [];
+      saved.integrations ??= [];
+      saved.exclaves ??= [];
       for (const a of saved.armies) a.kind ??= 'land';
       saved.renamed ??= {};
       saved.referendum ??= {};

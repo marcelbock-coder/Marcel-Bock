@@ -39,3 +39,11 @@ export function shift(w: World, a: string, b: string, delta: number) {
 }
 /** Alle Staaten, mit denen ein Eintrag besteht. */
 export const partners = (w: World, id: string): [string, Relation][] => indexOf(w).get(id) ?? [];
+/** Entfernt alle Verhältnisse eines Staates, den es nicht mehr gibt. */
+export function forget(w: World, id: string) {
+  for (const k of Object.keys(w.relations)) {
+    if (k.split('|').includes(id)) delete w.relations[k];
+    else w.relations[k].sanctions = w.relations[k].sanctions.filter((x) => x !== id);
+  }
+  indexes.delete(w.relations);
+}

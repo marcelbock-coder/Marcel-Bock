@@ -5,6 +5,7 @@ import { operationOf, planOf, type Operation } from './plan';
 import { liberate } from './resistance';
 import { armyCount, composition, hasNukes, homeBase, KINDS, marches, mayRaise, power, raiseCost, done, type Kind } from './forces';
 import { annexOrOccupy } from './transfer';
+import { reunite } from './civil';
 import { outrage } from './blocs';
 import { capitalOf, coreOf, km, provinces } from './geo';
 import { random } from './rng';
@@ -36,6 +37,9 @@ const open = (w: World, id: string) => {
 };
 export const atWar = (w: World, a: string, b: string) => w.wars.some((x) => sideOf(x, a) && enemiesOf(x, a).includes(b) && sideOf(x, b));
 
+/** Hauptstadt; Rebellen haben eine eigene. */
+export const capital = (w: World, id: string): number | undefined => w.capitals[id] ?? capitalOf(id);
+
 /** Provinzen, die einem Staat samt Eroberungen gehören. */
 const landOf = (w: World, id: string) => [...new Set([...coreOf(id), ...Object.keys(w.owner).map(Number)])].filter((p) => ownerOf(w, p) === id);
 
@@ -50,7 +54,7 @@ function mobilize(w: World, war: War, id: string, count?: number) {
   war.quota[id] = parts.land + parts.robot;
   const enemies = enemiesOf(war, id);
   const front = own.filter((p) => provinces()[p].n.some((q) => enemies.includes(controllerOf(w, q))));
-  const home = capitalOf(id);
+  const home = capital(w, id);
   const base = home !== undefined && own.includes(home) ? home : own[0];
   const spots = front.length ? front : [base];
   // Wer schon Krieg führt, schickt keine zweite Armee aus dem Nichts.
@@ -84,7 +88,7 @@ function replace(w: World, war: War) {
     const n = w.nations[id];
     let missing = war.quota[id] - w.armies.filter((a) => a.nation === id && marches(a)).length;
     const own = landOf(w, id).filter((p) => controllerOf(w, p) === id && !w.armies.some((a) => a.at === p && a.nation !== id && sideOf(war, a.nation)));
-    const home = capitalOf(id);
+    const home = capital(w, id);
     for (let i = Math.ceil(war.quota[id] / 5); i > 0 && missing > 0 && own.length && n.manpower >= 7000; i--, missing--) {
       raise(w, id, home !== undefined && own.includes(home) ? home : own[0], 70);
       n.manpower -= 7000;
@@ -164,6 +168,16 @@ export function joinWar(w: World, war: War, from: string, ally: string) {
   report(w, 'krieg', `${w.nations[ally].name} tritt an der Seite von ${w.nations[from].name} in den Krieg ein.`, [ally, from]);
 }
 
+/** Krieg ohne Bündnisfall und Empörung: für Aufstände im Innern. */
+export function openWar(w: World, attacker: string, target: string): War {
+  const war: War = { id: w.nextId++, attackers: [attacker], defenders: [target], start: w.day, losses: {}, quota: {} };
+  w.wars.push(war);
+  Object.assign(relation(w, attacker, target), { war: true, trade: false, pact: false });
+  mobilize(w, war, attacker);
+  mobilize(w, war, target);
+  return war;
+}
+
 export function declareWar(w: World, attacker: string, target: string, armies?: Record<string, number>): boolean {
   if (!canDeclare(w, attacker, target)) return false;
   const war: War = { id: w.nextId++, attackers: [attacker], defenders: defendersOf(w, attacker, target), start: w.day, losses: {}, quota: {} };
@@ -226,7 +240,7 @@ function supplyMap(w: World, side: string[]): Map<number, number> {
   const dist = new Map<number, number>();
   const queue: number[] = [];
   for (const id of side) {
-    const c = capitalOf(id);
+    const c = capital(w, id);
     if (c !== undefined && side.includes(controllerOf(w, c))) { dist.set(c, 0); queue.push(c); }
   }
   for (let i = 0; i < queue.length; i++) {
@@ -330,8 +344,8 @@ function capture(w: World, war: War, a: Army, p: number) {
   const owner = ownerOf(w, p);
   setController(w, p, side.includes(owner) ? owner : a.nation);
   w.captures.push({ p, nation: controllerOf(w, p), day: w.day });
-  const capital = capitalOf(owner);
-  if (capital === p && !side.includes(owner)) report(w, 'krieg', `${w.nations[a.nation].name} erobert die Hauptstadt von ${w.nations[owner].name}.`, [a.nation, owner]);
+  const seat = capital(w, owner);
+  if (seat === p && !side.includes(owner)) report(w, 'krieg', `${w.nations[a.nation].name} erobert die Hauptstadt von ${w.nations[owner].name}.`, [a.nation, owner]);
   else if (w.player === a.nation || w.player === previous) report(w, 'krieg', `${w.nations[a.nation].name} nimmt ${provinces()[p].name} ein.`, [a.nation, previous]);
 }
 
@@ -393,7 +407,7 @@ function fight(w: World) {
     const landing = a.via ? (a.via === 'air' ? 0.7 : 0.8) : 1;
     const attack = power(w, a) * support(w, a.nation) * operationOf(war, a.nation).attack * (1 + cover(w, side, enemySide, next)) * landing * (0.75 + random(w) * 0.5);
     // Wer eigenes Land verteidigt, kennt das Gelände.
-    const home = ownerOf(w, next) !== foe.nation ? 1 : capitalOf(foe.nation) === next ? 1.8 : 1.3;
+    const home = ownerOf(w, next) !== foe.nation ? 1 : capital(w, foe.nation) === next ? 1.8 : 1.3;
     const defence = (ground.reduce((s, f) => s + power(w, f) * support(w, f.nation), 0) / ground.length) * home * operationOf(war, foe.nation).defence * (1 + cover(w, enemySide, side, next));
     loseStrength(w, war, foe, ((attack * 2.5) / home) * operationOf(war, foe.nation).losses);
     loseStrength(w, war, a, defence * 3.6 * operationOf(war, a.nation).losses);
@@ -457,7 +471,7 @@ function general(w: World, war: War, a: Army, ratio: number) {
     return;
   }
   // Die Wache der Hauptstadt bleibt stehen.
-  const home = capitalOf(a.nation);
+  const home = capital(w, a.nation);
   if (a.at === home && w.armies.filter((x) => x.nation === a.nation && x.at === home && marches(x) && x.id < a.id).length < 2) return;
   // Front: feindliche Provinzen, die an eigenes Gebiet grenzen.
   const seen = new Set<number>([a.at]);
@@ -481,12 +495,12 @@ function general(w: World, war: War, a: Army, ratio: number) {
   }
   // Verbündete ohne Weg zur Front verlegen zuerst ins Land des Anführers.
   const lead = side[0];
-  const meet = capitalOf(lead);
+  const meet = capital(w, lead);
   if (!front.length && a.nation !== lead && meet !== undefined && ownerOf(w, a.at) !== lead && !foes.includes(controllerOf(w, meet))) {
     order(w, a, meet);
     if (a.path.length) return;
   }
-  const goal = capitalOf(foes[0]);
+  const goal = capital(w, foes[0]);
   const { op, focus } = planOf(war, a.nation);
   // Offensive wagt mehr, Verteidigung fast nichts.
   const daring = op === 'offensive' ? 0.75 : op === 'defence' ? 1.7 : 1;
@@ -553,6 +567,8 @@ export function endWar(w: World, war: War) {
 
 /** Beendet den Krieg. winner nur bei Gebietsforderung. */
 export function makePeace(w: World, war: War, kind: PeaceKind, winner?: string) {
+  // Ein Bürgerkrieg endet immer mit einem vereinten Staat, außer die Front friert ein.
+  if (war.civil && kind !== 'ceasefire') { reunite(w, war, !!winner && winner !== war.civil); return; }
   liberate(w, war);
   if (kind !== 'ceasefire') {
     // Angrenzendes wird angeschlossen, Entferntes bleibt Besatzungszone.
@@ -576,6 +592,7 @@ function capitulate(w: World, war: War, loser: string) {
   const foes = enemiesOf(war, loser);
   const n = w.nations[loser];
   report(w, 'krieg', `${n.name} kapituliert.`, [loser, foes[0]]);
+  if (war.civil) { reunite(w, war, loser === war.civil); return; }
   n.newGovernment = w.day;
   n.treasury -= n.gdp * 0.1;
   n.stability = clamp(n.stability - 20, 0, 100);
@@ -632,8 +649,8 @@ export function warDay(w: World) {
     for (const id of [...war.attackers, ...war.defenders]) {
       if (!w.wars.includes(war)) break;
       const share = occupied(w, id, enemiesOf(war, id));
-      const capital = capitalOf(id);
-      const fallen = capital !== undefined && enemiesOf(war, id).includes(controllerOf(w, capital));
+      const seat = capital(w, id);
+      const fallen = seat !== undefined && enemiesOf(war, id).includes(controllerOf(w, seat));
       if (share >= 0.75 || (fallen && share >= 0.4)) capitulate(w, war, id);
     }
   }

@@ -7,7 +7,7 @@ export type Hit = { country: Country } | { city: City };
 export function search(query: string): Hit[] {
   const q = norm(query.trim());
   if (q.length < 2) return [];
-  const states = [...countries.values()].filter((c) => !c.id.startsWith('X_') && norm(c.name).startsWith(q)).map((country) => ({ country }));
+  const states = [...countries.values()].filter((c) => !c.id.startsWith('X_') && !c.id.startsWith('R_') && norm(c.name).startsWith(q)).map((country) => ({ country }));
   const towns = cities.filter((c) => norm(c.name).startsWith(q) || norm(c.alt).startsWith(q)).sort((a, b) => b.pop - a.pop).map((city) => ({ city }));
   return [...states, ...towns].slice(0, 8);
 }

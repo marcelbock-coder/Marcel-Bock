@@ -1,5 +1,6 @@
 // Heerführung: Überblick über die eigenen Verbände und Neuaufstellung.
-import { KINDS, mayRaise, homeBase, raiseCost, type Kind } from '../sim/forces';
+import { done, KINDS, mayRaise, homeBase, raiseCost, type Kind } from '../sim/forces';
+import { mayResearch, pace, PROJECTS, type Project } from '../sim/research';
 import { provinces } from '../sim/geo';
 import type { Command, World } from '../sim/types';
 
@@ -25,6 +26,28 @@ export function Forces({ world, send, onPoint }: { world: World; send: (c: Comma
       })}
       {places.length > 0 && <small>Standorte (antippen, dann die Marke anklicken):</small>}
       <div>{places.map((p) => <button key={p} className="link" onClick={() => onPoint(p)}>{provinces()[p].name} ({own.filter((a) => a.at === p).length})</button>)}</div>
+    </div>
+  );
+}
+
+export function Research({ world, send }: { world: World; send: (c: Command) => void }) {
+  const me = world.player!;
+  const r = world.research[me] ?? { active: null, progress: 0, done: [] };
+  const speed = pace(world, me);
+  return (
+    <div className="forces">
+      <b>Forschung</b>
+      <small>Tempo {num.format(speed)} Punkte im Monat (Forschungsetat und Technik; im Krieg anderthalbfach).</small>
+      {(Object.keys(PROJECTS) as Project[]).filter((p) => world.epoch !== 1936 || p !== 'robotics').map((p) => {
+        const why = mayResearch(world, me, p);
+        const active = r.active === p;
+        return (
+          <div key={p} className="recruit">
+            <span><b>{PROJECTS[p].name}</b><small>{why ?? PROJECTS[p].text}</small>{active && <progress max={PROJECTS[p].cost} value={r.progress} />}</span>
+            <button disabled={!!why || active} onClick={() => send({ type: 'research', project: p })}>{active ? 'läuft' : 'Forschen'}<small>{done(world, me, p) ? '✓' : speed > 0 ? `${Math.ceil((PROJECTS[p].cost - (active ? r.progress : 0)) / speed)} Mon.` : 'kein Etat'}</small></button>
+          </div>
+        );
+      })}
     </div>
   );
 }

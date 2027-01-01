@@ -21,7 +21,7 @@ function center(land: number[]): [number, number] {
 }
 
 /** Namen neu setzen: für Staaten mit geändertem Gebiet, neuem Namen oder die es heute nicht gibt. */
-export function movedLabels(moved: Record<number, string>): FeatureCollection {
+export function movedLabels(moved: Record<number, string>, zones: Record<number, string> = {}): FeatureCollection {
   const owner = (p: number) => moved[p] ?? MODERN_OWNER[p];
   const changed = new Set(Object.keys(moved).flatMap((p) => [MODERN_OWNER[Number(p)], moved[Number(p)]]));
   const land = new Map<string, number[]>();
@@ -31,5 +31,21 @@ export function movedLabels(moved: Record<number, string>): FeatureCollection {
     type: 'Feature' as const, properties: { id, name: countries.get(id)!.name, rank: countries.get(id)!.rank },
     geometry: { type: 'Point' as const, coordinates: center(list) },
   }));
-  return { type: 'FeatureCollection', features: [...kept, ...set] };
+  // Besetzte Länder heißen auf der Karte auch so, wie Deutschland nach 1945.
+  const byZone = new Map<string, { origin: string; by: string; list: number[] }>();
+  for (const [p, by] of Object.entries(zones)) {
+    const origin = owner(Number(p));
+    const key = `${origin}|${by}`;
+    (byZone.get(key) ?? byZone.set(key, { origin, by, list: [] }).get(key)!).list.push(Number(p));
+  }
+  const features = [...kept, ...set] as FeatureCollection['features'];
+  for (const { origin, by, list } of byZone.values()) {
+    if (!countries.has(origin) || !countries.has(by)) continue;
+    const total = MODERN_OWNER.filter((_, p) => owner(p) === origin).length;
+    if (list.length >= total * 0.5) {
+      for (const [i, f] of features.entries()) if (f.properties!.id === origin) features[i] = { ...f, properties: { ...f.properties, name: `Besetztes ${countries.get(origin)!.name}` } };
+    }
+    features.push({ type: 'Feature', properties: { id: origin, name: `Zone: ${countries.get(by)!.name}`, rank: 8 }, geometry: { type: 'Point', coordinates: center(list) } });
+  }
+  return { type: 'FeatureCollection', features };
 }

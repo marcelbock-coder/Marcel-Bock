@@ -1,3 +1,8 @@
+import { integrate, integrationMonth, mayIntegrate } from '../src/sim/integrate';
+import { civilWar } from '../src/sim/civil';
+import { mayStrike } from '../src/sim/nukes';
+import { pace, researchMonth } from '../src/sim/research';
+import { done } from '../src/sim/forces';
 import { setEpoch, statesOf } from '../src/sim/epoch';
 import { OFFICES_1936, STATES_1936 } from '../src/data/epoch1936';
 import { BREAKAWAYS } from '../src/data/breakaways';
@@ -485,15 +490,47 @@ describe('Namen auf der Karte, Widerstand, Befreiung', () => {
     expect(after[1]).toBeLessThanOrEqual(33);
     expect(label(Object.fromEntries(land.map((p) => [p, 'POL'])), 'MAR')).toBeUndefined();
   });
-  it('ein untergegangenes Land kann durch Widerstand zurückkehren', () => {
+  it('Widerstand braucht Jahre und führt dann in einen Krieg, den das kleine Land erst gewinnen muss', () => {
     const w = make(1, 'POL');
     for (const p of coreOf('MAR')) w.owner[p] = 'POL';
-    expect(heldLands(w).find((g) => g.origin === 'MAR')?.holder).toBe('POL');
-    w.nations.POL.stability = 5;
     let months = 0;
-    while (heldLands(w).some((g) => g.origin === 'MAR') && months < 600) { resistanceMonth(w); months++; w.nations.POL.stability = 5; }
-    expect(coreOf('MAR').every((p) => ownerOf(w, p) === 'MAR' || warOf(w, 'POL'))).toBeTruthy();
-    expect(months).toBeLessThan(600);
+    while (!warOf(w, 'MAR') && months < 400) { w.day += 30; w.nations.POL.stability = 30; resistanceMonth(w); months++; }
+    expect(months).toBeGreaterThan(36);
+    expect(warOf(w, 'MAR')!.defenders).toContain('POL');
+    // Nur ein Teil ist frei, der Rest bleibt beim Besatzer.
+    expect(coreOf('MAR').some((p) => ownerOf(w, p) === 'POL')).toBe(true);
+  });
+  it('ein Bürgerkrieg endet mit einem vereinten Land', () => {
+    const w = make(1, 'POL');
+    expect(civilWar(w, 'ESP')).toBe(true);
+    const war = warOf(w, 'R_ESP')!;
+    expect(w.armies.some((a) => a.nation === 'R_ESP')).toBe(true);
+    makePeace(w, war, 'white');
+    expect(w.nations.R_ESP).toBeUndefined();
+    expect(coreOf('ESP').every((p) => ownerOf(w, p) === 'ESP' && !w.control[p])).toBe(true);
+    for (let i = 0; i < 100; i++) step(w);
+  });
+  it('Atomwaffen gibt es nur als letztes Mittel und nur, wenn man welche hat', () => {
+    const w = make(1, 'FRA');
+    expect(mayStrike(w, 'FRA')).toBe(false);
+    command(w, { type: 'war', target: 'DZA' });
+    expect(mayStrike(w, 'FRA')).toBe(false);
+    for (const p of coreOf('FRA').slice(0, Math.ceil(coreOf('FRA').length / 2))) w.control[p] = 'DZA';
+    expect(mayStrike(w, 'FRA')).toBe(true);
+    const gdp = w.nations.DZA.gdp;
+    command(w, { type: 'nuke', target: 'DZA' });
+    expect(w.nations.DZA.gdp).toBeLessThan(gdp);
+    expect(warOf(w, 'FRA')).toBeUndefined();
+  });
+  it('Forschung läuft im Krieg schneller und schaltet Neues frei', () => {
+    const w = make(1, 'POL');
+    const peace = pace(w, 'POL');
+    command(w, { type: 'war', target: 'MAR' });
+    expect(pace(w, 'POL')).toBeGreaterThan(peace);
+    command(w, { type: 'research', project: 'weapons' });
+    for (let i = 0; i < 60 && !done(w, 'POL', 'weapons'); i++) researchMonth(w);
+    expect(done(w, 'POL', 'weapons')).toBe(true);
+    expect(w.mails.some((m) => m.box === 'in')).toBe(true);
   });
   it('wer gegen den Besatzer siegt, kann das alte Land befreien', () => {
     const w = make(1, 'ESP');
@@ -596,5 +633,33 @@ describe('Zeiteinstieg 1936', () => {
     expect(coreOf('UKR').length).toBeGreaterThan(20);
     expect(make().nations.RUS.name).toBe('Russland');
     expect(formatDay(0)).toBe('31.12.2026');
+  });
+});
+
+describe('Exklaven', () => {
+  it('ein kleines abgetrenntes Gebiet lässt sich in mehreren Jahren eingliedern, aber nur einmal', () => {
+    let done = false;
+    for (let seed = 1; seed <= 5 && !done; seed++) {
+      const w = make(seed, 'POL');
+      const land = [coreOf('MAR')[0]];
+      w.control[land[0]] = 'POL';
+      w.nations.POL.stability = 80;
+      expect(mayIntegrate(w, 'POL', land)).toBeNull();
+      expect(integrate(w, 'POL', land[0])).toBe(true);
+      expect(ownerOf(w, land[0])).toBe('MAR');
+      for (let m = 0; m < 47; m++) { w.day += 30; w.nations.POL.stability = 80; integrationMonth(w); }
+      expect(w.integrations.length).toBe(1);
+      for (let m = 0; m < 6; m++) { w.day += 30; w.nations.POL.stability = 80; integrationMonth(w); }
+      expect(w.integrations.length).toBe(0);
+      done = ownerOf(w, land[0]) === 'POL';
+      if (done) { w.control[coreOf('MAR')[5]] = 'POL'; expect(mayIntegrate(w, 'POL', [coreOf('MAR')[5]])).toMatch(/einmal/); }
+    }
+    expect(done).toBe(true);
+  });
+  it('große Gebiete sind ausgeschlossen', () => {
+    const w = make(1, 'POL');
+    const land = coreOf('MAR').slice(0, 5);
+    for (const p of land) w.control[p] = 'POL';
+    expect(mayIntegrate(w, 'POL', land)).toMatch(/kleine/);
   });
 });
