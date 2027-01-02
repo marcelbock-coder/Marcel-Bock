@@ -27,10 +27,10 @@ onmessage = (e: MessageEvent<ToWorker>) => {
 };
 
 setInterval(() => {
-  if (!world || !speed || world.card || world.wars.some((x) => x.surrender)) return;
+  if (!world || !speed || world.wars.some((x) => x.surrender)) return;
   owed += speed / 4;
   if (owed < 1) return;
   for (; owed >= 1; owed--) tick(world);
-  if (world.card || world.wars.some((x) => x.surrender)) owed = 0;
+  if (world.wars.some((x) => x.surrender)) owed = 0;
   send();
 }, 250);

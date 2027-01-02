@@ -68,6 +68,7 @@ function update(w: World, n: Nation, links: [string, Relation][]) {
     { label: 'Schulden', value: -Math.max(0, debt - 0.5) * 15 },
     { label: 'Hohe Rüstung', value: -Math.max(0, b.military - 30) * 0.4 },
   ];
+  if (n.id === w.player) for (const l of w.legacy) if (w.day < l.until) n.stabilityFactors.push({ label: l.label, value: l.value });
   const mood = rules(w, n.id).mood;
   if (mood) n.stabilityFactors.push({ label: 'Schwierigkeit', value: mood });
   n.stability = clamp(n.stability + (clamp(sum(n.stabilityFactors), 0, 95) - n.stability) * 0.05, 0, 100);

@@ -120,6 +120,7 @@ export function useSim() {
       saved.lost ??= {};
       saved.mails ??= [];
       saved.dead ??= {};
+      saved.legacy ??= [];
       saved.seized ??= {};
       saved.surges ??= [];
       saved.ownBlocs ??= {};

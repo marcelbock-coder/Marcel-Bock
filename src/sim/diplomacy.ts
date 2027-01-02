@@ -1,3 +1,4 @@
+import { decide } from './cards';
 import { settle } from './fallout';
 // Diplomatie mit dem Spieler: Angebote und Hilferufe im Postfach, Zusagen vor dem Krieg, eigene Bündnisse.
 import { act, available, report } from './actions';
@@ -139,6 +140,7 @@ export function answerMail(w: World, id: number, choice: number) {
   const m = w.mails.find((x) => x.id === id);
   const me = w.player;
   if (!m || !me || m.answer || !m.kind) return;
+  if (m.kind === 'card') { m.answer = decide(w, m.card!, m.other, choice) ?? undefined; return; }
   // Abkommen über Sperrzonen haben keinen einzelnen Absenderstaat.
   if (m.kind === 'zone') { m.answer = settle(w, me, m.province!, choice); return; }
   const other = m.other!;
@@ -215,4 +217,23 @@ export function diplomacyMonth(w: World) {
       if (near.length >= 2) found(w, founder, `${region.slice(0, 22)}-${NAMES[Math.floor(random(w) * NAMES.length)]}`, near);
     }
   }
+}
+
+/** Anfragen, die sich erledigt haben (Krieg vorbei, Abkommen schon geschlossen …), verschwinden aus dem Postfach. */
+export function pruneMails(w: World) {
+  const me = w.player;
+  if (!me) return;
+  w.mails = w.mails.filter((m) => {
+    if (!m.kind || m.answer || m.kind === 'card') return true;
+    if (m.kind === 'zone') return m.province! in w.dead;
+    const other = m.other!;
+    if (!w.nations[other]) return false;
+    const war = w.wars.find((x) => x.id === m.war);
+    const r = peek(w, me, other);
+    if (m.kind === 'help') return !!war && !!sideOf(war, other) && !sideOf(war, me);
+    if (m.kind === 'peace' || m.kind === 'draft') return !!war && !!sideOf(war, me);
+    if (m.kind === 'trade') return !r.trade && !r.war;
+    if (m.kind === 'pact') return !r.pact && !r.war;
+    return !!w.blocs[m.bloc!] && !w.blocs[m.bloc!].includes(me);
+  });
 }

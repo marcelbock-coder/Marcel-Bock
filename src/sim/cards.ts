@@ -1,7 +1,8 @@
 // Krisenkarten: kurze Entscheidungen für den Spieler. Alle Vorfälle sind erfunden.
 import { report } from './actions';
 import { random } from './rng';
-import { clamp, partners, peek, shift } from './relations';
+import { clamp, partners, peek, relation, shift } from './relations';
+import { mail } from './mail';
 import { note } from './chronicle';
 import { MORE_CARDS } from './eventCards';
 import { ZONE_CARDS } from './zoneCards';
@@ -143,9 +144,24 @@ const BASE_CARDS: Record<string, Card> = {
 let all: Record<string, Card> | null = null;
 export const cards = () => (all ??= { ...BASE_CARDS, ...MORE_CARDS, ...ZONE_CARDS });
 
-/** Monatlich kann eine Karte erscheinen. Bis zur Entscheidung steht die Zeit. */
+/** So lange hat die Regierung Zeit (Tage). */
+export const DECIDE_DAYS = 90;
+const openCards = (w: World) => w.mails.filter((m) => m.kind === 'card' && !m.answer);
+
+const context = (w: World, other?: string): Ctx => ({ w, me: w.nations[w.player!], other: other ? w.nations[other] : undefined });
+
+/** Ein Ereignis landet im Postfach Inland. Die Zeit läuft weiter. */
+export function present(w: World, id: string, other?: string) {
+  const card = cards()[id];
+  mail(w, 'in', 'Kabinett', card.title, card.text(context(w, other)), {
+    kind: 'card', card: id, other, due: w.day + DECIDE_DAYS,
+    options: card.choices.map((c) => c.label), hints: card.choices.map((c) => c.hint),
+  });
+}
+
+/** Gelegentlich ein Ereignis, nie mehr als zwei offene zugleich. */
 export function drawCard(w: World) {
-  if (!w.player || w.card || random(w) > 0.4) return;
+  if (!w.player || openCards(w).length >= 2 || random(w) > 0.25) return;
   const me = w.player;
   const ids = Object.keys(cards()).filter((id) => !w.seen.includes(id) && !(w.epoch === 1936 && id === 'cyber') && (cards()[id].when?.(w, me) ?? true));
   const id = pick(w, ids);
@@ -154,25 +170,61 @@ export function drawCard(w: World) {
   if (other === null) return;
   // Dieselbe Karte frühestens nach fünf anderen wieder.
   w.seen = [...w.seen, id].slice(-8);
-  w.card = { id, other: other ?? undefined, day: w.day };
-  if (w.delegate) answer(w, 0);
+  if (w.delegate) decide(w, id, other ?? undefined, 0);
+  else present(w, id, other ?? undefined);
 }
 
-export function cardView(w: World) {
-  if (!w.card || !w.player) return null;
-  const card = cards()[w.card.id];
-  const ctx: Ctx = { w, me: w.nations[w.player], other: w.card.other ? w.nations[w.card.other] : undefined };
-  return { title: card.title, text: card.text(ctx), choices: card.choices.map(({ label, hint }) => ({ label, hint })) };
-}
-
-export function answer(w: World, index: number) {
-  if (!w.card || !w.player) return;
-  const card = cards()[w.card.id];
-  const chosen = card.choices[index];
-  if (!chosen) return;
-  const ctx: Ctx = { w, me: w.nations[w.player], other: w.card.other ? w.nations[w.card.other] : undefined };
+const signed = (v: number) => `${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}`;
+/** Folgen wirken doppelt so stark wie auf der Karte beschrieben und halten zwei Jahre an. */
+export function decide(w: World, id: string, otherId: string | undefined, index: number): string | null {
+  const card = cards()[id];
+  const chosen = card?.choices[index];
+  if (!chosen || !w.player) return null;
+  const ctx = context(w, otherId);
+  const me = ctx.me;
+  const other = ctx.other && ctx.other.id !== me.id ? ctx.other : undefined;
+  const before = { stability: me.stability, prestige: me.prestige, tech: me.tech, military: me.military, treasury: me.treasury, relation: other ? peek(w, me.id, other.id).value : 0 };
   chosen.run(ctx);
-  note(w, `${card.title}${ctx.other ? ` (${ctx.other.name})` : ''}: ${chosen.label}.`);
-  report(w, 'politik', `${ctx.me.name}: ${card.title}. Die Regierung entscheidet: ${chosen.label}.`, [ctx.me.id]);
-  delete w.card;
+  const d = {
+    stability: me.stability - before.stability, prestige: me.prestige - before.prestige, tech: me.tech - before.tech,
+    military: me.military - before.military, treasury: me.treasury - before.treasury, relation: other ? peek(w, me.id, other.id).value - before.relation : 0,
+  };
+  me.stability = clamp(me.stability + d.stability, 0, 100);
+  me.prestige = clamp(me.prestige + d.prestige, 0, 100);
+  me.tech = clamp(me.tech + d.tech, 0, 100);
+  me.military = Math.max(0, me.military + d.military);
+  me.treasury += d.treasury;
+  if (other && d.relation) {
+    shift(w, me.id, other.id, d.relation);
+    // Auch der Grundwert verschiebt sich, sonst wäre die Entscheidung bald vergessen.
+    const r = relation(w, me.id, other.id);
+    r.base = clamp(r.base + d.relation, -100, 100);
+  }
+  if (d.stability) w.legacy.push({ label: card.title, value: clamp(d.stability * 1.5, -15, 15), until: w.day + 730 });
+  const parts = [
+    d.stability && `Stabilität ${signed(d.stability * 2)}`, d.prestige && `Ansehen ${signed(d.prestige * 2)}`,
+    d.tech && `Technik ${signed(d.tech * 2)}`, Math.abs(d.military) > 1 && `Militär ${d.military > 0 ? 'stärker' : 'schwächer'}`,
+    d.treasury && `Kasse ${signed((d.treasury * 2) / 1000)} Mrd. $`, d.relation && `Verhältnis zu ${other!.name} ${signed(d.relation * 2)}`,
+  ].filter(Boolean).join(', ');
+  note(w, `${card.title}${other ? ` (${other.name})` : ''}: ${chosen.label}.`);
+  report(w, 'politik', `${me.name}: ${card.title}. Die Regierung entscheidet: ${chosen.label}.`, [me.id]);
+  return `${chosen.label}${parts ? ` (${parts}; wirkt rund zwei Jahre)` : ''}`;
+}
+
+/** Wer nicht entscheidet, verliert Vertrauen. */
+export function expireCards(w: World) {
+  w.legacy = w.legacy.filter((l) => l.until > w.day);
+  for (const m of openCards(w)) {
+    if (w.day < m.due! || !w.player) continue;
+    const me = w.nations[w.player];
+    me.stability = clamp(me.stability - 6, 0, 100);
+    me.prestige = clamp(me.prestige - 4, 0, 100);
+    w.legacy.push({ label: `${m.title}: nicht entschieden`, value: -6, until: w.day + 730 });
+    m.answer = 'Nicht entschieden (Stabilität −6, Ansehen −4)';
+  }
+}
+
+/** Alte Spielstände mit offener Karte: ab ins Postfach. */
+export function answer(w: World, index: number) {
+  if (w.card && decide(w, w.card.id, w.card.other, index) !== null) delete w.card;
 }

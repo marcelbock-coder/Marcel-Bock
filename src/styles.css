@@ -165,3 +165,15 @@ button:disabled { opacity: .45; cursor: default; }
 .estimate progress { width: 100%; accent-color: var(--gold); }
 .estimate small, .estimate .tip { display: block; margin: 2px 0; }
 .estimate small.row { display: flex; justify-content: space-between; gap: 8px; }
+.mailbox .choices { display: grid; gap: 4px; width: 100%; }
+.mailbox .choices button { text-align: left; background: linear-gradient(#444934, #2c3023); color: #f1ecd8; border: 1px solid #77795a; padding: 4px 9px; font: inherit; font-size: 13px; cursor: pointer; }
+.mailbox .choices small { display: block; opacity: .75; }
+
+.bell { position: absolute; top: 64px; right: 10px; z-index: 3; width: 44px; height: 42px; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); color: #b9b59b; cursor: pointer; }
+.bell span { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px !important; background: #c0392b; color: #fff; font-size: 11px; font-weight: 600; line-height: 19px; }
+.bell.ring { color: var(--gold); border-color: var(--gold); }
+.bell.ring svg { animation: ring 1.6s ease-in-out infinite; transform-origin: 50% 10%; }
+@keyframes ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-16deg); } }
+@media (prefers-reduced-motion: reduce) { .bell.ring svg { animation: none; } }
+@media (max-width: 1100px) { .bell { top: 112px; } }
+@media (max-width: 700px) { .bell { top: 214px; } }

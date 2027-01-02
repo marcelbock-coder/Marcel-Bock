@@ -1,3 +1,4 @@
+import { pruneMails } from './diplomacy';
 import { borders, falloutMonth, seize, zones } from './fallout';
 import { annex } from './transfer';
 import { startSurge, surgeMonth } from './surge';
@@ -12,7 +13,7 @@ import { elections, monthlyEvents } from './events';
 import { random } from './rng';
 import { clamp, relation } from './relations';
 import { advisorMonth } from './advisors';
-import { answer, drawCard } from './cards';
+import { answer, drawCard, expireCards, present } from './cards';
 import { yearly } from './chronicle';
 import { cede, offerCession, price, treatyMonth } from './treaty';
 import { apply, blocMonth, leave } from './blocs';
@@ -60,20 +61,20 @@ function returnHomeland(w: World) {
 /** Wer an einer Sperrzone liegt oder sie besetzt hat, bekommt von dort zu hören. */
 function zoneMonth(w: World) {
   const me = w.player;
-  if (!me || w.card || w.delegate) return;
+  if (!me || w.delegate || w.mails.some((m) => m.kind === 'card' && !m.answer && m.card! in ZONE_CARDS)) return;
   const near = Object.keys(w.seized).some((p) => (w.owner[+p] ?? provinces()[+p].owner) === me) || zones(w).some((z) => borders(w, me, z));
   if (!near || random(w) > 0.2) return;
   const ids = Object.keys(ZONE_CARDS).filter((id) => !w.seen.includes(id));
   if (!ids.length) return;
   const id = ids[Math.floor(random(w) * ids.length)];
   w.seen = [...w.seen, id].slice(-8);
-  w.card = { id, day: w.day };
+  present(w, id);
 }
 
 export function tick(w: World) {
-  // Eine offene Krisenkarte hält die Zeit an.
-  // Ebenso eine Kapitulation, deren Bedingungen noch offen sind.
-  if (w.card || w.wars.some((x) => x.surrender)) return;
+  // Nur eine Kapitulation hält die Zeit an, deren Bedingungen noch offen sind.
+  if (w.card) { present(w, w.card.id, w.card.other); delete w.card; }
+  if (w.wars.some((x) => x.surrender)) return;
   w.day++;
   const first = dateOf(w.day).getUTCDate() === 1;
   if (first) {
@@ -103,11 +104,13 @@ export function tick(w: World) {
     returnHomeland(w);
     secessionMonth(w);
     tensionMonth(w);
+    expireCards(w);
     drawCard(w);
   }
   yearly(w);
   elections(w);
   warDay(w);
+  pruneMails(w);
   // Jeder Staat denkt ungefähr alle zwei bis drei Monate nach, große öfter.
   const ids = Object.keys(w.nations);
   const big = greatPowers(w);
@@ -128,6 +131,11 @@ export function tick(w: World) {
 }
 
 export function command(w: World, c: Command) {
+  run(w, c);
+  pruneMails(w);
+}
+
+function run(w: World, c: Command) {
   const player = w.player;
   if (!player) return;
   if (c.type === 'seize') { seize(w, player, c.province); return; }

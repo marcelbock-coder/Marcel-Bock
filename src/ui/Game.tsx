@@ -138,7 +138,15 @@ export function Newspaper({ world, onCountry, send, onShow, front }: { world: Wo
   const [open, setOpen] = useState(() => window.innerWidth > 900);
   const [mine, setMine] = useState(false);
   const items = world.news.filter((n) => !mine || n.ids.includes(world.player!)).slice(-60).reverse();
+  const fresh = world.player ? unread(world) : 0;
   return (
+    <>
+    {world.player && (
+      <button className={`bell ${fresh ? 'ring' : ''}`} aria-label={fresh ? `${fresh} neue Nachrichten` : 'Postfach'} title={fresh ? `${fresh} neue Nachrichten` : 'Keine neuen Nachrichten'} onClick={() => { setTab('mail'); setOpen(true); }}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 22a2.2 2.2 0 0 0 2.2-2.2H9.8A2.2 2.2 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z" /></svg>
+        {fresh > 0 && <span>{fresh}</span>}
+      </button>
+    )}
     <aside className={`news ${open ? '' : 'closed'}`}>
       <div className="tabs">
         {([['news', 'Zeitung'], ...(world.player ? [['mail', `Post${unread(world) ? ` (${unread(world)})` : ''}`]] : []), ['wars', `Kriege (${world.wars.length})`], ...(world.player ? [['advisors', 'Berater'], ['chronicle', 'Chronik']] : [])] as [typeof tab, string][]).map(([t, label]) => (
@@ -157,6 +165,7 @@ export function Newspaper({ world, onCountry, send, onShow, front }: { world: Wo
         </>
       )}
     </aside>
+    </>
   );
 }
 

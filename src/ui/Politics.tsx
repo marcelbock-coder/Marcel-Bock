@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { advice, CHARACTERS, ROLES } from '../sim/advisors';
-import { cardView } from '../sim/cards';
 import { formatDay } from '../sim/calendar';
 import { asText, goals } from '../sim/chronicle';
 import type { Command, Nation, World } from '../sim/types';
@@ -20,23 +19,6 @@ export function Parties({ nation }: { nation: Nation }) {
       ))}
       <p className="muted">Grobe Spielwerte, keine Umfragen.</p>
     </section>
-  );
-}
-
-export function CrisisCard({ world, send }: { world: World; send: (c: Command) => void }) {
-  const view = cardView(world);
-  if (!view) return null;
-  return (
-    <div className="overlay">
-      <div className="card" role="dialog" aria-label={view.title}>
-        <small className="muted">{formatDay(world.day)} · Die Zeit steht, bis du entschieden hast.</small>
-        <h2>{view.title}</h2>
-        <p>{view.text}</p>
-        {view.choices.map((c, i) => (
-          <button key={c.label} onClick={() => send({ type: 'card', choice: i })}>{c.label}<small>{c.hint}</small></button>
-        ))}
-      </div>
-    </div>
   );
 }
 

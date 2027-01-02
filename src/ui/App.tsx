@@ -1,7 +1,6 @@
 import { Hud } from './Hud';
 import { allBlocs } from '../sim/blocs';
 import { useMemo, useState } from 'react';
-import { CrisisCard } from './Politics';
 import { warMap } from '../map/warLayers';
 import { provinces } from '../sim/geo';
 import { formatDay } from '../sim/calendar';
@@ -126,7 +125,6 @@ export function App() {
           {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
         </Panel>
       )}
-      {world && started && <CrisisCard world={world} send={sim.send} />}
       {world && started && <Surrender world={world} send={sim.send} />}
       {world && started && <Newspaper world={world} onCountry={openCountry} send={sim.send}
         front={{ choosing: focusWar, onChooseFocus: setFocusWar, onPoint: (p) => fly(provinces()[p].x, provinces()[p].y, 5.5) }}

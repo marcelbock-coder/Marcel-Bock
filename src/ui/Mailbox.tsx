@@ -6,14 +6,15 @@ import { formatDay } from '../sim/calendar';
 import type { Box, Mail } from '../sim/mail';
 import type { Command, World } from '../sim/types';
 
-const ANSWERS: Record<NonNullable<Mail['kind']>, string[]> = {
+const ANSWERS: Record<Exclude<NonNullable<Mail['kind']>, 'card'>, string[]> = {
   trade: ['Annehmen', 'Ablehnen'], pact: ['Annehmen', 'Ablehnen'], peace: ['Annehmen', 'Ablehnen'], bloc: ['Beitreten', 'Ablehnen'], draft: ['Mitkämpfen', 'Sondererklärung abgeben'], zone: ZONE_ANSWERS,
   help: ['Truppen schicken', 'Waffen schicken', 'Ablehnen'],
 };
 export const unread = (world: World) => world.mails.filter((m) => !m.read).length;
 
 export function Mailbox({ world, send, onCountry }: { world: World; send: (c: Command) => void; onCountry: (id: string) => void }) {
-  const [box, setBox] = useState<Box>('aus');
+  // Zuerst das Fach mit neuer Post zeigen.
+  const [box, setBox] = useState<Box>(() => (world.mails.some((m) => !m.read && m.box === 'aus') || !world.mails.some((m) => !m.read) ? 'aus' : 'in'));
   const list = world.mails.filter((m) => m.box === box).reverse();
   const fresh = list.filter((m) => !m.read).length;
   useEffect(() => { if (fresh) send({ type: 'read', box }); }, [box, fresh, send]);
@@ -31,9 +32,14 @@ export function Mailbox({ world, send, onCountry }: { world: World; send: (c: Co
           <small>{formatDay(m.day)} · {world.nations[m.from]?.name ?? m.from}</small>
           {world.nations[m.from] ? <button className="link" onClick={() => onCountry(m.from)}><b>{m.title}</b></button> : <b>{m.title}</b>}
           <p>{m.text}</p>
-          {m.answer ? <small>→ {m.answer}</small> : m.kind && (
+          {!m.answer && m.due && <small>Noch {Math.max(0, m.due - world.day)} Tage, sonst kostet das Vertrauen.</small>}
+          {m.answer ? <small>→ {m.answer}</small> : m.kind === 'card' ? (
+            <div className="choices">
+              {m.options!.map((label, i) => <button key={label} onClick={() => send({ type: 'mail', id: m.id, choice: i })}>{label}<small>{m.hints![i]}</small></button>)}
+            </div>
+          ) : m.kind && (
             <div className="actions-row">
-              {ANSWERS[m.kind].map((label, i) => <button key={label} className={i === ANSWERS[m.kind!].length - 1 ? 'quiet' : ''} onClick={() => send({ type: 'mail', id: m.id, choice: i })}>{label}</button>)}
+              {ANSWERS[m.kind].map((label: string, i: number) => <button key={label} className={i === ANSWERS[m.kind as keyof typeof ANSWERS].length - 1 ? 'quiet' : ''} onClick={() => send({ type: 'mail', id: m.id, choice: i })}>{label}</button>)}
             </div>
           )}
         </article>

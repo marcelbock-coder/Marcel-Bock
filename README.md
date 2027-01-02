@@ -61,6 +61,11 @@ Nach acht Jahren verhandeln die Nachbarn und ihre Bündnisse. Wer sie vorher ohn
 **Koalitionen:** Was im Krieg erobert wird, verwaltet der Anführer. Beim Frieden bekommt jedes zusammenhängende Gebiet
 einen Herrn; anschließen kann es nur ein Nachbar, sonst bleibt es eine gemeinsame Besatzungszone.
 
+**Ereignisse:** Sie erscheinen ohne Fenster im Postfach (Inland). Entscheidungen wirken kräftig und rund zwei Jahre nach;
+wer 90 Tage nicht entscheidet, verliert Vertrauen.
+
+**Glocke:** Neue Post meldet eine Glocke oben rechts. Erledigte Anfragen, etwa Hilferufe aus beendeten Kriegen, verschwinden.
+
 **Truppen verlegen:** Neutrale Länder darf niemand betreten; ohne Landweg geht es per Schiff oder Flug.
 
 **Widerstand:** Verlorene Länder bleiben drei Jahre ruhig, danach wächst der Widerstand langsam. Bei einem Aufstand muss

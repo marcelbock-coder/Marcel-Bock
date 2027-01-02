@@ -112,6 +112,8 @@ export interface World {
   mails: Mail[];
   /** Sperrzonen nach Atomschlägen: Region -> Tag und früherer Staat. */
   dead: Record<number, Dead>;
+  /** Nachwirkungen von Entscheidungen auf die Stabilität. */
+  legacy: { label: string; value: number; until: number }[];
   /** Ohne Absprache besetzte Zonen: Region -> Tag. */
   seized: Record<number, number>;
   surges: { nation: string; kind: string; until: number }[];

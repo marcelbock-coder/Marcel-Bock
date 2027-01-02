@@ -3,7 +3,7 @@ import { ZONE_CARDS } from '../src/sim/zoneCards';
 import { attackFactor, maySurge, startSurge, surgeOf } from '../src/sim/surge';
 import { capital } from '../src/sim/war';
 import { distribute } from '../src/sim/transfer';
-import { answerMail, askPledge, callsFor, diplomacyMonth, found, aidFriend } from '../src/sim/diplomacy';
+import { answerMail, askPledge, callsFor, diplomacyMonth, found, aidFriend, pruneMails } from '../src/sim/diplomacy';
 import { integrate, integrationMonth, mayIntegrate } from '../src/sim/integrate';
 import { civilWar } from '../src/sim/civil';
 import { mayStrike } from '../src/sim/nukes';
@@ -36,7 +36,7 @@ import type { World } from '../src/sim/types';
 import { formatDay } from '../src/sim/calendar';
 import { neighborsOf, seeds } from '../src/sim/useSim';
 import { advice, advisorMonth } from '../src/sim/advisors';
-import { answer, cards, cardView, drawCard } from '../src/sim/cards';
+import { answer, cards, DECIDE_DAYS, drawCard, expireCards, present } from '../src/sim/cards';
 import { asText, goals } from '../src/sim/chronicle';
 import { vote } from '../src/sim/politics';
 import { capitalOf, coreOf, provinces } from '../src/sim/geo';
@@ -158,25 +158,42 @@ describe('Krieg', () => {
 });
 
 describe('Politik und Spaß', () => {
-  it('eine Krisenkarte hält die Zeit an, bis entschieden ist', () => {
+  it('Ereignisse landen im Postfach und halten die Zeit nicht an', () => {
     const w = make(2, 'DEU');
-    while (!w.card) drawCard(w);
+    while (!w.mails.some((m) => m.kind === 'card')) drawCard(w);
+    const letter = w.mails.find((m) => m.kind === 'card')!;
+    expect(w.card).toBeUndefined();
+    expect(letter.box).toBe('in');
     const day = w.day;
     tick(w);
-    expect(w.day).toBe(day);
-    expect(cardView(w)!.choices.length).toBeGreaterThan(1);
-    command(w, { type: 'card', choice: 0 });
-    expect(w.card).toBeUndefined();
-    tick(w);
     expect(w.day).toBe(day + 1);
+    command(w, { type: 'mail', id: letter.id, choice: 0 });
+    expect(letter.answer).toContain(letter.options![0]);
+  });
+  it('Entscheidungen wirken nach, Nichtstun kostet', () => {
+    const w = make(1, 'DEU');
+    const before = w.nations.DEU.stability;
+    present(w, 'protests');
+    answerMail(w, w.mails.at(-1)!.id, 0);
+    expect(w.nations.DEU.stability).toBeGreaterThanOrEqual(Math.min(100, before + 15));
+    expect(w.legacy[0].value).toBeGreaterThan(5);
+    present(w, 'bank');
+    const open = w.mails.at(-1)!;
+    const calm = w.nations.DEU.stability;
+    w.day += DECIDE_DAYS;
+    expireCards(w);
+    expect(open.answer).toMatch(/Nicht entschieden/);
+    expect(w.nations.DEU.stability).toBeLessThan(calm);
   });
   it('jede Wahlmöglichkeit jeder Karte läuft ohne Fehler', () => {
     const w = make(1, 'DEU');
     for (const [id, card] of Object.entries(cards())) {
       card.choices.forEach((_, i) => {
-        w.card = { id, other: 'RUS', day: 0 };
-        expect(cardView(w)!.text).toBeTruthy();
-        answer(w, i);
+        present(w, id, 'RUS');
+        const letter = w.mails.at(-1)!;
+        expect(letter.text).toBeTruthy();
+        answerMail(w, letter.id, i);
+        expect(letter.answer).toBeTruthy();
         expect(Number.isFinite(w.nations.DEU.treasury)).toBe(true);
       });
     }
@@ -478,10 +495,11 @@ describe('Name, Transport, Ereignisse', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 600; i++) {
       drawCard(w);
-      if (!w.card) continue;
-      seen.add(w.card.id);
-      command(w, { type: 'card', choice: i % 2 });
-      expect(w.card).toBeUndefined();
+      const letter = w.mails.find((m) => m.kind === 'card' && !m.answer);
+      if (!letter) continue;
+      seen.add(letter.card!);
+      command(w, { type: 'mail', id: letter.id, choice: i % 2 });
+      expect(letter.answer).toBeTruthy();
     }
     expect(seen.size).toBeGreaterThan(15);
   });
@@ -877,5 +895,19 @@ describe('Keine Flickenteppiche', () => {
     distribute(w, ['USA', 'ESP'], [far]);
     expect(ownerOf(w, far)).toBe('BRA');
     expect(controllerOf(w, far)).toBe('USA');
+  });
+});
+
+describe('Veraltete Post', () => {
+  it('Hilferufe verschwinden, wenn der Krieg vorbei ist', () => {
+    const w = make(1, 'FRA');
+    declareWar(w, 'BRA', 'PRY');
+    relation(w, 'FRA', 'PRY').pact = true;
+    diplomacyMonth(w);
+    const call = () => w.mails.some((m) => m.kind === 'help' && m.other === 'PRY');
+    expect(call()).toBe(true);
+    makePeace(w, warOf(w, 'PRY')!, 'white');
+    pruneMails(w);
+    expect(call()).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ const STEPS: { title: string; text: string; done?: (s: State) => boolean }[] = [
   { title: 'Ein anderer Staat', text: 'Klicke einen fremden Staat auf der Karte an.', done: (s) => !!s.country && s.country !== s.world.player },
   { title: 'Diplomatie', text: 'Links kannst du Beziehungen verbessern oder ein Handelsabkommen anbieten. Die Prozentzahl ist die Chance auf ein Ja.' },
   { title: 'Die Zeit', text: 'Oben startest du die Zeit. Nimm ▶▶ für eine Woche je Sekunde.', done: (s) => s.running },
-  { title: 'Entscheidungen', text: 'Ab und zu erscheint eine Krisenkarte. Dann steht die Zeit, bis du gewählt hast.' },
+  { title: 'Entscheidungen', text: 'Ereignisse landen unter „Post“ im Fach Inland. Die Zeit läuft weiter; du hast 90 Tage zum Entscheiden.' },
   { title: 'Rat und Ziele', text: 'Rechts findest du unter „Berater“ Vorschläge und unter „Chronik“ deine vier Wege zum Sieg.' },
   { title: 'Krieg', text: 'Krieg erklärst du im Fenster eines Staates. Unter „Kriege“ führst du deine Truppen, forschst und bietest Frieden an. Angebote und Hilferufe landen unter „Post“. Viel Erfolg!' },
 ];
