@@ -1,3 +1,4 @@
+import { freeMen } from './arms';
 import { lawFactor, lawSum } from './measures';
 import { cityStanding } from './metros';
 import { rules } from './levels';
@@ -61,7 +62,8 @@ function update(w: World, n: Nation, links: [string, Relation][]) {
   n.tech = clamp(n.tech + (b.research - 8) * 0.014 * (1 - n.tech / 110) + lawSum(w, n.id, 'tech'), 0, 100);
   const strength = (((n.gdp / 1000) * b.military) / 15) * lawFactor(w, n.id, 'military');
   n.military += (strength - n.military) * 0.05;
-  n.manpower = Math.round(n.pop * (war ? 0.012 : 0.004) * lawFactor(w, n.id, 'manpower'));
+  // Beim Spieler zählt jeder Soldat: Wer dient oder gefallen ist, fehlt.
+  n.manpower = n.id === w.player ? freeMen(w, n.id, !!war) : Math.round(n.pop * (war ? 0.012 : 0.004) * lawFactor(w, n.id, 'manpower'));
 
   n.stabilityFactors = [
     { label: 'Grundvertrauen', value: n.trust },

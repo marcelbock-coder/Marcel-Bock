@@ -39,23 +39,11 @@ export function power(w: World, a: Army): number {
   const tech = w.nations[a.nation].tech;
   const base = a.kind === 'robot' ? 0.5 + tech / 40 : 0.6 + tech / 70;
   const project = { land: 'weapons', sea: 'navy', air: 'aviation', robot: 'robotics' }[a.kind];
-  return (a.strength / 100) * base * a.supply * (1 + 0.25 * levelOf(w, a.nation, project));
+  return (a.strength / 100) * base * a.supply * (a.levy ? 0.65 : 1) * (1 + 0.25 * levelOf(w, a.nation, project));
 }
 
 export const marches = (a: Army) => a.kind === 'land' || a.kind === 'robot';
 
-/** Darf dieser Staat hier einen Verband dieser Gattung aufstellen? */
-export function mayRaise(w: World, id: string, kind: Kind, at: number): string | null {
-  const n = w.nations[id];
-  if (!n) return 'Unbekannter Staat.';
-  if ((w.control[at] ?? w.owner[at] ?? provinces()[at].owner) !== id) return 'Nur auf eigenem Gebiet.';
-  if (kind === 'sea' && !provinces()[at].c) return 'Die Marine braucht eine Küste.';
-  if (kind === 'robot' && (w.epoch === 1936 || !composition(w, id).robot)) return 'Erst Robotik erforschen.';
-  if (w.armies.filter((a) => a.nation === id).length >= armyCount(n.military) * 2 + 4) return 'Mehr Verbände kann dein Militär nicht führen.';
-  if (n.manpower < KINDS[kind].men) return 'Nicht genug Wehrfähige.';
-  return null;
-}
-export const raiseCost = (w: World, id: string, kind: Kind) => w.nations[id].gdp * KINDS[kind].cost;
 export const homeBase = (w: World, id: string, kind: Kind): number | undefined => {
   const home = capitalOf(id);
   if (kind !== 'sea' && home !== undefined && (w.control[home] ?? w.owner[home] ?? provinces()[home].owner) === id) return home;

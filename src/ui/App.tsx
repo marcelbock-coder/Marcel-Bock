@@ -1,3 +1,4 @@
+import { ConferencePanel } from './Conference';
 import { MetroPanel } from './City';
 import { Hud } from './Hud';
 import { allBlocs } from '../sim/blocs';
@@ -35,7 +36,16 @@ export function App() {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [focusWar, setFocusWar] = useState<number | null>(null);
   const chosen = useMemo(() => chosenArmies(world, selection), [world, selection]);
-  const war = useMemo(() => warMap(world, chosen), [world, chosen]);
+  const [brush, setBrush] = useState<string | null>(null);
+  const table = started && world?.player ? world.conference : null;
+  const war = useMemo(() => {
+    const map = warMap(world, chosen);
+    if (!table || !world) return map;
+    // Während der Siegerkonferenz zeigt die Karte den Entwurf.
+    const draft: Record<string, string> = { ...table.claims, ...Object.fromEntries(table.shifts.flatMap((x) => x.land.map((p) => [p, x.to]))) };
+    const held = [...map.held.filter((h) => !(h.i in draft)), ...Object.entries(draft).map(([i, holder]) => ({ i: +i, holder, occupied: false, mine: holder === world.player }))];
+    return { ...map, held };
+  }, [world, chosen, table]);
   // Ansicht "Beziehungen" zeigt das Verhältnis zum gewählten oder eigenen Staat.
   const focus = alliance === 'relations' ? (countryId ?? world?.player ?? null) : null;
   const relations = world && focus && world.nations[focus]
@@ -65,7 +75,7 @@ export function App() {
   return (
     <>
       <WorldMap selected={countryId} alliance={alliance} blocs={world?.blocs} renamed={world?.renamed} relations={relations} target={target} onZoom={setZoom} onCountry={openCountry} onCity={openCity} onStreetsMissing={() => setNoStreets(true)}
-        war={war} ordering={chosen.length > 0 || focusWar !== null}
+        war={war} ordering={chosen.length > 0 || focusWar !== null || (!!table && !!brush)}
         onArmy={(nation, ids) => {
           if (nation !== world?.player) return openCountry(nation);
           // Beim Anklicken ist zunächst die ganze Marke gewählt.
@@ -74,6 +84,7 @@ export function App() {
         }}
         onProvince={(to) => {
           if (focusWar !== null) { sim.send({ type: 'focus', war: focusWar, province: to }); setFocusWar(null); return; }
+          if (table && brush && !chosen.length) { sim.send({ type: 'conference', act: 'claim', regions: [to], to: brush }); return; }
           sim.send({ type: 'order', armies: chosen, to, via: selection?.via || undefined }); setSelection(null);
         }} />
       {world && started && selection && <Orders world={world} sel={selection} onChange={setSelection} send={sim.send} />}
@@ -127,6 +138,7 @@ export function App() {
           {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
         </Panel>
       )}
+      {world && table && <ConferencePanel key={table.due} world={world} send={sim.send} brush={brush} onBrush={setBrush} />}
       {world && started && <Surrender world={world} send={sim.send} />}
       {world && started && <Newspaper world={world} onCountry={openCountry} send={sim.send}
         front={{ choosing: focusWar, onChooseFocus: setFocusWar, onPoint: (p) => fly(provinces()[p].x, provinces()[p].y, 5.5) }}

@@ -1,6 +1,6 @@
 import { foesOf } from '../sim/war';
 // Heerführung: Überblick über die eigenen Verbände und Neuaufstellung.
-import { composition, done, KINDS, levelOf, mayRaise, homeBase, raiseCost, type Kind } from '../sim/forces';
+import { composition, done, KINDS, levelOf, type Kind } from '../sim/forces';
 import { costOf, mayResearch, pace, PROJECTS, type Project } from '../sim/research';
 import { TroopPlan } from './TroopPlan';
 import type { Command, World } from '../sim/types';
@@ -15,17 +15,8 @@ export function Forces({ world, send, onPoint }: { world: World; send: (c: Comma
     <div className="forces">
       <b>Heerführung</b>
       <label className="check"><input type="checkbox" checked={world.generals} onChange={(e) => send({ type: 'generals', on: e.target.checked })} /> Generäle führen meine Armeen</label>
-      {!foesOf(world, me).length && <small>Im Frieden steht dein Heer in den Kasernen. Bei Kriegsbeginn rücken aus: {(Object.keys(KINDS) as Kind[]).filter((k) => plan[k]).map((k) => `${plan[k]} ${KINDS[k].name}`).join(', ')}. Zusätzlich kannst du jetzt schon aufstellen.</small>}
-      {(Object.keys(KINDS) as Kind[]).filter((k) => world.epoch !== 1936 || k !== 'robot').map((k) => {
-        const at = homeBase(world, me, k);
-        const why = at === undefined ? 'Dir fehlt dafür eine Küste.' : mayRaise(world, me, k, at);
-        return (
-          <div key={k} className="recruit">
-            <span><b>{KINDS[k].name}: {own.filter((a) => a.kind === k).length} im Einsatz</b><small>{why ?? KINDS[k].text}</small></span>
-            <button disabled={!!why} onClick={() => send({ type: 'recruit', kind: k })}>Aufstellen<small>{num.format(raiseCost(world, me, k) / 1000)} Mrd. $</small></button>
-          </div>
-        );
-      })}
+      {!foesOf(world, me).length && <small>Im Frieden steht dein Heer in den Kasernen. Bei Kriegsbeginn rücken aus: {(Object.keys(KINDS) as Kind[]).filter((k) => plan[k]).map((k) => `${plan[k]} ${KINDS[k].name}`).join(', ')}.</small>}
+      <small>{(Object.keys(KINDS) as Kind[]).filter((k) => own.some((a) => a.kind === k)).map((k) => `${own.filter((a) => a.kind === k).length} ${KINDS[k].name}`).join(', ') || 'Keine Verbände im Feld.'} Neue Truppen baust du unter „Aufrüsten“.</small>
       <TroopPlan world={world} send={send} onPoint={onPoint} />
     </div>
   );

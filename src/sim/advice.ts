@@ -1,5 +1,6 @@
 // Lagebeurteilung der Verbündeten: Jeder schlägt aus seiner Sicht etwas vor, befolgen muss man es nicht.
-import { done, homeBase, KINDS, mayRaise, power } from './forces';
+import { mayBuild } from './arms';
+import { done, KINDS, power } from './forces';
 import { provinces } from './geo';
 import { OPERATIONS, planOf, sectors, type Operation } from './plan';
 import { mayResearch, PROJECTS, researchOf, type Project } from './research';
@@ -36,9 +37,8 @@ export function alliedAdvice(w: World, war: War, me: string): Advice[] {
     }
   }
 
-  const base = homeBase(w, me, 'air');
-  if (count(enemies, 'air') > count(side, 'air') && base !== undefined && !mayRaise(w, me, 'air', base)) {
-    ideas.push({ text: 'Der Gegner beherrscht den Luftraum. Wir brauchen mehr Staffeln.', label: `${KINDS.air.name} aufstellen`, command: { type: 'recruit', kind: 'air' } });
+  if (count(enemies, 'air') > count(side, 'air') && !mayBuild(w, me, 'air')) {
+    ideas.push({ text: 'Der Gegner beherrscht den Luftraum. Wir brauchen mehr Staffeln.', label: `${KINDS.air.name} bauen`, command: { type: 'build', kind: 'air', count: 1 } });
   }
 
   if (!researchOf(w, me).active) {

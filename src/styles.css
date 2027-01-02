@@ -182,3 +182,16 @@ button:disabled { opacity: .45; cursor: default; }
 .nation-war { border-left: 2px solid var(--gold); padding-left: 8px; margin-bottom: 8px; }
 .nation-war .link { margin-right: 6px; }
 .troop-list { max-height: 320px; overflow-y: auto; display: grid; gap: 4px; }
+.arming > b { margin-top: 10px; }
+.arming details { border-top: 1px solid rgba(255,255,255,.08); padding: 4px 0; }
+.conference { position: absolute; z-index: 6; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(430px, calc(100vw - 24px)); max-height: 62vh; overflow: auto; background: #10182b; border: 1px solid #e9b949; padding: 10px 12px; }
+.conference > div { display: grid; gap: 8px; margin-top: 8px; }
+.conference .news-head { width: 100%; text-align: left; }
+.seat { display: grid; grid-template-columns: 1fr auto 78px; gap: 10px; align-items: center; }
+.seat > button { text-align: left; }
+.seat i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 1px solid rgba(255,255,255,.5); }
+.seat span small { display: block; }
+.arming button:not(.link):not(.danger), .conference button:not(.news-head):not(.link) { background: #33372a; color: inherit; border: 1px solid #6b6d4b; padding: 5px 9px; font: inherit; cursor: pointer; }
+.arming button:disabled { opacity: .5; cursor: default; }
+.conference .seat > button.active, .conference button.primary { background: linear-gradient(#e9c768, #c79c34) !important; color: #1a170a !important; border-color: #f0d488; font-weight: 600; }
+.conference { background: #14150f; }

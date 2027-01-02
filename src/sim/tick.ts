@@ -1,3 +1,5 @@
+import { claim, conclude, conferenceDay, convene, moveBorder, redraw } from './conference';
+import { armsMonth, build, buildDay, cancelBuild, levy, plant, volunteers } from './arms';
 import { handOver, negotiate, politic, reclaim } from './help';
 import { assign } from './war';
 import { offerHelp } from './diplomacy';
@@ -26,7 +28,7 @@ import { yearly } from './chronicle';
 import { cede, offerCession, price, treatyMonth } from './treaty';
 import { apply, blocMonth, leave } from './blocs';
 import { changeRegime, rename } from './names';
-import { resist, resistanceMonth } from './resistance';
+import { garrisonMonth, resistanceMonth, setGarrison } from './resistance';
 import { marches } from './forces';
 import { civilMonth } from './civil';
 import { aidFriend, answerMail, askPledge, diplomacyMonth, found, invite } from './diplomacy';
@@ -37,7 +39,7 @@ import { provinces } from './geo';
 import { occupationMonth, offerTerms } from './peace';
 import { buildAgency, intelMonth, operate } from './intel';
 import { driftSupport, FAMILIES, rulingFamily } from './politics';
-import { askHelp, atWar, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, recruit, foesOf, peaceChance, controllerOf, sideOf, warDay, warMonth, warOf } from './war';
+import { askHelp, atWar, considerWar, declareWar, sectorMove, setFocus, setOperation, makePeace, order, foesOf, peaceChance, controllerOf, sideOf, warDay, warMonth, warOf } from './war';
 import type { Command, World } from './types';
 
 const powers = new WeakMap<World, { month: number; ids: string[] }>();
@@ -100,7 +102,9 @@ export function tick(w: World) {
     treatyMonth(w);
     occupationMonth(w);
     blocMonth(w);
+    garrisonMonth(w);
     resistanceMonth(w);
+    armsMonth(w);
     researchMonth(w);
     civilMonth(w);
     integrationMonth(w);
@@ -120,6 +124,8 @@ export function tick(w: World) {
   yearly(w);
   elections(w);
   warDay(w);
+  buildDay(w);
+  conferenceDay(w);
   pruneMails(w);
   // Jeder Staat denkt ungefähr alle zwei bis drei Monate nach, große öfter.
   const ids = Object.keys(w.nations);
@@ -162,6 +168,19 @@ function run(w: World, c: Command) {
     if (why) w.news.push({ day: w.day, kind: 'krieg', text: why, ids: [player] });
     return;
   }
+  if (c.type === 'conference') {
+    if (c.act === 'claim') claim(w, c.regions, c.to);
+    else if (c.act === 'redraw') redraw(w, c.how);
+    else if (c.act === 'shift') moveBorder(w, c.from, c.to, c.count);
+    else if (c.act === 'convene') convene(w, player, c.origin);
+    else conclude(w);
+    return;
+  }
+  if (c.type === 'build') { build(w, player, c.kind, c.count); return; }
+  if (c.type === 'cancelBuild') { cancelBuild(w, player, c.id); return; }
+  if (c.type === 'plant') { plant(w, player, c.province, c.kind); return; }
+  if (c.type === 'levy') { levy(w, player, c.origin); return; }
+  if (c.type === 'volunteers') { volunteers(w, player, c.ally); return; }
   if (c.type === 'measure') { enact(w, player, c.key); return; }
   if (c.type === 'upgrade') { upgrade(w, player, c.province, c.upgrade); return; }
   if (c.type === 'tactic') { w.tactics[c.province] = c.tactic; return; }
@@ -175,7 +194,7 @@ function run(w: World, c: Command) {
   else if (c.type === 'agency') buildAgency(w, player);
   else if (c.type === 'rename') rename(w, player, c.name);
   else if (c.type === 'regime') changeRegime(w, player);
-  else if (c.type === 'resist') resist(w, player, c.target, c.how);
+  else if (c.type === 'garrison') setGarrison(w, player, c.origin, c.count);
   else if (c.type === 'bloc') { if (c.move === 'apply') apply(w, player, c.bloc); else leave(w, player, c.bloc); }
   else if (c.type === 'terms') {
     const war = w.wars.find((x) => x.id === c.war);
@@ -206,12 +225,9 @@ function run(w: World, c: Command) {
     for (const a of mine) {
       const why = order(w, a, c.to, c.via);
       if (why) refused = why;
-      else a.manual = true;
+      else { a.manual = true; a.garrison = undefined; }
     }
     if (refused) w.news.push({ day: w.day, kind: 'krieg', text: refused, ids: [player] });
-  } else if (c.type === 'recruit') {
-    const why = recruit(w, player, c.kind);
-    if (why) w.news.push({ day: w.day, kind: 'krieg', text: why, ids: [player] });
   } else if (c.type === 'research') startResearch(w, player, c.project);
   else if (c.type === 'nuke') strike(w, player, c.target);
   else if (c.type === 'integrate') integrate(w, player, c.region);
@@ -229,7 +245,7 @@ function run(w: World, c: Command) {
     // Gewählte Verbände gleichmäßig auf die eigene Front verteilen.
     const foes = foesOf(w, player);
     const front = provinces().flatMap((q, i) => (controllerOf(w, i) === player && q.n.some((x) => foes.includes(controllerOf(w, x))) ? [i] : []));
-    w.armies.filter((a) => a.nation === player && c.armies.includes(a.id) && marches(a)).forEach((a, i) => {
+    w.armies.filter((a) => a.nation === player && c.armies.includes(a.id) && marches(a) && !a.garrison).forEach((a, i) => {
       if (front.length && !order(w, a, front[i % front.length])) a.manual = true;
     });
   } else {

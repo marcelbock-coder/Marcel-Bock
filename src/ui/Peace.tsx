@@ -5,13 +5,13 @@ import type { Command, War, World } from '../sim/types';
 
 export function Negotiation({ world, war, target, send }: { world: World; war: War; target?: string; send: (c: Command) => void }) {
   const me = world.player!;
-  const [choice, setTerms] = useState<Terms>({ scope: 'held', regions: [], status: 'annex', spoils: 'conqueror' });
+  const allies = (war.attackers.includes(me) ? war.attackers : war.defenders).length > 1;
+  const [choice, setTerms] = useState<Terms>({ scope: 'held', regions: [], status: 'annex', spoils: allies ? 'conference' : 'conqueror' });
   const terms: Terms = { ...choice, target };
   const held = conquered(world, war, me, target);
   const all = mayTakeAll(world, war, me, target);
   const enemy = target ?? (war.attackers.includes(me) ? war.defenders : war.attackers)[0];
   const name = world.nations[enemy].name;
-  const allies = (war.attackers.includes(me) ? war.attackers : war.defenders).length > 1;
   const chance = termsChance(world, war, me, terms);
   const set = (patch: Partial<Terms>) => setTerms({ ...terms, ...patch });
   const nothing = terms.scope !== 'all' && (terms.scope === 'chosen' ? !held.some((p) => terms.regions.includes(p)) : !held.length);
@@ -37,6 +37,7 @@ export function Negotiation({ world, war, target, send }: { world: World; war: W
       <small>{STATUS[terms.status].text}</small>
       {(allies || held.some((p) => freeable(world, war, me, p))) && (
         <select aria-label="Beute" value={terms.spoils} onChange={(e) => set({ spoils: e.target.value as Terms['spoils'] })}>
+          {allies && <option value="conference">Mit den Verbündeten aushandeln (Siegerkonferenz)</option>}
           <option value="conqueror">An angrenzende Sieger aufteilen</option>
           {allies && <option value="me">Alles an mich (verärgert Verbündete)</option>}
           {held.some((p) => freeable(world, war, me, p)) && <option value="free">Alte Staaten befreien, Rest wie erobert</option>}

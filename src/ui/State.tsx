@@ -1,7 +1,7 @@
 import { LIMIT, mayIntegrate, stepCost, STEPS, zones } from '../sim/integrate';
 import { regionName } from '../sim/peace';
 import { formatDay } from '../sim/calendar';
-import { heldLands, moodFactors, moodGoal, moodOf, POLICIES, resistCost, type Policy } from '../sim/resistance';
+import { moodFactors, moodGoal, moodOf, POLICIES, freeForGarrison, garrisonNeed, garrisonSize, heldBy, hold, type Policy } from '../sim/resistance';
 import { approval, nameOptions, ready } from '../sim/names';
 import type { Command, World } from '../sim/types';
 
@@ -66,7 +66,7 @@ export function Zones({ world, send }: { world: World; send: (c: Command) => voi
 /** Widerstand in den Gebieten, die der Spieler hält. */
 export function Unrest({ world, send }: { world: World; send: (c: Command) => void }) {
   const me = world.player!;
-  const held = heldLands(world).filter((g) => g.holder === me);
+  const held = heldBy(world, me);
   if (!held.length) return null;
   return (
     <section className="blocs">
@@ -80,11 +80,20 @@ export function Unrest({ world, send }: { world: World; send: (c: Command) => vo
             {(Object.keys(POLICIES) as Policy[]).map((k) => <option key={k} value={k}>{POLICIES[k].name} ({bn(world.nations[me].gdp * POLICIES[k].cost)} im Monat)</option>)}
           </select>
           {world.policies[g.origin] && <small>{POLICIES[world.policies[g.origin]].text}</small>}
-          <button onClick={() => send({ type: 'resist', target: g.origin, how: 'crush' })}>Niederschlagen ({bn(resistCost(world, me, 'crush'))}, Ansehen sinkt)</button>
-          <button onClick={() => send({ type: 'resist', target: g.origin, how: 'concede' })}>Zugeständnisse ({bn(resistCost(world, me, 'concede'))})</button>
+          <div className="stepper">
+            <span><b>Besatzung</b><small>{garrisonNeed(world, g) ? `Nötig: ${garrisonNeed(world, g)}` : 'Nicht mehr nötig'} · frei: {freeForGarrison(world, me, g.origin).length}</small></span>
+            <button aria-label="Besatzung verringern" disabled={!garrisonSize(world, g)} onClick={() => send({ type: 'garrison', origin: g.origin, count: garrisonSize(world, g) - 1 })}>−</button>
+            <output>{garrisonSize(world, g)}</output>
+            <button aria-label="Besatzung verstärken" disabled={!freeForGarrison(world, me, g.origin).length} onClick={() => send({ type: 'garrison', origin: g.origin, count: garrisonSize(world, g) + 1 })}>+</button>
+          </div>
+          <progress max={1} value={hold(world, g)} />
+          <small className={hold(world, g) >= 1 ? 'good' : 'bad'}>{hold(world, g) >= 1 ? 'Fest besetzt: kein Aufstand möglich.' : `Zu ${Math.round(hold(world, g) * 100)} % besetzt.`}</small>
+          {garrisonSize(world, g) < garrisonNeed(world, g) && (
+            <button disabled={!freeForGarrison(world, me, g.origin).length} onClick={() => send({ type: 'garrison', origin: g.origin, count: garrisonNeed(world, g) })}>{freeForGarrison(world, me, g.origin).length ? 'Voll besetzen' : 'Keine freien Truppen: erst aufrüsten'}</button>
+          )}
         </div>
       ))}
-      <small>Widerstand wächst nur, wenn die Zufriedenheit unter 45 % liegt, und frühestens nach drei Jahren. Ab 75 % finden sich die Menschen ab. Bei 100 % Widerstand droht ein Aufstand.</small>
+      <small>Solange genug Truppen dort stehen, bleibt das Gebiet dein. Widerstand entsteht frühestens nach fünf Jahren und nur aus Unzufriedenheit. Ein Aufstand gelingt nur, wenn die Besatzung zu dünn ist und dein Land schwächelt. Ab 75 % Zufriedenheit können die Truppen gehen.</small>
     </section>
   );
 }

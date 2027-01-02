@@ -7,7 +7,7 @@ import { createParties } from './politics';
 import { random } from './rng';
 import { clamp, forget, relation } from './relations';
 import { annex, ownerOf } from './transfer';
-import { capital, controllerOf, openWar, warOf } from './war';
+import { capital, controllerOf, openWar, standsDown, warOf } from './war';
 import type { Nation, War, World } from './types';
 
 export const rebelsOf = (id: string) => `R_${id}`;
@@ -89,7 +89,7 @@ export function reunite(w: World, war: War, rebelsWon: boolean) {
   delete w.neighbors[R];
   forget(w, R);
   // Wer nirgends mehr kämpft, demobilisiert.
-  w.armies = w.armies.filter((a) => !!warOf(w, a.nation));
+  w.armies = w.armies.filter((a) => !!warOf(w, a.nation) || standsDown(w, a));
   w.mails = w.mails.filter((m) => m.other !== R && m.from !== R);
   if (w.card?.other === R) w.card = undefined;
   const text = rebelsWon ? `Die Rebellen übernehmen die Macht in ${parent.name}.` : `Bürgerkrieg beendet: ${parent.name} ist wieder vereint.`;

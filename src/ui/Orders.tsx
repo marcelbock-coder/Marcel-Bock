@@ -38,7 +38,7 @@ export function Orders({ world, sel, onChange, send }: { world: World; sel: Sele
           </div>
         );
       })}
-      {atWar ? (
+      {(
         <>
           {walkers && (
             <div className="segments">
@@ -52,11 +52,12 @@ export function Orders({ world, sel, onChange, send }: { world: World; sel: Sele
               : sel.via === 'air' ? `Schnell, aber klein: höchstens ${capacity(world, me, 'air')} Verbände, und nur ein Teil kommt an.`
               : ids.length ? 'Jetzt das Ziel auf der Karte anklicken.' : 'Anzahl wählen.'}
           </small>
-          <div className="row">
+          {atWar && <div className="row">
             <button disabled={!walkers} onClick={() => send({ type: 'spread', armies: ids })}>Auf die Front verteilen</button>
-          </div>
+          </div>}
+          {!atWar && <small>Im Frieden kannst du auf eigenem Gebiet und zu Verbündeten verlegen.</small>}
         </>
-      ) : <small>Im Frieden bleiben die Verbände in ihren Standorten.</small>}
+      )}
       <button className="danger" disabled={!ids.length} onClick={() => { send({ type: 'disband', armies: ids }); onChange(null); }}>Gewählte auflösen</button>
     </div>
   );

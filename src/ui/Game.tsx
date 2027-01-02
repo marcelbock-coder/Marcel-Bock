@@ -1,3 +1,5 @@
+import { Convene } from './Conference';
+import { Arming } from './Arming';
 import { HandOver, LostLand, PoliticalHelp } from './Help';
 import { NationWars, WedgePanel } from './NationWars';
 import { Ministries } from './Ministries';
@@ -95,6 +97,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
         </section>
       )}
       {me && !own && <PoliticalHelp world={world} id={id} send={send} />}
+      {own && <Convene world={world} send={send} />}
       {me && <HandOver world={world} id={id} send={send} />}
       {me && <LostLand world={world} id={id} send={send} />}
       {me && !own && <WedgePanel key={id} world={world} id={id} send={send} />}
@@ -141,7 +144,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
 }
 
 export function Newspaper({ world, onCountry, send, onShow, front }: { world: World; onCountry: (id: string) => void; send: (c: Command) => void; onShow: (war: War) => void; front: FrontControls }) {
-  const [tab, setTab] = useState<'news' | 'mail' | 'wars' | 'advisors' | 'chronicle'>('news');
+  const [tab, setTab] = useState<'news' | 'mail' | 'arms' | 'wars' | 'advisors' | 'chronicle'>('news');
   const show = (t: typeof tab) => { setOpen(tab !== t || !open); setTab(t); };
   const [open, setOpen] = useState(() => window.innerWidth > 900);
   const [mine, setMine] = useState(false);
@@ -157,11 +160,12 @@ export function Newspaper({ world, onCountry, send, onShow, front }: { world: Wo
     )}
     <aside className={`news ${open ? '' : 'closed'}`}>
       <div className="tabs">
-        {([['news', 'Zeitung'], ...(world.player ? [['mail', `Post${unread(world) ? ` (${unread(world)})` : ''}`]] : []), ['wars', `Kriege (${world.wars.length})`], ...(world.player ? [['advisors', 'Berater'], ['chronicle', 'Chronik']] : [])] as [typeof tab, string][]).map(([t, label]) => (
+        {([['news', 'Zeitung'], ...(world.player ? [['mail', `Post${unread(world) ? ` (${unread(world)})` : ''}`]] : []), ...(world.player ? [['arms', 'Aufrüsten']] : []), ['wars', `Kriege (${world.wars.length})`], ...(world.player ? [['advisors', 'Berater'], ['chronicle', 'Chronik']] : [])] as [typeof tab, string][]).map(([t, label]) => (
           <button key={t} className={`news-head ${tab === t ? 'on' : ''}`} onClick={() => show(t)}>{label}</button>
         ))}
       </div>
       {open && tab === 'mail' && <Mailbox world={world} send={send} onCountry={onCountry} />}
+      {open && tab === 'arms' && <Arming world={world} send={send} onPoint={front.onPoint} />}
       {open && tab === 'advisors' && <><Ministries world={world} send={send} /><Cabinet world={world} send={send} /></>}
       {open && tab === 'chronicle' && <Chronicle world={world} />}
       {open && tab === 'wars' && <Wars world={world} send={send} onCountry={onCountry} onShow={onShow} front={front} />}

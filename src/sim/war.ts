@@ -1,3 +1,5 @@
+import { openConference, prepare, type Conference } from './conference';
+import { homeOf } from './secession';
 import { CANALS, seaRoute } from './sea';
 import { lawSum } from './measures';
 import { cityStandingToday, metroAt, storm, upgraded } from './metros';
@@ -7,7 +9,7 @@ import { report } from './actions';
 import { mail } from './mail';
 import { operationOf, planOf, type Operation } from './plan';
 import { liberate } from './resistance';
-import { armyCount, composition, hasNukes, homeBase, KINDS, marches, mayRaise, power, raiseCost, done, type Kind } from './forces';
+import { armyCount, composition, hasNukes, homeBase, marches, power, done, type Kind } from './forces';
 import { annex, distribute } from './transfer';
 import { attackFactor, defenceFactor, surgeDay, surgeOf } from './surge';
 import { reunite } from './civil';
@@ -56,6 +58,16 @@ const landOf = (w: World, id: string) => [...new Set([...coreOf(id), ...Object.k
 
 export { armyCount };
 
+/** Das stehende Heer des Spielers: schon im Frieden da, alles Gebaute kommt dazu. */
+export function standingArmy(w: World, id: string) {
+  if (!w.nations[id] || w.armies.some((a) => a.nation === id)) return;
+  const parts = composition(w, id);
+  for (const k of Object.keys(parts) as Kind[]) {
+    const at = homeBase(w, id, k);
+    if (at !== undefined) for (let i = 0; i < parts[k]; i++) raise(w, id, at, 100, k);
+  }
+}
+
 function mobilize(w: World, war: War, id: string, count?: number) {
   const n = w.nations[id];
   // Auch besetzte Gebiete gehören zum Aufmarschraum.
@@ -69,7 +81,12 @@ function mobilize(w: World, war: War, id: string, count?: number) {
   const base = home !== undefined && own.includes(home) ? home : own[0];
   const spots = front.length ? front : [base];
   // Wer schon Krieg führt, schickt keine zweite Armee aus dem Nichts.
-  const have = (k: Kind) => w.armies.filter((a) => a.nation === id && a.kind === k).length;
+  // Was der Spieler im Frieden aufgebaut hat, rückt aus der Garnison an die Front.
+  if (id === w.player && warsOf(w, id).length <= 1) {
+    const ready = w.armies.filter((a) => a.nation === id && marches(a) && !a.garrison && !a.manual && !front.includes(a.at));
+    ready.slice(Math.min(2, ready.length - 1)).forEach((a, i) => { a.at = spots[i % spots.length]; a.path = []; a.wait = 0; });
+  }
+  const have = (k: Kind) => w.armies.filter((a) => a.nation === id && a.kind === k && !a.garrison).length;
   // Zwei Heeresverbände sichern die Hauptstadt, der Rest geht an die Front.
   const guard = base === home ? Math.min(2, parts.land - 1) : 0;
   for (let i = have('land'); i < parts.land; i++) raise(w, id, i < guard ? home! : spots[(i - guard) % spots.length], 100);
@@ -83,21 +100,11 @@ function raise(w: World, nation: string, at: number, strength: number, kind: Kin
   w.armies.push({ id: w.nextId++, nation, kind, at, strength, path: [], wait: 0, manual: false, supply: 1, fighting: false });
 }
 
-/** Der Spieler stellt selbst auf. Liefert den Grund, falls es nicht geht. */
-export function recruit(w: World, id: string, kind: Kind, at = homeBase(w, id, kind)): string | null {
-  const why = at === undefined ? 'Kein geeigneter Ort.' : mayRaise(w, id, kind, at);
-  if (why) return why;
-  w.nations[id].treasury -= raiseCost(w, id, kind);
-  w.nations[id].manpower -= KINDS[kind].men;
-  raise(w, id, at!, 60, kind);
-  return null;
-}
-
 /** Alle 30 Tage ersetzt jeder Staat verlorene Armeen, solange er Menschen und eigenes Land hat. */
 function replace(w: World, war: War) {
   for (const id of [...war.attackers, ...war.defenders]) {
     const n = w.nations[id];
-    let missing = war.quota[id] - w.armies.filter((a) => a.nation === id && marches(a)).length;
+    let missing = war.quota[id] - w.armies.filter((a) => a.nation === id && marches(a) && !a.garrison).length;
     const own = landOf(w, id).filter((p) => controllerOf(w, p) === id && !w.armies.some((a) => a.at === p && a.nation !== id && sideOf(war, a.nation)));
     const home = capital(w, id);
     for (let i = Math.ceil(war.quota[id] / 5); i > 0 && missing > 0 && own.length && n.manpower >= 7000; i--, missing--) {
@@ -161,7 +168,7 @@ export function withdraw(w: World, war: War, id: string): boolean {
     const holder = w.control[p];
     if ((holder === id && foes.includes(ownerOf(w, p))) || (foes.includes(holder) && ownerOf(w, p) === id)) delete w.control[p];
   }
-  if (!warOf(w, id)) w.armies = w.armies.filter((a) => a.nation !== id);
+  if (!warOf(w, id)) w.armies = w.armies.filter((a) => a.nation !== id || standsDown(w, a));
   shift(w, id, lead, -30);
   w.nations[id].prestige = clamp(w.nations[id].prestige - 8, 0, 100);
   report(w, 'diplomatie', `${w.nations[id].name} erklärt schriftlich, am Krieg von ${w.nations[lead].name} nicht teilzunehmen.`, [id, lead]);
@@ -304,9 +311,11 @@ function support(w: World, id: string) {
   const friends = 0.1 * Math.min(5, partners(w, id).filter(([, r]) => r.value > 50 && !r.pact).length);
   return (1 + lawSum(w, id, 'combat') + friends + 0.1 * Math.min(4, warsOf(w, id).reduce((s, x) => s + (x.aid?.[id] ?? 0), 0))) * rules(w, id).combat;
 }
-export function loseStrength(w: World, war: War, a: Army, amount: number) {
+export function loseStrength(w: World, war: War | undefined, a: Army, amount: number) {
   const lost = Math.min(a.strength, amount);
   a.strength -= lost;
+  if (a.nation === w.player && !a.levy && !a.guest) w.fallen += lost * 60;
+  if (!war) return;
   war.losses[a.nation] = (war.losses[a.nation] ?? 0) + lost * 100;
 }
 
@@ -369,9 +378,8 @@ export function order(w: World, army: Army, to: number, via?: 'ship' | 'air'): s
   const may = passable(w, army.nation);
   const side = [...may].filter((x) => !foes.includes(x));
   const holder = controllerOf(w, to);
-  if (!foes.length) return 'Im Frieden bleiben die Verbände in ihren Standorten.';
   if (to in w.dead) return 'Sperrzone: Dort kann niemand hin.';
-  if (!may.has(holder)) return 'Neutrales Gebiet darf niemand betreten.';
+  if (!may.has(holder)) return foes.length ? 'Neutrales Gebiet darf niemand betreten.' : 'Im Frieden nur auf eigenem Gebiet oder bei Verbündeten.';
   const go = (path: number[], days: number, how?: 'ship' | 'air') => {
     army.path = path; army.wait = Math.max(1, Math.round(days)); army.via = how; army.strike = undefined; army.sea = undefined;
     return null;
@@ -435,7 +443,7 @@ function sailFromPort(w: World, army: Army, to: number, side: string[]): string 
 
 /** Verteilt die Landverbände nach Plan: Jeder Abschnitt bekommt die nächsten freien. */
 export function assign(w: World, id: string, plan: Record<number, number>): string | null {
-  const free = w.armies.filter((a) => a.nation === id && marches(a));
+  const free = w.armies.filter((a) => a.nation === id && marches(a) && !a.garrison);
   const goal = (a: Army) => a.path.at(-1) ?? a.at;
   const open: [number, number][] = [];
   for (const [p, n] of Object.entries(plan).map(([p, n]) => [Number(p), n] as const)) {
@@ -479,6 +487,8 @@ function capture(w: World, war: War, a: Army, p: number) {
   if (!side.includes(owner) && side.includes(home) && w.nations[home]) annex(w, home, [p]);
   // Koalitionen haben ein gemeinsames Kommando: Erobertes verwaltet der Anführer, nicht jede Armee für sich.
   else setController(w, p, side.includes(owner) ? owner : side[0]);
+  // Erbeutetes Gerät verbilligt die nächsten Verbände.
+  if (w.player && side.includes(w.player) && a.nation === w.player) w.loot += metroAt(p) ? 6 : 1;
   w.captures.push({ p, nation: controllerOf(w, p), day: w.day });
   const seat = capital(w, owner);
   if (seat === p && !side.includes(owner)) report(w, 'krieg', `${w.nations[a.nation].name} erobert die Hauptstadt von ${w.nations[owner].name}.`, [a.nation, owner]);
@@ -496,7 +506,8 @@ function cover(w: World, mine: string[], theirs: string[], at: number): number {
 function fight(w: World) {
   surgeDay(w);
   const supplies = new Map<string, Map<number, number>>();
-  const active = w.armies.filter((a) => warOf(w, a.nation));
+  // Der Spieler kann seine Verbände auch im Frieden verlegen.
+  const active = w.armies.filter((a) => a.nation === w.player || warOf(w, a.nation));
   for (const a of active) {
     const side = friendsOf(w, a.nation);
     const key = side.join();
@@ -765,13 +776,30 @@ export function peaceChance(w: World, war: War, from: string, kind: PeaceKind, o
 export const PEACE_WAIT = 60;
 export const peaceWait = (w: World, war: War) => Math.max(0, (w.treaties[`peace|${war.id}`] ?? -999) + PEACE_WAIT - w.day);
 
+/**
+ * Kriegsende: Die Verbände des Spielers bleiben bestehen. In erobertem Land werden sie zur Besatzung, sonst kehren sie
+ * heim. Freiwillige aus dem Ausland gehen. Alle anderen Staaten schicken ihre Leute in die Kasernen.
+ */
+export function standsDown(w: World, a: Army): boolean {
+  if (a.nation !== w.player || a.guest) return false;
+  Object.assign(a, { path: [], wait: 0, via: undefined, strike: undefined, sea: undefined, fighting: false, manual: false });
+  if (controllerOf(w, a.at) === a.nation) {
+    if (homeOf(w, a.at) !== a.nation && marches(a)) a.garrison = homeOf(w, a.at);
+    return true;
+  }
+  a.garrison = undefined;
+  const home = homeBase(w, a.nation, a.kind);
+  if (home !== undefined) a.at = home;
+  return home !== undefined;
+}
+
 /** Räumt Armeen und Kriegszustand ab; die Gebiete regelt der Aufrufer. */
 export function endWar(w: World, war: War) {
   liberate(w, war);
   const all = [...war.attackers, ...war.defenders];
   w.wars = w.wars.filter((x) => x.id !== war.id);
   // Nur wer nirgends mehr kämpft, demobilisiert.
-  w.armies = w.armies.filter((a) => !all.includes(a.nation) || warOf(w, a.nation));
+  w.armies = w.armies.filter((a) => !all.includes(a.nation) || warOf(w, a.nation) || standsDown(w, a));
   for (const a of war.attackers) for (const d of war.defenders) if (!warBetween(w, a, d)) Object.assign(relation(w, a, d), { war: false, value: -60, base: -30 });
 }
 
@@ -780,6 +808,7 @@ export function makePeace(w: World, war: War, kind: PeaceKind, winner?: string) 
   // Ein Bürgerkrieg endet immer mit einem vereinten Staat, außer die Front friert ein.
   if (war.civil && kind !== 'ceasefire') { reunite(w, war, !!winner && winner !== war.civil); return; }
   liberate(w, war);
+  let table: Conference | null = null;
   if (kind !== 'ceasefire') {
     // Angrenzendes wird angeschlossen, Entferntes bleibt Besatzungszone.
     const winners = winner ? sideOf(war, winner)! : [];
@@ -789,9 +818,13 @@ export function makePeace(w: World, war: War, kind: PeaceKind, winner?: string) 
       if (kind === 'annex' && winners.includes(id)) (gains.get(id) ?? gains.set(id, []).get(id)!).push(p);
       else delete w.control[p];
     }
-    distribute(w, winners, [...gains.values()].flat());
+    // Haben mehrere gesiegt, verhandeln sie über die Beute. Bis dahin bleibt jeder, wo er steht.
+    const land = [...gains.values()].flat();
+    if (kind === 'annex' && winner) table = prepare(w, winners, [enemiesOf(war, winner)[0]], land, war.losses);
+    if (!table) distribute(w, winners, land);
   }
   endWar(w, war);
+  if (table) openConference(w, table);
   const names = `${w.nations[war.attackers[0]].name} und ${w.nations[war.defenders[0]].name}`;
   const text = { ceasefire: `Waffenstillstand zwischen ${names}. Die Front bleibt, wo sie ist.`, white: `Frieden zwischen ${names} auf den alten Grenzen.`, annex: `Friedensvertrag zwischen ${names}: ${winner ? w.nations[winner].name : ''} erhält Gebiete.` }[kind];
   report(w, 'krieg', text, [war.attackers[0], war.defenders[0]]);
@@ -803,7 +836,7 @@ export function leaveWar(w: World, war: War, id: string) {
   const side = sideOf(war, id)!;
   side.splice(side.indexOf(id), 1);
   delete war.quota[id];
-  if (!warOf(w, id)) w.armies = w.armies.filter((a) => a.nation !== id);
+  if (!warOf(w, id)) w.armies = w.armies.filter((a) => a.nation !== id || standsDown(w, a));
   for (const f of foes) if (!warBetween(w, id, f)) Object.assign(relation(w, id, f), { war: false, value: -50, base: -25 });
 }
 
@@ -824,7 +857,7 @@ function capitulate(w: World, war: War, loser: string) {
   }
   // Ein Verbündeter scheidet aus, der Krieg geht weiter. Sein besetztes Land bleibt besetzt.
   side.splice(side.indexOf(loser), 1);
-  if (!warOf(w, loser)) w.armies = w.armies.filter((a) => a.nation !== loser);
+  if (!warOf(w, loser)) w.armies = w.armies.filter((a) => a.nation !== loser || standsDown(w, a));
   for (const f of foes) if (!warBetween(w, loser, f)) relation(w, loser, f).war = false;
 }
 
@@ -863,7 +896,7 @@ export function warDay(w: World) {
       // Wer in mehreren Kriegen steht, teilt seine Verbände auf sie auf.
       const mine = warsOf(w, army.nation);
       if (mine[army.id % mine.length] !== war || (w.day + army.id) % 5 !== 0) continue;
-      if (army.manual || (army.nation === w.player && !w.generals && !w.delegate)) continue;
+      if (army.garrison || army.manual || (army.nation === w.player && !w.generals && !w.delegate)) continue;
       const ratio = war.attackers.includes(army.nation) ? a / (d + 0.01) : d / (a + 0.01);
       general(w, war, army, ratio);
     }

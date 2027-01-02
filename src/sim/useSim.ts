@@ -1,3 +1,4 @@
+import { standingArmy } from './war';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import neighbors from '../data/neighbors.json';
 import provinceInfo from '../data/provinceInfo.json';
@@ -122,6 +123,12 @@ export function useSim() {
       saved.dead ??= {};
       saved.laws ??= [];
       saved.wedges ??= {};
+      if (!saved.plants && saved.player && !saved.wars.length) standingArmy(saved, saved.player);
+      saved.plants ??= {};
+      saved.builds ??= [];
+      saved.loot ??= 0;
+      saved.conference ??= null;
+      saved.fallen ??= 0;
       saved.mood ??= {};
       saved.policies ??= {};
       saved.upgrades ??= {};

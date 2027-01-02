@@ -81,7 +81,14 @@ können sie austreten.
 **Seewege:** Schiffe fahren nur über Wasser. Bosporus, Suez, Panama und Nord-Ostsee-Kanal sind offen, wenn der Anrainer
 Partner oder Kriegsgegner ist, sonst geht es außen herum (Netz: `scripts/build-sea.mjs`).
 
-**Gehaltene Gebiete:** Widerstand entsteht nur aus Unzufriedenheit mit der Politik; zufriedene Menschen finden sich ab.
+**Aufrüsten:** Ohne feste Obergrenze; es zählen Einwohner, Geld, Bauzeit und Unterhalt. Werke in Metropolen bauen nach
+Bauliste. Weitere Quellen: Gesetze, Truppen aus eroberten Ländern, Freiwillige von Verbündeten, Beutewaffen.
+
+**Siegerkonferenz:** Haben mehrere Staaten gesiegt, verteilen sie das Land nach Anteil am Sieg. Dazu gehören Verschiebungen wie
+1945: Ein Sieger gibt Land ab und wird beim Verlierer entschädigt. Siegt der Gegner, teilt er nach denselben Regeln.
+
+**Gehaltene Gebiete:** Besatzungstruppen halten ein Gebiet fest (ein Verband je vier Regionen). Aufstände gelingen nur bei
+dünner Besatzung und schwachem Staat. Widerstand entsteht nur aus Unzufriedenheit; Zufriedene finden sich ab.
 Mit Rebellen lässt sich verhandeln, verlorenes Land zurückfordern oder zurückerobern, auch für andere.
 
 **Truppenverteilung:** Unter „Kriege“ steht jeder Verband mit Ort; je Frontabschnitt lässt sich die Anzahl festlegen.

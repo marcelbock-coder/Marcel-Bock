@@ -3,7 +3,7 @@ import { ALLIANCES } from '../data/states2026';
 import { dayOf } from './calendar';
 import { random } from './rng';
 import { clamp, relation } from './relations';
-import { setupAbyssinia, setupUkraine } from './war';
+import { setupAbyssinia, setupUkraine, standingArmy } from './war';
 import { epoch } from './epoch';
 import { AUTOCRACY_1936, ELECTIONS_1936, FRIENDS_1936, RIVALS_1936, STATES_1936, TRAITS_1936 } from '../data/epoch1936';
 import { createBlocs } from './blocs';
@@ -86,7 +86,7 @@ function setup2026(w: World, set: Set_, neighbors: World['neighbors']) {
 export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: number, player: string | null, level: Level = 'offizier', ironman = false): World {
   const era = epoch();
   const then = era === 1936 ? new Map(STATES_1936.map((s) => [s[0], s])) : null;
-  const w: World = { epoch: era, seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, intel: {}, battles: [], captures: [], treaties: {}, born: {}, resistance: {}, nukes: [], research: {}, pledges: {}, capitals: {}, lost: {}, mails: [], dead: {}, laws: [], wedges: {}, mood: {}, policies: {}, upgrades: {}, sieges: {}, tactics: {}, legacy: [], seized: {}, surges: [], ownBlocs: {}, integrations: [], exclaves: [], renamed: {}, referendum: {}, blocs: createBlocs(), applications: [], left: {}, tributes: [], nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: false, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
+  const w: World = { epoch: era, seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, intel: {}, battles: [], captures: [], treaties: {}, born: {}, resistance: {}, nukes: [], research: {}, pledges: {}, capitals: {}, lost: {}, mails: [], dead: {}, laws: [], wedges: {}, plants: {}, builds: [], conference: null, loot: 0, fallen: 0, mood: {}, policies: {}, upgrades: {}, sieges: {}, tactics: {}, legacy: [], seized: {}, surges: [], ownBlocs: {}, integrations: [], exclaves: [], renamed: {}, referendum: {}, blocs: createBlocs(), applications: [], left: {}, tributes: [], nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: false, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
   for (const s of seeds) {
     const pop = Math.max(s.pop, 10000);
     const gdp = Math.max(s.gdp, 200);
@@ -119,6 +119,7 @@ export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: 
   else setup2026(w, set, neighbors);
   if (player && w.nations[player]) {
     w.advisors = createAdvisors(w);
+    standingArmy(w, player);
     w.baseline = { gdp: w.nations[player].gdp };
     w.chronicle.push({ day: 0, text: `Du übernimmst die Regierung von ${w.nations[player].name}.` });
   }

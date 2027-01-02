@@ -1,3 +1,5 @@
+import type { Conference } from './conference';
+import type { Build } from './arms';
 import type { Deal, Politic } from './help';
 import type { Policy } from './resistance';
 import type { Wedge } from './wedge';
@@ -74,6 +76,9 @@ export interface Army {
   path: number[];
   sea?: [number, number][]; // Kurs über See, nur zur Anzeige
   wait: number; // Tage bis zur nächsten Provinz
+  garrison?: string; // Besatzung in den Gebieten dieses Staates
+  levy?: string; // dort ausgehoben
+  guest?: string; // Freiwillige aus diesem Land
   manual: boolean; // folgt dem Befehl des Spielers statt den Generälen
   supply: number; // 0..1
   fighting: boolean;
@@ -119,6 +124,12 @@ export interface World {
   dead: Record<number, Dead>;
   /** Abstand eines Mitglieds zu seinem Bündnis, `Bündnis|Staat` → 0 bis 100. */
   wedges: Record<string, number>;
+  /** Rüstung des Spielers: Werke je Region, Bauliste, Beutewaffen und Gefallene. */
+  plants: Record<number, Partial<Record<Kind, number>>>;
+  builds: Build[];
+  conference: Conference | null; // läuft, bis der Spieler unterzeichnet
+  loot: number;
+  fallen: number;
   /** Zufriedenheit in gehaltenen Gebieten (0 bis 100) und die Politik dort, je Herkunftsland. */
   mood: Record<string, number>;
   policies: Record<string, Policy>;
@@ -158,7 +169,6 @@ export type Command =
   | { type: 'delegate'; on: boolean }
   | { type: 'war'; target: string }
   | { type: 'order'; armies: number[]; to: number; via?: 'ship' | 'air' }
-  | { type: 'recruit'; kind: Kind }
   | { type: 'research'; project: Project | null }
   | { type: 'dissolve'; bloc: string }
   | { type: 'expel'; bloc: string; target: string }
@@ -191,7 +201,17 @@ export type Command =
   | { type: 'agency' }
   | { type: 'rename'; name: string }
   | { type: 'regime' }
-  | { type: 'resist'; target: string; how: 'crush' | 'concede' }
+  | { type: 'conference'; act: 'claim'; regions: number[]; to: string }
+  | { type: 'conference'; act: 'redraw'; how: 'merit' | 'held' }
+  | { type: 'conference'; act: 'shift'; from: string; to: string; count: number }
+  | { type: 'conference'; act: 'sign' }
+  | { type: 'conference'; act: 'convene'; origin: string }
+  | { type: 'garrison'; origin: string; count: number }
+  | { type: 'build'; kind: Kind; count: number }
+  | { type: 'cancelBuild'; id: number }
+  | { type: 'plant'; province: number; kind: Kind }
+  | { type: 'levy'; origin: string }
+  | { type: 'volunteers'; ally: string }
   | { type: 'terms'; war: number; terms: Terms }
   | { type: 'bloc'; bloc: string; move: 'apply' | 'leave' }
   | { type: 'cede'; target: string; pay: boolean }

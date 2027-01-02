@@ -11,8 +11,9 @@ const average = (list: Army[]) => Math.round(list.reduce((s, a) => s + a.strengt
 export function TroopPlan({ world, send, onPoint }: { world: World; send: (c: Command) => void; onPoint: (p: number) => void }) {
   const me = world.player!;
   const [plan, setPlan] = useState<Record<number, number>>({});
-  const own = world.armies.filter((a) => a.nation === me);
-  if (!own.length) return null;
+  const all = world.armies.filter((a) => a.nation === me);
+  const own = all.filter((a) => !a.garrison);
+  if (!all.length) return null;
   const foes = foesOf(world, me);
   const near = (p: number) => provinces()[p].n.filter((q) => foes.includes(controllerOf(world, q)));
   const enemy = (p: number) => { const around = [p, ...near(p)]; return world.armies.filter((a) => around.includes(a.at) && foes.includes(a.nation)).length; };
@@ -39,8 +40,8 @@ export function TroopPlan({ world, send, onPoint }: { world: World; send: (c: Co
   );
   return (
     <details className="forces" open={foes.length > 0}>
-      <summary>Truppenverteilung <strong>{own.length} Verbände</strong></summary>
-      <small>Front: {standing.filter((a) => isFront(a.at)).length} · unterwegs: {moving.length} · Reserve: {standing.filter((a) => !isFront(a.at)).length}</small>
+      <summary>Truppenverteilung <strong>{all.length} Verbände</strong></summary>
+      <small>Front: {standing.filter((a) => isFront(a.at)).length} · unterwegs: {moving.length} · Reserve: {standing.filter((a) => !isFront(a.at)).length} · Besatzung: {all.length - own.length}</small>
       {front.length > 0 && (
         <>
           <b>Front (Soll je Abschnitt)</b>

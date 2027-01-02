@@ -1,3 +1,6 @@
+import { conclude, conferenceDay, moveBorder, openConference, opinion, prepare } from '../src/sim/conference';
+import { build, buildDay, levy, mayBuild, plant, serving, unitCost } from '../src/sim/arms';
+import { garrisonNeed, hold, setGarrison } from '../src/sim/resistance';
 import { offerTerms } from '../src/sim/peace';
 import { mayResearch } from '../src/sim/research';
 import { takers } from '../src/sim/help';
@@ -147,7 +150,9 @@ describe('Krieg', () => {
     expect(w.news.some((n) => n.text === 'Paraguay kapituliert.')).toBe(true);
     console.log(`Brasilien gegen Paraguay: ${days} Tage, ${w.news.filter((n) => n.kind === 'krieg' && n.ids.includes('BRA')).slice(-3).map((n) => n.text).join(' | ')}`);
     expect(warOf(w, 'BRA')).toBeUndefined();
-    expect(w.armies.some((a) => a.nation === 'PRY' || a.nation === 'BRA')).toBe(false);
+    expect(w.armies.some((a) => a.nation === 'PRY')).toBe(false);
+    // Die eigenen Verbände bleiben stehen.
+    expect(w.armies.some((a) => a.nation === 'BRA')).toBe(true);
   });
   it('Befehle, Friedensangebot und Gebietsabtretung', () => {
     const w = make(5, 'BRA');
@@ -474,7 +479,8 @@ describe('Name, Transport, Ereignisse', () => {
     expect(plane.at === havana).toBe(false);
     expect(controllerOf(w, havana) === owner || w.armies.some((a) => a.at === havana && a.kind === 'land')).toBe(true);
     const count = w.armies.filter((a) => a.nation === 'USA').length;
-    command(w, { type: 'recruit', kind: 'robot' });
+    command(w, { type: 'build', kind: 'robot', count: 1 });
+    for (let i = 0; i < 90 && w.builds.length; i++) buildDay(w);
     expect(w.armies.filter((a) => a.nation === 'USA').length).toBe(count + 1);
   });
   it('Namensvorschläge hängen von der Lage ab und brauchen die Volksabstimmung', () => {
@@ -766,7 +772,7 @@ describe('Bündnisfall', () => {
     expect(warOf(w, 'DEU')).toBeDefined();
     answerMail(w, letter.id, 1);
     expect(warOf(w, 'DEU')).toBeUndefined();
-    expect(w.armies.some((a) => a.nation === 'DEU')).toBe(false);
+    for (const a of w.armies.filter((x) => x.nation === 'DEU')) expect(controllerOf(w, a.at)).toBe('DEU');
     expect(letter.answer).toMatch(/Sondererklärung/);
     for (let i = 0; i < 60; i++) step(w);
   });
@@ -1091,5 +1097,130 @@ describe('Hilfe, Rebellen, gehaltenes Land', () => {
     expect(war.defenders).not.toContain('LVA');
     expect(w.wars).toContain(war);
     expect(controllerOf(w, p)).toBe('RUS');
+  });
+});
+
+describe('Aufrüsten und Besatzung', () => {
+  const rich = (id: string) => { const w = make(1, id); w.nations[id].treasury = w.nations[id].gdp * 0.3; return w; };
+  it('keine feste Obergrenze, aber die Einwohnerzahl begrenzt', () => {
+    const w = rich('POL');
+    step(w);
+    for (let i = 0; i < 40; i++) { w.nations.POL.treasury = w.nations.POL.gdp * 0.3; build(w, 'POL', 'land', 5); }
+    expect(w.builds.length).toBeGreaterThan(15);
+    expect(mayBuild(w, 'POL', 'land')).toMatch(/Personal/);
+    expect(serving(w, 'POL')).toBeLessThanOrEqual(w.nations.POL.pop * 0.0061);
+  });
+  it('Kasernen bauen schneller und nebeneinander', () => {
+    const ready = (plants: number) => {
+      const w = rich('DEU');
+      const had = w.armies.filter((a) => a.nation === 'DEU').length;
+      const berlin = METROS.find((m) => m.name === 'Berlin')!.p;
+      for (let i = 0; i < plants; i++) plant(w, 'DEU', berlin, 'land');
+      build(w, 'DEU', 'land', 4);
+      let days = 0;
+      while (w.builds.length) { buildDay(w); days++; }
+      expect(w.armies.filter((a) => a.nation === 'DEU').length).toBe(had + 4);
+      return days;
+    };
+    expect(ready(3)).toBeLessThan(ready(0) / 2);
+  });
+  it('Verbände bleiben nach dem Krieg, in erobertem Land als Besatzung', () => {
+    const w = make(2, 'POL');
+    command(w, { type: 'war', target: 'MAR' });
+    const war = w.wars.find((x) => x.defenders[0] === 'MAR')!;
+    const p = coreOf('MAR')[0];
+    w.control[p] = 'POL';
+    const a = w.armies.find((x) => x.nation === 'POL' && x.kind === 'land')!;
+    a.at = p;
+    makePeace(w, war, 'ceasefire');
+    expect(w.armies).toContain(a);
+    expect(a.garrison).toBe('MAR');
+  });
+  it('volle Besatzung verhindert den Aufstand auch bei Unzufriedenen', () => {
+    const run = (troops: boolean) => {
+      const w = rich('POL');
+      annex(w, 'POL', coreOf('MAR'));
+      const g = () => heldLands(w).find((x) => x.origin === 'MAR' && x.holder === 'POL')!;
+      if (troops) {
+        build(w, 'POL', 'land', garrisonNeed(w, g()));
+        while (w.builds.length) buildDay(w);
+        setGarrison(w, 'POL', 'MAR', garrisonNeed(w, g()));
+        expect(hold(w, g())).toBe(1);
+      }
+      for (let i = 0; i < 300 && !warOf(w, 'MAR'); i++) { w.day += 30; w.nations.POL.stability = 30; resistanceMonth(w); }
+      return !!warOf(w, 'MAR');
+    };
+    expect(run(false)).toBe(true);
+    expect(run(true)).toBe(false);
+  });
+  it('Ausgehobene kosten kein eigenes Personal, aber Zufriedenheit', () => {
+    const w = rich('RUS');
+    annex(w, 'RUS', coreOf('GEO'));
+    const before = serving(w, 'RUS');
+    expect(levy(w, 'RUS', 'GEO')).toBe(true);
+    expect(levy(w, 'RUS', 'GEO')).toBe(false);
+    expect(serving(w, 'RUS')).toBe(before);
+    expect(w.mood.GEO).toBeLessThan(42);
+    expect(unitCost(w, 'RUS', 'land')).toBeGreaterThan(0);
+  });
+});
+
+describe('Siegerkonferenz', () => {
+  // Nach dem Muster von 1945: Die Sowjetunion und Polen besiegen Deutschland.
+  const setup = (player: string) => {
+    const w = createWorld(seeds(1936), neighborsOf(1936), 3, player);
+    const land = coreOf('DEU').slice(0, 12);
+    for (const [i, p] of land.entries()) w.control[p] = i % 3 ? 'RUS' : 'POL';
+    return { w, land, table: prepare(w, ['RUS', 'POL'], ['DEU'], land, { RUS: 900, POL: 300 })! };
+  };
+  it('verteilt alles, gleicht Verschiebungen aus und lässt niemanden zwei Herren dienen', () => {
+    const { w, land, table } = setup('POL');
+    table.winners.sort((a) => (a === 'POL' ? -1 : 1));
+    openConference(w, table);
+    const c = w.conference!;
+    expect(land.every((p) => c.winners.includes(c.claims[p]))).toBe(true);
+    moveBorder(w, 'POL', 'RUS', 0);
+    const before = land.filter((p) => c.claims[p] === 'POL').length;
+    moveBorder(w, 'POL', 'RUS', 3);
+    expect(c.shifts[0].land.length).toBeGreaterThan(0);
+    expect(land.filter((p) => c.claims[p] === 'POL').length).toBeGreaterThan(before);
+    expect(opinion(w, c, 'RUS').ok).toBe(true);
+    const given = c.shifts[0].land;
+    conclude(w);
+    expect(w.conference).toBeNull();
+    for (const p of given) expect(controllerOf(w, p)).toBe('RUS');
+    for (const p of land) expect(controllerOf(w, p)).toBe(c.claims[p]);
+  });
+  it('wer leer ausgeht, lehnt ab und behält, was er besetzt', () => {
+    const { w, land, table } = setup('POL');
+    openConference(w, table);
+    const c = w.conference!;
+    const russian = land.filter((p) => w.control[p] === 'RUS');
+    command(w, { type: 'conference', act: 'claim', regions: land, to: 'POL' });
+    c.shifts = []; c.wishes = [];
+    expect(opinion(w, c, 'RUS').ok).toBe(false);
+    const before = peek(w, 'POL', 'RUS').value;
+    conclude(w);
+    for (const p of russian) expect(controllerOf(w, p)).toBe('RUS');
+    expect(peek(w, 'POL', 'RUS').value).toBeLessThan(before);
+  });
+  it('siegen die Gegner, teilen sie das Land des Spielers sofort unter sich auf', () => {
+    const { w, land, table } = setup('DEU');
+    openConference(w, table);
+    expect(w.conference).toBeNull();
+    const owners = new Set(land.map((p) => controllerOf(w, p)));
+    expect([...owners].sort()).toEqual(['POL', 'RUS']);
+    expect(w.mails.some((m) => m.title === 'Ergebnis der Siegerkonferenz')).toBe(true);
+  });
+  it('ein gewonnener Koalitionskrieg führt an den Verhandlungstisch', () => {
+    const w = make(1, 'POL');
+    declareWar(w, 'POL', 'BLR');
+    const war = warOf(w, 'POL')!;
+    coreOf('BLR').forEach((p, i) => { w.control[p] = i % 2 ? 'DEU' : 'POL'; });
+    makePeace(w, war, 'annex', 'POL');
+    expect(w.conference?.winners).toContain('DEU');
+    w.day = w.conference!.due;
+    conferenceDay(w);
+    expect(w.conference).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { openConference, prepare } from './conference';
 // Friedensverhandlung: Was gefordert wird, wie es verwaltet wird und wer es bekommt.
 import { homeOf } from './secession';
 import { report } from './actions';
@@ -14,7 +15,7 @@ export const STATUS = {
   self: { name: 'Selbstverwaltung mit Tribut', text: 'Der alte Staat verwaltet selbst weiter und zahlt dir zehn Jahre lang Tribut. Beim ganzen Land: Protektorat.', chance: 28 },
 } as const;
 export type Status = keyof typeof STATUS;
-export interface Terms { scope: 'held' | 'all' | 'chosen'; regions: number[]; status: Status; spoils: 'conqueror' | 'me' | 'free'; target?: string }
+export interface Terms { scope: 'held' | 'all' | 'chosen'; regions: number[]; status: Status; spoils: 'conqueror' | 'me' | 'free' | 'conference'; target?: string }
 
 const sides = (war: War, me: string) => (war.attackers.includes(me) ? [war.attackers, war.defenders] : [war.defenders, war.attackers]);
 
@@ -72,7 +73,7 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
   const [own, foes] = sides(war, me);
   const enemy = t.target ?? foes[0];
   // Wer bekommt was? Der Eroberer behält, was er hält, oder alles geht an den Anführer.
-  const taker = (p: number) => (t.spoils === 'free' && freeable(w, war, me, p) ? homeOf(w, p) : t.spoils !== 'conqueror' || !own.includes(w.control[p]) ? me : w.control[p]);
+  const taker = (p: number) => (t.spoils === 'free' && freeable(w, war, me, p) ? homeOf(w, p) : t.spoils === 'me' || !own.includes(w.control[p]) ? me : w.control[p]);
   const shares = new Map<string, number[]>();
   for (const p of regions) (shares.get(taker(p)) ?? shares.set(taker(p), []).get(taker(p))!).push(p);
   if (t.spoils === 'me') for (const ally of own.slice(1)) if (conquered(w, war, me, t.target).some((p) => w.control[p] === ally)) shift(w, me, ally, -25);
@@ -92,9 +93,12 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
   }
   // Was nicht gefordert wird, geht zurück.
   for (const p of conquered(w, war, me, t.target)) if (!regions.includes(p)) delete w.control[p];
+  const table = t.status === 'annex' && t.spoils === 'conference' ? prepare(w, own, [enemy], regions, war.losses) : null;
   for (const [id, list] of shares) {
+    // Bis zum Ende der Siegerkonferenz bleibt alles besetzt.
+    if (table) { for (const p of list) if (!(p in w.dead)) w.control[p] = id; continue; }
     // Aufteilen: Jedes zusammenhängende Gebiet geht an genau einen Sieger, der angrenzt.
-    if (t.status === 'annex' && t.spoils === 'conqueror' && id === me) distribute(w, own, list);
+    if (t.status === 'annex' && (t.spoils === 'conqueror' || t.spoils === 'conference') && id === me) distribute(w, own, list);
     else if (t.status === 'annex') annexOrOccupy(w, id, list);
     else if (t.status === 'admin') for (const p of list) w.control[p] = id;
     else {
@@ -107,9 +111,10 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
   for (const p of Object.keys(w.control).map(Number)) if ((separate ? w.control[p] === enemy : foes.includes(w.control[p])) && own.includes(ownerOf(w, p))) delete w.control[p];
   if (separate) leaveWar(w, war, enemy);
   else endWar(w, war);
+  if (table) openConference(w, table);
   if (whole && t.status === 'self') Object.assign(relation(w, me, enemy), { pact: true, value: 0, base: 0 });
   const how = whole ? (t.status === 'self' ? 'Protektorat' : `das ganze Land, ${STATUS[t.status].name}`) : STATUS[t.status].name;
-  report(w, 'krieg', `Friedensvertrag zwischen ${w.nations[me].name} und ${w.nations[enemy].name}: ${how}. Gebiete an ${names || 'niemanden'}.`, [me, enemy]);
+  report(w, 'krieg', `Friedensvertrag zwischen ${w.nations[me].name} und ${w.nations[enemy].name}: ${how}. ${table ? 'Über die Gebiete entscheidet eine Siegerkonferenz.' : `Gebiete an ${names || 'niemanden'}.`}`, [me, enemy]);
 }
 
 /** Monatlich: Tribute und Einnahmen aus verwalteten Gebieten. */

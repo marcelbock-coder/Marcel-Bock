@@ -10,7 +10,9 @@ import type { World } from './types';
 /** Kampfwert eines Staates in Verbänden. */
 function weight(w: World, id: string): number {
   const n = w.nations[id];
-  return armyCount(n.military) * (0.6 + n.tech / 70) * (done(w, id, 'weapons') ? 1.2 : 1) * (0.6 + n.stability / 150) / (1 + warsOf(w, id).length * 0.5);
+  // Wer mehr Verbände aufgestellt hat, als sein Militär sonst ausrückt, ist entsprechend stärker.
+  const standing = w.armies.filter((a) => a.nation === id && !a.garrison).length;
+  return Math.max(armyCount(n.military), standing) * (0.6 + n.tech / 70) * (done(w, id, 'weapons') ? 1.2 : 1) * (0.6 + n.stability / 150) / (1 + warsOf(w, id).length * 0.5);
 }
 /** Weit entfernte Helfer wirken nur zum Teil. */
 function near(w: World, id: string, at: number | undefined): number {
