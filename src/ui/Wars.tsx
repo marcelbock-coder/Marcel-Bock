@@ -1,10 +1,10 @@
-import { peaceWait } from '../sim/war';
+import { PeacePanel } from './PeacePanel';
+import { RebelTalks } from './Help';
 import { Surges, Zones } from './Extra';
 import { Campaign } from './Strategy';
 import { alliedAdvice } from '../sim/advice';
 import { Friends } from './Mailbox';
 import { formatDay } from '../sim/calendar';
-import { Negotiation } from './Peace';
 import { Forces, Research } from './Forces';
 import { mayStrike } from '../sim/nukes';
 import { provinces } from '../sim/geo';
@@ -12,7 +12,6 @@ import { OPERATIONS, planOf, sectors, type Operation } from '../sim/plan';
 import { deployment, exhaustion, helpChance, helpers, mayAsk, occupied, peaceChance, sideOf } from '../sim/war';
 import type { Command, PeaceKind, War, World } from '../sim/types';
 
-const PEACE: [PeaceKind, string][] = [['ceasefire', 'Waffenstillstand (Front bleibt)'], ['white', 'Frieden auf alten Grenzen']];
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
 
 function Side({ world, war, ids, onCountry }: { world: World; war: War; ids: string[]; onCountry: (id: string) => void }) {
@@ -89,6 +88,7 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
   const wars = [...world.wars].sort((a, b) => own(b) - own(a));
   return (
     <>
+      {world.player && <PeacePanel world={world} send={send} />}
       {world.player && <Forces world={world} send={send} onPoint={front.onPoint} />}
       {world.player && <Friends world={world} send={send} />}
       {world.player && <Surges world={world} send={send} />}
@@ -110,6 +110,7 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
                 if (window.confirm(`Atomwaffen gegen ${world.nations[target].name} einsetzen?\nDas ist das letzte Mittel. Die Folgen sind verheerend, die Welt wird sich abwenden, und ein Gegenschlag ist möglich.`)) send({ type: 'nuke', target });
               }}>Atomwaffen einsetzen (letztes Mittel)</button>
             )}
+            <RebelTalks world={world} war={war} send={send} />
             {own && <Council world={world} war={war} send={send} onPoint={front.onPoint} choosing={front.choosing === war.id} onChooseFocus={() => front.onChooseFocus(war.id)} />}
             {own && world.player && helpers(world, war, world.player).length > 0 && (
               <div className="help">
@@ -130,11 +131,6 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
             )}
             {own && (
               <div className="actions">
-                {own[0] === world.player ? PEACE.map(([kind, label]) => {
-                  const c = peaceChance(world, war, world.player!, kind);
-                  return <button key={kind} disabled={peaceWait(world, war) > 0} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'peace', war: war.id, kind })}>{label} ({c.percent} %)</button>;
-                }).concat(<Negotiation key="terms" world={world} war={war} send={send} />) : <small>Über den Frieden entscheidet {world.nations[own[0]].name}.</small>}
-                {peaceWait(world, war) > 0 && <small>Angebot abgelehnt. Neue Verhandlungen in {peaceWait(world, war)} Tagen.</small>}
                 <small>Eigene Marke auf der Karte anklicken, Anzahl wählen, dann das Ziel.</small>
               </div>
             )}

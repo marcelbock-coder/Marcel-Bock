@@ -5,7 +5,7 @@ import { coreOf, provinces } from './geo';
 import { random } from './rng';
 import { clamp, relation, shift } from './relations';
 import { annex, annexOrOccupy, distribute, landShare, ownerOf } from './transfer';
-import { endWar, peaceChance } from './war';
+import { endWar, leaveWar, peaceChance } from './war';
 import type { War, World } from './types';
 
 export const STATUS = {
@@ -14,13 +14,15 @@ export const STATUS = {
   self: { name: 'Selbstverwaltung mit Tribut', text: 'Der alte Staat verwaltet selbst weiter und zahlt dir zehn Jahre lang Tribut. Beim ganzen Land: Protektorat.', chance: 28 },
 } as const;
 export type Status = keyof typeof STATUS;
-export interface Terms { scope: 'held' | 'all' | 'chosen'; regions: number[]; status: Status; spoils: 'conqueror' | 'me' | 'free' }
+export interface Terms { scope: 'held' | 'all' | 'chosen'; regions: number[]; status: Status; spoils: 'conqueror' | 'me' | 'free'; target?: string }
 
 const sides = (war: War, me: string) => (war.attackers.includes(me) ? [war.attackers, war.defenders] : [war.defenders, war.attackers]);
 
 /** Provinzen des Gegners, die die eigene Seite gerade hält. */
-export function conquered(w: World, war: War, me: string): number[] {
-  const [own, foes] = sides(war, me);
+export function conquered(w: World, war: War, me: string, target?: string): number[] {
+  const [own, all] = sides(war, me);
+  // Bei einem Separatfrieden zählt nur das Land dieses einen Gegners.
+  const foes = target && target !== all[0] ? [target] : all;
   return Object.keys(w.control).map(Number).filter((p) => own.includes(w.control[p]) && foes.includes(ownerOf(w, p)));
 }
 
@@ -32,22 +34,22 @@ export const freeable = (w: World, war: War, me: string, p: number) => {
 };
 
 /** Das ganze Land gibt es nur, wenn der Gegner am Ende ist. */
-export const mayTakeAll = (w: World, war: War, me: string) => {
-  const enemy = sides(war, me)[1][0];
-  return war.surrender === enemy || landShare(w, enemy, conquered(w, war, me).filter((p) => ownerOf(w, p) === enemy)) >= 0.5;
+export const mayTakeAll = (w: World, war: War, me: string, target?: string) => {
+  const enemy = target ?? sides(war, me)[1][0];
+  return war.surrender === enemy || landShare(w, enemy, conquered(w, war, me, target).filter((p) => ownerOf(w, p) === enemy)) >= 0.5;
 };
 
 function demanded(w: World, war: War, me: string, t: Terms): number[] {
-  const enemy = sides(war, me)[1][0];
-  const held = conquered(w, war, me);
-  if (t.scope === 'all' && mayTakeAll(w, war, me)) return [...new Set([...held, ...coreOf(enemy).filter((p) => ownerOf(w, p) === enemy)])];
+  const enemy = t.target ?? sides(war, me)[1][0];
+  const held = conquered(w, war, me, t.target);
+  if (t.scope === 'all' && mayTakeAll(w, war, me, t.target)) return [...new Set([...held, ...coreOf(enemy).filter((p) => ownerOf(w, p) === enemy)])];
   return t.scope === 'chosen' ? held.filter((p) => t.regions.includes(p)) : held;
 }
 
 export function termsChance(w: World, war: War, me: string, t: Terms): { percent: number; reasons: [string, number][] } {
   if (war.surrender) return { percent: 100, reasons: [['Kapitulation', 100]] };
-  const base = peaceChance(w, war, me, 'annex');
-  const held = conquered(w, war, me).length;
+  const base = peaceChance(w, war, me, 'annex', t.target);
+  const held = conquered(w, war, me, t.target).length;
   const reasons = [...base.reasons];
   if (STATUS[t.status].chance) reasons.push([STATUS[t.status].name, STATUS[t.status].chance]);
   if (t.scope === 'chosen' && held) reasons.push(['Zurückhaltung', Math.round((1 - demanded(w, war, me, t).length / held) * 30)]);
@@ -56,7 +58,7 @@ export function termsChance(w: World, war: War, me: string, t: Terms): { percent
 }
 
 export function offerTerms(w: World, war: War, me: string, t: Terms): boolean {
-  if (sides(war, me)[0][0] !== me) return false;
+  if (sides(war, me)[0][0] !== me || (t.target && !sides(war, me)[1].includes(t.target))) return false;
   const regions = demanded(w, war, me, t);
   if (!war.surrender && (!regions.length || random(w) * 100 >= termsChance(w, war, me, t).percent)) {
     report(w, 'krieg', 'Dein Friedensangebot wurde abgelehnt.', [me]);
@@ -68,12 +70,12 @@ export function offerTerms(w: World, war: War, me: string, t: Terms): boolean {
 
 export function applyTerms(w: World, war: War, me: string, t: Terms, regions = demanded(w, war, me, t)) {
   const [own, foes] = sides(war, me);
-  const enemy = foes[0];
+  const enemy = t.target ?? foes[0];
   // Wer bekommt was? Der Eroberer behält, was er hält, oder alles geht an den Anführer.
   const taker = (p: number) => (t.spoils === 'free' && freeable(w, war, me, p) ? homeOf(w, p) : t.spoils !== 'conqueror' || !own.includes(w.control[p]) ? me : w.control[p]);
   const shares = new Map<string, number[]>();
   for (const p of regions) (shares.get(taker(p)) ?? shares.set(taker(p), []).get(taker(p))!).push(p);
-  if (t.spoils === 'me') for (const ally of own.slice(1)) if (conquered(w, war, me).some((p) => w.control[p] === ally)) shift(w, me, ally, -25);
+  if (t.spoils === 'me') for (const ally of own.slice(1)) if (conquered(w, war, me, t.target).some((p) => w.control[p] === ally)) shift(w, me, ally, -25);
   const names = [...shares].map(([id, list]) => `${w.nations[id].name} (${list.length})`).join(', ');
   const whole = t.scope === 'all';
   const tribute = new Map([...shares].map(([id, list]) => [id, landShare(w, enemy, list)]));
@@ -89,7 +91,7 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
     if (!shares.get(id)!.length) shares.delete(id);
   }
   // Was nicht gefordert wird, geht zurück.
-  for (const p of conquered(w, war, me)) if (!regions.includes(p)) delete w.control[p];
+  for (const p of conquered(w, war, me, t.target)) if (!regions.includes(p)) delete w.control[p];
   for (const [id, list] of shares) {
     // Aufteilen: Jedes zusammenhängende Gebiet geht an genau einen Sieger, der angrenzt.
     if (t.status === 'annex' && t.spoils === 'conqueror' && id === me) distribute(w, own, list);
@@ -101,8 +103,10 @@ export function applyTerms(w: World, war: War, me: string, t: Terms, regions = d
     }
   }
   // Eigenes, vom Verlierer besetztes Land wird frei.
-  for (const p of Object.keys(w.control).map(Number)) if (foes.includes(w.control[p]) && own.includes(ownerOf(w, p))) delete w.control[p];
-  endWar(w, war);
+  const separate = enemy !== foes[0];
+  for (const p of Object.keys(w.control).map(Number)) if ((separate ? w.control[p] === enemy : foes.includes(w.control[p])) && own.includes(ownerOf(w, p))) delete w.control[p];
+  if (separate) leaveWar(w, war, enemy);
+  else endWar(w, war);
   if (whole && t.status === 'self') Object.assign(relation(w, me, enemy), { pact: true, value: 0, base: 0 });
   const how = whole ? (t.status === 'self' ? 'Protektorat' : `das ganze Land, ${STATUS[t.status].name}`) : STATUS[t.status].name;
   report(w, 'krieg', `Friedensvertrag zwischen ${w.nations[me].name} und ${w.nations[enemy].name}: ${how}. Gebiete an ${names || 'niemanden'}.`, [me, enemy]);

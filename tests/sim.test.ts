@@ -1,3 +1,10 @@
+import { offerTerms } from '../src/sim/peace';
+import { mayResearch } from '../src/sim/research';
+import { takers } from '../src/sim/help';
+import { negotiate } from '../src/sim/help';
+import { annex } from '../src/sim/transfer';
+import { seaRoute } from '../src/sim/sea';
+import { CANALS } from '../src/sim/sea';
 import { dissolve, leaderOf, motion } from '../src/sim/blocs';
 import { METROS, storm } from '../src/sim/metros';
 import { contaminate, falloutMonth, neighborsOfZone, seize, SETTLE_AFTER, zones } from '../src/sim/fallout';
@@ -1004,5 +1011,85 @@ describe('Hilfe, Frieden und Keile', () => {
     command(w, { type: 'wedge', bloc: 'nato', target: 'HUN', how: 'offer' });
     expect(w.treaties['wedge|HUN']).toBe(w.day);
     expect(w.wedges['nato|HUN']).toBeGreaterThanOrEqual(before);
+  });
+});
+
+describe('Seewege', () => {
+  const open = (names: string[]) => (p: number) => CANALS.some((c) => c.p === p && names.includes(c.name));
+  const at = (owner: string, name: string) => provinces().findIndex((p) => p.owner === owner && p.name === name);
+  const coast = (owner: string, x: number, y: number) => provinces().map((p, i) => [i, Math.hypot(p.x - x, p.y - y), p] as const).filter(([, , p]) => p.owner === owner && p.c).sort((a, b) => a[1] - b[1])[0][0];
+  it('ohne Suezkanal geht es um Afrika herum', () => {
+    make(1, 'DEU');
+    const from = coast('ITA', 16, 41), to = coast('IND', 73, 19);
+    const short = seaRoute(from, to, open(['Suezkanal']))!, long = seaRoute(from, to, open([]))!;
+    expect(short.km).toBeLessThan(10000);
+    expect(long.km).toBeGreaterThan(15000);
+    expect(at('ITA', 'gibt es nicht')).toBe(-1);
+  });
+  it('ins Schwarze Meer kommt nur, wen die Türkei durchlässt oder wer gegen sie kämpft', () => {
+    make(1, 'DEU');
+    const from = coast('GRC', 23, 38), to = coast('ROU', 28.5, 44.5);
+    expect(seaRoute(from, to, open([]))).toBeNull();
+    expect(seaRoute(from, to, open(['Bosporus']))).not.toBeNull();
+  });
+});
+
+describe('Hilfe, Rebellen, gehaltenes Land', () => {
+  it('kleine Verbündete kommen auch an die Front', () => {
+    const w = make(3, 'POL');
+    w.generals = true;
+    command(w, { type: 'war', target: 'BLR' });
+    for (let i = 0; i < 75; i++) step(w);
+    for (const id of ['CZE', 'SVK', 'ROU', 'HUN']) { const d = deployment(w, id); expect([id, d.front + d.moving > 0]).toEqual([id, true]); }
+  }, 20000);
+  it('Zufriedene finden sich ab, Unzufriedene leisten Widerstand', () => {
+    const run = (stability: number) => {
+      const w = make(5, 'POL');
+      annex(w, 'POL', coreOf('MAR'));
+      w.nations.POL.stability = stability;
+      for (let i = 0; i < 90 && !warOf(w, 'MAR'); i++) { w.day += 30; w.nations.POL.stability = stability; resistanceMonth(w); }
+      return w;
+    };
+    const happy = run(85);
+    expect(happy.resistance.MAR ?? 0).toBe(0);
+    expect(happy.mood.MAR).toBeGreaterThan(50);
+    const angry = run(25);
+    expect(warOf(angry, 'MAR') || angry.resistance.MAR > 30).toBeTruthy();
+  });
+  it('mit Rebellen lässt sich Frieden schließen', () => {
+    const w = make(2, 'ESP');
+    expect(civilWar(w, 'ESP')).toBe(true);
+    const war = w.wars.find((x) => x.civil === 'ESP')!;
+    let n = 0;
+    while (w.wars.includes(war) && n++ < 40) { negotiate(w, war, 'ESP', 'share'); w.day += 60; }
+    expect(w.nations.R_ESP).toBeUndefined();
+  });
+  it('besetztes Marokko geht an Algerien oder wird geteilt', () => {
+    const w = make(2, 'ESP');
+    annex(w, 'ESP', coreOf('MAR'));
+    Object.assign(relation(w, 'ESP', 'DZA'), { pact: true, value: 50 });
+    expect(takers(w, 'ESP', heldLands(w).find((g) => g.origin === 'MAR')!)).toContain('DZA');
+    command(w, { type: 'handover', origin: 'MAR', to: ['DZA'] });
+    expect(coreOf('MAR').every((p) => ownerOf(w, p) === 'DZA')).toBe(true);
+    expect(peek(w, 'ESP', 'DZA').value).toBeGreaterThan(50);
+  });
+  it('Militärforschung ist nach zehn Jahren wieder möglich', () => {
+    const w = make(1, 'DEU');
+    w.research.DEU = { active: 'weapons', progress: 999, done: [] };
+    researchMonth(w);
+    expect(mayResearch(w, 'DEU', 'weapons')).toContain('Stufe 1');
+    w.day += 3650;
+    expect(mayResearch(w, 'DEU', 'weapons')).toBeNull();
+  });
+  it('Separatfrieden mit einem einzelnen Gegner', () => {
+    const w = make(1, 'RUS');
+    declareWar(w, 'RUS', 'EST');
+    const war = w.wars.find((x) => x.defenders[0] === 'EST')!;
+    const p = coreOf('LVA')[0];
+    w.control[p] = 'RUS';
+    for (let i = 0; i < 300 && war.defenders.includes('LVA'); i++) { w.day += 61; w.nations.LVA.stability = 5; offerTerms(w, war, 'RUS', { scope: 'held', regions: [], status: 'annex', spoils: 'me', target: 'LVA' }); if (i === 20) war.surrender = 'LVA'; }
+    expect(war.defenders).not.toContain('LVA');
+    expect(w.wars).toContain(war);
+    expect(controllerOf(w, p)).toBe('RUS');
   });
 });

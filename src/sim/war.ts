@@ -1,3 +1,4 @@
+import { CANALS, seaRoute } from './sea';
 import { lawSum } from './measures';
 import { cityStandingToday, metroAt, storm, upgraded } from './metros';
 import { LEVELS, rules } from './levels';
@@ -372,7 +373,19 @@ export function order(w: World, army: Army, to: number, via?: 'ship' | 'air'): s
   if (to in w.dead) return 'Sperrzone: Dort kann niemand hin.';
   if (!may.has(holder)) return 'Neutrales Gebiet darf niemand betreten.';
   const go = (path: number[], days: number, how?: 'ship' | 'air') => {
-    army.path = path; army.wait = Math.max(1, Math.round(days)); army.via = how; army.strike = undefined;
+    army.path = path; army.wait = Math.max(1, Math.round(days)); army.via = how; army.strike = undefined; army.sea = undefined;
+    return null;
+  };
+  // Schiffe brauchen einen Wasserweg. Kanäle sind offen bei Freunden, Partnern und im Krieg mit dem Anrainer.
+  const sail = (speed: number, extra: number) => {
+    const through = (p: number) => !(p in w.dead) && may.has(controllerOf(w, p));
+    const route = seaRoute(army.at, to, through);
+    if (!route) {
+      const closed = CANALS.filter((c) => !through(c.p)).map((c) => c.name);
+      return `Kein Seeweg dorthin.${closed.length ? ` Gesperrt: ${closed.join(', ')}.` : ''}`;
+    }
+    go([to], route.km / speed + extra, 'ship');
+    army.sea = route.points;
     return null;
   };
   if (army.kind === 'air') {
@@ -387,7 +400,7 @@ export function order(w: World, army: Army, to: number, via?: 'ship' | 'air'): s
   if (to === army.at) return null;
   if (army.kind === 'sea') {
     if (!provinces()[to].c) return 'Die Marine erreicht nur Küsten.';
-    return go([to], km(army.at, to) / 450 + 2, 'ship');
+    return sail(450, 2);
   }
   if (!via) {
     const land = findPath(w, army.nation, army.at, to);
@@ -397,11 +410,50 @@ export function order(w: World, army: Army, to: number, via?: 'ship' | 'air'): s
   if (via === 'ship') {
     if (!provinces()[to].c) return 'Dort gibt es keine Küste. Nimm den Luftweg.';
     if (inTransit(w, army.nation, 'ship') >= capacity(w, army.nation, 'ship')) return 'Alle Transportschiffe sind unterwegs.';
-    return go([to], km(army.at, to) / (done(w, army.nation, 'logistics') ? 500 : 350) + 7, 'ship');
+    return provinces()[army.at].c ? sail(done(w, army.nation, 'logistics') ? 500 : 350, 7) : sailFromPort(w, army, to, side);
   }
   if (inTransit(w, army.nation, 'air') >= capacity(w, army.nation, 'air')) return 'Alle Transportflugzeuge sind unterwegs.';
   w.nations[army.nation].treasury -= w.nations[army.nation].gdp * 0.0004;
   return go([to], km(army.at, to) / 2500 + 1, 'air');
+}
+
+/** Aus dem Binnenland geht es erst zum nächsten eigenen oder befreundeten Hafen mit Seeweg; die Anreise kostet Zeit. */
+function sailFromPort(w: World, army: Army, to: number, side: string[]): string | null {
+  const may = passable(w, army.nation);
+  const ports = provinces().flatMap((q, i) => (q.c && !(i in w.dead) && side.includes(controllerOf(w, i)) ? [i] : []))
+    .sort((a, b) => km(army.at, a) - km(army.at, b)).slice(0, 4);
+  for (const port of ports) {
+    const route = seaRoute(port, to, (p) => !(p in w.dead) && may.has(controllerOf(w, p)));
+    if (!route) continue;
+    army.path = [to]; army.via = 'ship'; army.strike = undefined;
+    army.wait = Math.max(1, Math.round(km(army.at, port) / 70 + route.km / (done(w, army.nation, 'logistics') ? 500 : 350) + 7));
+    army.sea = [[provinces()[army.at].x, provinces()[army.at].y], ...route.points];
+    return null;
+  }
+  return 'Kein Seeweg dorthin.';
+}
+
+/** Verteilt die Landverbände nach Plan: Jeder Abschnitt bekommt die nächsten freien. */
+export function assign(w: World, id: string, plan: Record<number, number>): string | null {
+  const free = w.armies.filter((a) => a.nation === id && marches(a));
+  const goal = (a: Army) => a.path.at(-1) ?? a.at;
+  const open: [number, number][] = [];
+  for (const [p, n] of Object.entries(plan).map(([p, n]) => [Number(p), n] as const)) {
+    const there = free.filter((a) => goal(a) === p).slice(0, n);
+    for (const a of there) { free.splice(free.indexOf(a), 1); a.manual = true; }
+    if (n > there.length) open.push([p, n - there.length]);
+  }
+  let refused = 0;
+  let why = '';
+  for (const [p, n] of open) {
+    free.sort((a, b) => km(a.at, p) - km(b.at, p));
+    for (let i = 0; i < n && free.length; i++) {
+      const a = free.shift()!;
+      const no = order(w, a, p);
+      if (no) { refused++; why = no; } else a.manual = true;
+    }
+  }
+  return refused ? `${refused} ${refused === 1 ? 'Verband konnte' : 'Verbände konnten'} den Befehl nicht ausführen: ${why}` : null;
 }
 
 function retreat(w: World, a: Army) {
@@ -560,15 +612,21 @@ function general(w: World, war: War, a: Army, ratio: number) {
         if (base !== undefined && base !== a.at) order(w, a, base);
       }
     } else {
-      const port = near.flatMap((p) => provinces()[p].n.concat(p)).find((p) => provinces()[p].c && side.includes(controllerOf(w, p)));
-      if (port !== undefined && port !== a.at) order(w, a, port);
+      const ports = [...new Set(near.flatMap((p) => provinces()[p].n.concat(p)).filter((p) => provinces()[p].c && side.includes(controllerOf(w, p))))].slice(0, 6);
+      for (const port of ports) if (port === a.at || !order(w, a, port)) break;
     }
     return;
   }
   const may = passable(w, a.nation);
   // Die Wache der Hauptstadt bleibt stehen.
   const home = capital(w, a.nation);
-  if (a.at === home && w.armies.filter((x) => x.nation === a.nation && x.at === home && marches(x) && x.id < a.id).length < 2) return;
+  // Ist der Gegner fern, schicken Verbündete alles; mindestens ein Verband geht immer.
+  if (a.at === home) {
+    const near = staging(w, a.nation).some((p) => km(p, home) < 350);
+    const total = w.armies.filter((x) => x.nation === a.nation && marches(x)).length;
+    const guards = Math.min(near ? 2 : [war.attackers[0], war.defenders[0]].includes(a.nation) ? 1 : 0, total - 1);
+    if (w.armies.filter((x) => x.nation === a.nation && x.at === home && marches(x) && x.id < a.id).length < guards) return;
+  }
   // Front: feindliche Provinzen, die an eigenes Gebiet grenzen.
   const seen = new Set<number>([a.at]);
   const queue = [a.at];
@@ -592,6 +650,7 @@ function general(w: World, war: War, a: Army, ratio: number) {
   // Ohne Landweg zur Front wird verlegt: per Schiff oder Flugzeug dorthin, wo die Seite an den Gegner grenzt.
   if (!front.length && deploy(w, a)) return;
   const goal = capital(w, foes[0]);
+  const hot = hotspots(w, a.nation);
   const { op, focus } = planOf(war, a.nation);
   // Offensive wagt mehr, Verteidigung fast nichts.
   const daring = op === 'offensive' ? 0.75 : op === 'defence' ? 1.7 : 1;
@@ -600,6 +659,7 @@ function general(w: World, war: War, a: Army, ratio: number) {
     + w.armies.filter((x) => side.includes(x.nation) && x.path.at(-1) === p).length * 8
     - w.armies.filter((x) => x.at === p && foes.includes(x.nation)).length * 6
     + (op === 'encircle' ? provinces()[p].n.filter((q) => side.includes(controllerOf(w, q))).length * 14 : 0)
+    + (hot.some((h) => km(h, p) < 250) ? 12 : 0)
     + (p === focus ? 80 : 0) - (focus === undefined ? 0 : km(p, focus) / 25)
     - km(a.at, p) / 40 - (goal === undefined ? 0 : km(p, goal) / 100) + random(w) * 8;
   if (front.length) {
@@ -636,9 +696,18 @@ export function staging(w: World, id: string): number[] {
 }
 const staged = new WeakMap<World, { day: number; sides: Map<string, number[]> }>();
 
+/** Orte der letzten Gefechte, in denen die eigene Seite steht. */
+const hotspots = (w: World, id: string) => {
+  const mine = warsOf(w, id).map((x) => x.id);
+  return [...new Set(w.battles.filter((b) => mine.includes(b.war)).map((b) => b.to))].slice(-8);
+};
+
 /** Schickt eine Armee ohne Landweg an die Front. */
 function deploy(w: World, a: Army): boolean {
-  const posts = [...staging(w, a.nation)].sort((x, y) => km(a.at, x) - km(a.at, y));
+  // Zuerst dorthin, wo gekämpft wird, erst dann nach Entfernung.
+  const hot = hotspots(w, a.nation);
+  const worth = new Map(staging(w, a.nation).map((p) => [p, hot.length ? km(a.at, p) * 0.25 + Math.min(...hot.map((h) => km(h, p))) : km(a.at, p)]));
+  const posts = [...worth.keys()].sort((x, y) => worth.get(x)! - worth.get(y)!);
   if (!posts.length || posts.includes(a.at)) return false;
   const post = posts[a.id % Math.min(3, posts.length)];
   if (!order(w, a, post)) return true;
@@ -679,8 +748,7 @@ export function exhaustion(w: World, war: War, id: string): number {
 }
 
 /** Annahmechance eines Friedensangebots von from an die Gegenseite. */
-export function peaceChance(w: World, war: War, from: string, kind: PeaceKind): { percent: number; reasons: [string, number][] } {
-  const other = enemiesOf(war, from)[0];
+export function peaceChance(w: World, war: War, from: string, kind: PeaceKind, other = enemiesOf(war, from)[0]): { percent: number; reasons: [string, number][] } {
   const gain = occupied(w, other, sideOf(war, from)!);
   const loss = occupied(w, from, sideOf(war, other)!);
   const reasons: [string, number][] = [
@@ -727,6 +795,16 @@ export function makePeace(w: World, war: War, kind: PeaceKind, winner?: string) 
   const names = `${w.nations[war.attackers[0]].name} und ${w.nations[war.defenders[0]].name}`;
   const text = { ceasefire: `Waffenstillstand zwischen ${names}. Die Front bleibt, wo sie ist.`, white: `Frieden zwischen ${names} auf den alten Grenzen.`, annex: `Friedensvertrag zwischen ${names}: ${winner ? w.nations[winner].name : ''} erhält Gebiete.` }[kind];
   report(w, 'krieg', text, [war.attackers[0], war.defenders[0]]);
+}
+
+/** Ein einzelner Staat scheidet aus, der Krieg geht weiter. */
+export function leaveWar(w: World, war: War, id: string) {
+  const foes = enemiesOf(war, id);
+  const side = sideOf(war, id)!;
+  side.splice(side.indexOf(id), 1);
+  delete war.quota[id];
+  if (!warOf(w, id)) w.armies = w.armies.filter((a) => a.nation !== id);
+  for (const f of foes) if (!warBetween(w, id, f)) Object.assign(relation(w, id, f), { war: false, value: -50, base: -25 });
 }
 
 function capitulate(w: World, war: War, loser: string) {

@@ -25,6 +25,32 @@ export function heldLands(w: World): Held[] {
   return [...groups.values()];
 }
 
+export const POLICIES = {
+  rights: { name: 'Mitbestimmung', text: 'Eigene Sprache, Wahlen, Selbstverwaltung.', mood: 22, cost: 0.00015, prestige: 0 },
+  invest: { name: 'Aufbau und Arbeit', text: 'Straßen, Schulen, Betriebe.', mood: 16, cost: 0.0006, prestige: 0 },
+  hard: { name: 'Harte Hand', text: 'Ruhe durch Kontrolle. Hält Aufstände kurz auf, verbittert die Menschen.', mood: -20, cost: 0.0002, prestige: -0.3 },
+} as const;
+export type Policy = keyof typeof POLICIES;
+export const SETTLED = 75;
+export const moodOf = (w: World, origin: string) => w.mood[origin] ?? 42;
+
+/** Wonach sich die Menschen in gehaltenen Gebieten richten: deine Politik. Ab 50 Zielwert werden sie zufrieden. */
+export function moodFactors(w: World, g: Held): { label: string; value: number }[] {
+  const n = w.nations[g.holder];
+  const policy = g.holder === w.player ? w.policies[g.origin] : undefined;
+  return [
+    { label: 'Fremde Herrschaft', value: -12 },
+    { label: 'Stabilität deines Landes', value: (n.stability - 50) * 0.9 },
+    { label: 'Sozialausgaben', value: (n.budget.social - 35) * 0.6 },
+    { label: 'Wirtschaft', value: clamp(n.growth * 3, -12, 12) },
+    { label: 'Krieg', value: warOf(w, g.holder) ? -10 : 0 },
+    { label: 'Beziehung zum alten Staat', value: peek(w, g.origin, g.holder).value * 0.08 },
+    { label: 'Gewöhnung', value: Math.min(8, (w.day - (w.lost[g.origin] ?? w.day)) / 365) },
+    ...(policy ? [{ label: POLICIES[policy].name, value: POLICIES[policy].mood }] : []),
+  ].filter((f) => Math.abs(f.value) >= 0.5);
+}
+export const moodGoal = (w: World, g: Held) => clamp(50 + moodFactors(w, g).reduce((s, f) => s + f.value, 0), 0, 100);
+
 /** Der Aufstand: ein Teil des Landes erklärt sich frei und muss sich gegen den Besatzer behaupten. */
 export function uprising(w: World, g: Held) {
   const holder = w.nations[g.holder];
@@ -39,6 +65,7 @@ export function uprising(w: World, g: Held) {
   if (!canDeclare(w, g.origin, g.holder)) return;
   declareWar(w, g.origin, g.holder, undefined, true);
   const war = warBetween(w, g.origin, g.holder)!;
+  war.uprising = part;
   for (const friend of Object.keys(w.nations)) {
     if (friend === g.holder || friend === g.origin || friend === w.player || warOf(w, friend)) continue;
     const r = peek(w, g.origin, friend);
@@ -86,11 +113,25 @@ export function resistanceMonth(w: World) {
   for (const g of heldLands(w)) {
     const holder = w.nations[g.holder];
     const since = (w.lost[g.origin] ??= w.day);
-    // Die ersten drei Jahre bleibt es ruhig, danach wächst der Unmut langsam.
+    const policy = g.holder === w.player ? w.policies[g.origin] : undefined;
+    if (policy) {
+      holder.treasury -= holder.gdp * POLICIES[policy].cost;
+      holder.prestige = clamp(holder.prestige + POLICIES[policy].prestige, 0, 100);
+    }
+    // Die Stimmung folgt der Politik langsam.
+    const was = moodOf(w, g.origin);
+    const mood = was + (moodGoal(w, g) - was) * 0.04;
+    w.mood[g.origin] = mood;
+    if (was < SETTLED && mood >= SETTLED) {
+      report(w, 'politik', `Die Menschen aus ${w.nations[g.origin].name} sind unter ${holder.name} zufrieden und finden sich damit ab.`, [g.holder, g.origin]);
+      if (g.holder === w.player) mail(w, 'in', 'Innenministerium', 'Zufriedene Gebiete', `In den Gebieten von ${w.nations[g.origin].name} sind die Menschen mit deiner Politik zufrieden. Mit Widerstand ist nicht mehr zu rechnen, solange das so bleibt.`);
+    }
+    // Die ersten drei Jahre bleibt es ruhig. Danach wächst Widerstand nur aus Unzufriedenheit.
     if (w.day - since < 3 * 365) continue;
     const before = w.resistance[g.origin] ?? 0;
-    const now = before + Math.max(0.1, 0.8 + (50 - holder.stability) / 40);
+    const now = Math.max(0, before + (mood < 45 ? (0.4 + (45 - mood) / 12) * (policy === 'hard' ? 0.5 : 1) : -(mood - 40) / 8));
     w.resistance[g.origin] = now;
+    if (mood >= 45) continue;
     if (before < 60 && now >= 60) {
       report(w, 'krise', `Widerstand formiert sich: ${w.nations[g.origin].name} gibt nicht auf.`, [g.holder, g.origin]);
       if (g.holder === w.player) mail(w, 'in', 'Innenministerium', 'Widerstand formiert sich', `In den Gebieten von ${w.nations[g.origin].name} gärt es. Du kannst gegensteuern.`);
@@ -109,5 +150,6 @@ export function resist(w: World, holder: string, origin: string, how: 'crush' | 
   n.treasury -= resistCost(w, holder, how);
   if (how === 'crush') { n.prestige = clamp(n.prestige - 4, 0, 100); shift(w, holder, origin, -8); }
   else shift(w, holder, origin, 8);
+  w.mood[origin] = clamp(moodOf(w, origin) + (how === 'crush' ? -8 : 7), 0, 100);
   w.resistance[origin] = Math.max(0, (w.resistance[origin] ?? 0) - (how === 'crush' ? 40 : 35));
 }

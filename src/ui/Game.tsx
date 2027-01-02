@@ -1,3 +1,4 @@
+import { HandOver, LostLand, PoliticalHelp } from './Help';
 import { NationWars, WedgePanel } from './NationWars';
 import { Ministries } from './Ministries';
 import { Estimate } from './Strategy';
@@ -93,6 +94,9 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
         </section>
       )}
       <NationWars world={world} id={id} send={send} onCountry={onCountry} />
+      {me && !own && <PoliticalHelp world={world} id={id} send={send} />}
+      {me && <HandOver world={world} id={id} send={send} />}
+      {me && <LostLand world={world} id={id} send={send} />}
       {me && !own && <WedgePanel key={id} world={world} id={id} send={send} />}
       {own && <Blocs world={world} send={send} />}
       {own && <StateForm world={world} send={send} />}

@@ -1,8 +1,8 @@
 import { foesOf } from '../sim/war';
 // Heerführung: Überblick über die eigenen Verbände und Neuaufstellung.
-import { composition, done, KINDS, mayRaise, homeBase, raiseCost, type Kind } from '../sim/forces';
-import { mayResearch, pace, PROJECTS, type Project } from '../sim/research';
-import { provinces } from '../sim/geo';
+import { composition, done, KINDS, levelOf, mayRaise, homeBase, raiseCost, type Kind } from '../sim/forces';
+import { costOf, mayResearch, pace, PROJECTS, type Project } from '../sim/research';
+import { TroopPlan } from './TroopPlan';
 import type { Command, World } from '../sim/types';
 
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
@@ -10,7 +10,6 @@ const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 export function Forces({ world, send, onPoint }: { world: World; send: (c: Command) => void; onPoint: (province: number) => void }) {
   const me = world.player!;
   const own = world.armies.filter((a) => a.nation === me);
-  const places = [...new Set(own.map((a) => a.at))];
   const plan = composition(world, me);
   return (
     <div className="forces">
@@ -27,8 +26,7 @@ export function Forces({ world, send, onPoint }: { world: World; send: (c: Comma
           </div>
         );
       })}
-      {places.length > 0 && <small>Standorte (antippen, dann die Marke anklicken):</small>}
-      <div>{places.map((p) => <button key={p} className="link" onClick={() => onPoint(p)}>{provinces()[p].name} ({own.filter((a) => a.at === p).length})</button>)}</div>
+      <TroopPlan world={world} send={send} onPoint={onPoint} />
     </div>
   );
 }
@@ -46,8 +44,8 @@ export function Research({ world, send }: { world: World; send: (c: Command) => 
         const active = r.active === p;
         return (
           <div key={p} className="recruit">
-            <span><b>{PROJECTS[p].name}</b><small>{why ?? PROJECTS[p].text}</small>{active && <progress max={PROJECTS[p].cost} value={r.progress} />}</span>
-            <button disabled={!!why || active} onClick={() => send({ type: 'research', project: p })}>{active ? 'läuft' : 'Forschen'}<small>{done(world, me, p) ? '✓' : speed > 0 ? `${Math.ceil((PROJECTS[p].cost - (active ? r.progress : 0)) / speed)} Mon.` : 'kein Etat'}</small></button>
+            <span><b>{PROJECTS[p].name}{levelOf(world, me, p) ? ` · Stufe ${levelOf(world, me, p)}` : ''}</b><small>{why ?? PROJECTS[p].text}</small>{active && <progress max={costOf(world, me, p)} value={r.progress} />}</span>
+            <button disabled={!!why || active} onClick={() => send({ type: 'research', project: p })}>{active ? 'läuft' : levelOf(world, me, p) ? 'Nächste Stufe' : 'Forschen'}<small>{why && done(world, me, p) ? '✓' : speed > 0 ? `${Math.ceil((costOf(world, me, p) - (active ? r.progress : 0)) / speed)} Mon.` : 'kein Etat'}</small></button>
           </div>
         );
       })}

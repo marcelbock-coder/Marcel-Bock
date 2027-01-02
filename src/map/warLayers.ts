@@ -80,7 +80,10 @@ export function warMap(w: World | null, selected: number[]): WarMap {
         selected: group.some((a) => selected.includes(a.id)) ? 1 : 0, fighting: group.some((a) => a.fighting) ? 1 : 0,
       },
     });
-    const targets = new Set(group.flatMap((a) => (a.strike !== undefined ? [a.strike] : a.path.length ? [a.path.at(-1)!] : [])));
+    const targets = new Set(group.flatMap((a) => (a.sea && a.path.length ? [] : a.strike !== undefined ? [a.strike] : a.path.length ? [a.path.at(-1)!] : [])));
+    for (const line of new Map(group.filter((a) => a.sea && a.path.length).map((a) => [a.path.at(-1)!, a.sea!])).values()) {
+      arrows.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: line }, properties: { color: tone } });
+    }
     for (const t of targets) {
       const q = provinces()[t];
       arrows.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[p.x, p.y], [q.x, q.y]] }, properties: { color: tone } });

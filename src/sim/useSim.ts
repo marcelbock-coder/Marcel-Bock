@@ -122,6 +122,8 @@ export function useSim() {
       saved.dead ??= {};
       saved.laws ??= [];
       saved.wedges ??= {};
+      saved.mood ??= {};
+      saved.policies ??= {};
       saved.upgrades ??= {};
       saved.sieges ??= {};
       saved.tactics ??= {};

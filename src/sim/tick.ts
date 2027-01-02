@@ -1,3 +1,5 @@
+import { handOver, negotiate, politic, reclaim } from './help';
+import { assign } from './war';
 import { offerHelp } from './diplomacy';
 import { PEACE_WAIT, peaceWait } from './war';
 import { drive, wedgeMonth } from './wedge';
@@ -150,6 +152,16 @@ function run(w: World, c: Command) {
   if (c.type === 'expel') { motion(w, player, c.bloc, c.target); return; }
   if (c.type === 'wedge') { drive(w, player, c.bloc, c.target, c.how); return; }
   if (c.type === 'offer') { const war = w.wars.find((x) => x.id === c.war); if (war) offerHelp(w, war, player, c.friend, c.how); return; }
+  if (c.type === 'politic') { politic(w, player, c.target, c.how); return; }
+  if (c.type === 'reclaim') { reclaim(w, player, c.origin, c.holder, c.how); return; }
+  if (c.type === 'rebels') { const war = w.wars.find((x) => x.id === c.war); if (war) negotiate(w, war, player, c.deal); return; }
+  if (c.type === 'policy') { if (c.policy) w.policies[c.origin] = c.policy; else delete w.policies[c.origin]; return; }
+  if (c.type === 'handover') { handOver(w, player, c.origin, c.to); return; }
+  if (c.type === 'assign') {
+    const why = assign(w, player, c.plan);
+    if (why) w.news.push({ day: w.day, kind: 'krieg', text: why, ids: [player] });
+    return;
+  }
   if (c.type === 'measure') { enact(w, player, c.key); return; }
   if (c.type === 'upgrade') { upgrade(w, player, c.province, c.upgrade); return; }
   if (c.type === 'tactic') { w.tactics[c.province] = c.tactic; return; }

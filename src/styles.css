@@ -181,3 +181,4 @@ button:disabled { opacity: .45; cursor: default; }
 .recruit.advised { border-left: 2px solid var(--gold); padding-left: 6px; }
 .nation-war { border-left: 2px solid var(--gold); padding-left: 8px; margin-bottom: 8px; }
 .nation-war .link { margin-right: 6px; }
+.troop-list { max-height: 320px; overflow-y: auto; display: grid; gap: 4px; }

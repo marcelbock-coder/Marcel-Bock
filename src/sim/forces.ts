@@ -15,6 +15,8 @@ export const hasNukes = (w: World, id: string) =>
   (w.epoch === 2026 && ['USA', 'RUS', 'CHN', 'GBR', 'FRA', 'IND', 'PAK', 'PRK', 'ISR'].includes(id)) || w.nukes.includes(id);
 
 export const done = (w: World, id: string, project: string) => w.research[id]?.done.includes(project) ?? false;
+/** Erreichte Stufe eines Projekts; alte Spielstände kennen nur erledigt oder nicht. */
+export const levelOf = (w: World, id: string, project: string) => w.research[id]?.level?.[project] ?? (done(w, id, project) ? 1 : 0);
 const coastal = (id: string) => coreOf(id).some((p) => provinces()[p].c);
 export const armyCount = (military: number) => clamp(Math.round(Math.sqrt(military) / 7), 1, 20);
 
@@ -37,7 +39,7 @@ export function power(w: World, a: Army): number {
   const tech = w.nations[a.nation].tech;
   const base = a.kind === 'robot' ? 0.5 + tech / 40 : 0.6 + tech / 70;
   const project = { land: 'weapons', sea: 'navy', air: 'aviation', robot: 'robotics' }[a.kind];
-  return (a.strength / 100) * base * a.supply * (done(w, a.nation, project) ? 1.25 : 1);
+  return (a.strength / 100) * base * a.supply * (1 + 0.25 * levelOf(w, a.nation, project));
 }
 
 export const marches = (a: Army) => a.kind === 'land' || a.kind === 'robot';

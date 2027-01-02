@@ -1,7 +1,7 @@
 import { LIMIT, mayIntegrate, stepCost, STEPS, zones } from '../sim/integrate';
 import { regionName } from '../sim/peace';
 import { formatDay } from '../sim/calendar';
-import { heldLands, resistCost } from '../sim/resistance';
+import { heldLands, moodFactors, moodGoal, moodOf, POLICIES, resistCost, type Policy } from '../sim/resistance';
 import { approval, nameOptions, ready } from '../sim/names';
 import type { Command, World } from '../sim/types';
 
@@ -70,15 +70,21 @@ export function Unrest({ world, send }: { world: World; send: (c: Command) => vo
   if (!held.length) return null;
   return (
     <section className="blocs">
-      <h3>Widerstand</h3>
+      <h3>Gehaltene Gebiete</h3>
       {held.map((g) => (
         <div key={g.origin} className="option">
-          <div>{world.nations[g.origin].name} ({g.land.length} Regionen): <strong>{Math.min(100, Math.round(world.resistance[g.origin] ?? 0))} %</strong></div>
+          <div>{world.nations[g.origin].name} ({g.land.length} Regionen), Widerstand <strong>{Math.min(100, Math.round(world.resistance[g.origin] ?? 0))} %</strong></div>
+          <div title={moodFactors(world, g).map((f) => `${f.label}: ${f.value > 0 ? '+' : ''}${Math.round(f.value)}`).join('\n')}>Zufriedenheit <strong className={moodOf(world, g.origin) >= 45 ? 'good' : 'bad'}>{Math.round(moodOf(world, g.origin))} %</strong> <small>{moodGoal(world, g) > moodOf(world, g.origin) + 1 ? 'steigt' : moodGoal(world, g) < moodOf(world, g.origin) - 1 ? 'sinkt' : 'stabil'} (Ziel {Math.round(moodGoal(world, g))} %)</small></div>
+          <select aria-label={`Politik in ${world.nations[g.origin].name}`} value={world.policies[g.origin] ?? ''} onChange={(e) => send({ type: 'policy', origin: g.origin, policy: (e.target.value || null) as Policy | null })}>
+            <option value="">Keine besondere Politik</option>
+            {(Object.keys(POLICIES) as Policy[]).map((k) => <option key={k} value={k}>{POLICIES[k].name} ({bn(world.nations[me].gdp * POLICIES[k].cost)} im Monat)</option>)}
+          </select>
+          {world.policies[g.origin] && <small>{POLICIES[world.policies[g.origin]].text}</small>}
           <button onClick={() => send({ type: 'resist', target: g.origin, how: 'crush' })}>Niederschlagen ({bn(resistCost(world, me, 'crush'))}, Ansehen sinkt)</button>
           <button onClick={() => send({ type: 'resist', target: g.origin, how: 'concede' })}>Zugeständnisse ({bn(resistCost(world, me, 'concede'))})</button>
         </div>
       ))}
-      <small>Nach drei ruhigen Jahren wächst der Widerstand. Ab 100 % droht ein Aufstand, dann muss das Land sich freikämpfen.</small>
+      <small>Widerstand wächst nur, wenn die Zufriedenheit unter 45 % liegt, und frühestens nach drei Jahren. Ab 75 % finden sich die Menschen ab. Bei 100 % Widerstand droht ein Aufstand.</small>
     </section>
   );
 }

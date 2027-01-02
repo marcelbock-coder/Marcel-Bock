@@ -1,20 +1,23 @@
+import { peaceWait } from '../sim/war';
 import { useState } from 'react';
 import { conquered, freeable, mayTakeAll, regionName, STATUS, termsChance, type Status, type Terms } from '../sim/peace';
 import type { Command, War, World } from '../sim/types';
 
-export function Negotiation({ world, war, send }: { world: World; war: War; send: (c: Command) => void }) {
+export function Negotiation({ world, war, target, send }: { world: World; war: War; target?: string; send: (c: Command) => void }) {
   const me = world.player!;
-  const [terms, setTerms] = useState<Terms>({ scope: 'held', regions: [], status: 'annex', spoils: 'conqueror' });
-  const held = conquered(world, war, me);
-  const all = mayTakeAll(world, war, me);
-  const enemy = (war.attackers.includes(me) ? war.defenders : war.attackers)[0];
+  const [choice, setTerms] = useState<Terms>({ scope: 'held', regions: [], status: 'annex', spoils: 'conqueror' });
+  const terms: Terms = { ...choice, target };
+  const held = conquered(world, war, me, target);
+  const all = mayTakeAll(world, war, me, target);
+  const enemy = target ?? (war.attackers.includes(me) ? war.defenders : war.attackers)[0];
+  const name = world.nations[enemy].name;
   const allies = (war.attackers.includes(me) ? war.attackers : war.defenders).length > 1;
   const chance = termsChance(world, war, me, terms);
   const set = (patch: Partial<Terms>) => setTerms({ ...terms, ...patch });
   const nothing = terms.scope !== 'all' && (terms.scope === 'chosen' ? !held.some((p) => terms.regions.includes(p)) : !held.length);
   return (
     <div className="terms">
-      <b>Friedensbedingungen</b>
+      <b>Bedingungen für {name}</b>
       <select aria-label="Umfang" value={terms.scope} onChange={(e) => set({ scope: e.target.value as Terms['scope'], regions: held })}>
         <option value="held">Alle besetzten Gebiete ({held.length})</option>
         <option value="chosen">Nur ausgewählte Gebiete</option>
@@ -39,8 +42,8 @@ export function Negotiation({ world, war, send }: { world: World; war: War; send
           {held.some((p) => freeable(world, war, me, p)) && <option value="free">Alte Staaten befreien, Rest wie erobert</option>}
         </select>
       )}
-      <button disabled={nothing && !war.surrender} title={chance.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'terms', war: war.id, terms })}>
-        {war.surrender ? `Frieden mit ${world.nations[enemy].name} schließen` : `Forderung stellen (${chance.percent} %)`}
+      <button disabled={(nothing || peaceWait(world, war) > 0) && !war.surrender} title={chance.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'terms', war: war.id, terms })}>
+        {war.surrender ? `Frieden mit ${name} schließen` : `Von ${name} fordern (${chance.percent} %)`}
       </button>
     </div>
   );

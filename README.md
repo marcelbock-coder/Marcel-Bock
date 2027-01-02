@@ -78,6 +78,16 @@ humanitäre Hilfe anbieten. Nach einem abgelehnten Friedensangebot ruhen die Ges
 **Keile:** Fremde Bündnismitglieder lassen sich entfremden. Ab 50 % Abstand bleiben sie im Bündnisfall draußen, ab 85 %
 können sie austreten.
 
+**Seewege:** Schiffe fahren nur über Wasser. Bosporus, Suez, Panama und Nord-Ostsee-Kanal sind offen, wenn der Anrainer
+Partner oder Kriegsgegner ist, sonst geht es außen herum (Netz: `scripts/build-sea.mjs`).
+
+**Gehaltene Gebiete:** Widerstand entsteht nur aus Unzufriedenheit mit der Politik; zufriedene Menschen finden sich ab.
+Mit Rebellen lässt sich verhandeln, verlorenes Land zurückfordern oder zurückerobern, auch für andere.
+
+**Truppenverteilung:** Unter „Kriege“ steht jeder Verband mit Ort; je Frontabschnitt lässt sich die Anzahl festlegen.
+
+**Forschung:** Militärprojekte haben Stufen; nach zehn Jahren ist die nächste möglich.
+
 **Metropolen:** Große Städte bringen Vorteile, lassen sich ausbauen und müssen im Krieg erkämpft werden (einschließen,
 vorrücken oder stürmen).
 

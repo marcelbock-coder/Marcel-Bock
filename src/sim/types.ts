@@ -1,3 +1,5 @@
+import type { Deal, Politic } from './help';
+import type { Policy } from './resistance';
 import type { Wedge } from './wedge';
 import type { Tactic, Upgrade } from './metros';
 import type { Surge } from './surge';
@@ -70,13 +72,14 @@ export interface Army {
   at: number; // Provinz
   strength: number; // 0..100, entspricht bis zu 10 000 Soldaten
   path: number[];
+  sea?: [number, number][]; // Kurs über See, nur zur Anzeige
   wait: number; // Tage bis zur nächsten Provinz
   manual: boolean; // folgt dem Befehl des Spielers statt den Generälen
   supply: number; // 0..1
   fighting: boolean;
 }
 export interface Dead { day: number; origin: string }
-export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; civil?: string; liberate?: string; // Befreiungskrieg für diesen Staat
+export interface War { id: number; attackers: string[]; defenders: string[]; start: number; losses: Record<string, number>; quota: Record<string, number>; old?: boolean; civil?: string; uprising?: number[]; liberate?: string; // Befreiungskrieg für diesen Staat
   surrender?: string; // Kapitulation: Der Spieler diktiert noch die Bedingungen
   asked?: Record<string, number>; aid?: Record<string, number>; plan?: Record<string, Plan> }
 export type PeaceKind = 'ceasefire' | 'white' | 'annex';
@@ -107,7 +110,7 @@ export interface World {
   left: Record<string, number>; // Austrittstag je Staat und Bündnis
   tributes: { from: string; to: string; share: number; until: number }[];
   nukes: string[]; // Staaten, die Atomwaffen erst im Spiel entwickelt haben
-  research: Record<string, { active: string | null; progress: number; done: string[] }>;
+  research: Record<string, { active: string | null; progress: number; done: string[]; level?: Record<string, number>; at?: Record<string, number> }>;
   pledges: Record<string, string[]>; // zugesagte Hilfe je "Angreifer>Ziel"
   capitals: Record<string, number>; // Sitz von Rebellen
   lost: Record<string, number>; // seit wann ein Staat Land verloren hat
@@ -116,6 +119,9 @@ export interface World {
   dead: Record<number, Dead>;
   /** Abstand eines Mitglieds zu seinem Bündnis, `Bündnis|Staat` → 0 bis 100. */
   wedges: Record<string, number>;
+  /** Zufriedenheit in gehaltenen Gebieten (0 bis 100) und die Politik dort, je Herkunftsland. */
+  mood: Record<string, number>;
+  policies: Record<string, Policy>;
   /** Geltende Gesetze der eigenen Regierung. */
   laws: string[];
   /** Ausbau der Metropolen, laufende Stadtkämpfe und gewählte Kampfweise, je Region. */
@@ -157,6 +163,12 @@ export type Command =
   | { type: 'dissolve'; bloc: string }
   | { type: 'expel'; bloc: string; target: string }
   | { type: 'measure'; key: string }
+  | { type: 'politic'; target: string; how: Politic }
+  | { type: 'reclaim'; origin: string; holder: string; how: 'demand' | 'war' }
+  | { type: 'rebels'; war: number; deal: Deal }
+  | { type: 'policy'; origin: string; policy: Policy | null }
+  | { type: 'handover'; origin: string; to: string[] }
+  | { type: 'assign'; plan: Record<number, number> }
   | { type: 'wedge'; bloc: string; target: string; how: Wedge }
   | { type: 'offer'; war: number; friend: string; how: 'troops' | 'aid' | 'relief' }
   | { type: 'upgrade'; province: number; upgrade: Upgrade }

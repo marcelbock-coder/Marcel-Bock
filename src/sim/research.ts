@@ -1,7 +1,8 @@
 import { lawSum } from './measures';
 import { cityStanding } from './metros';
 // Forschung: Ein Projekt zur Zeit; im Krieg geht es schneller, und es wirkt sofort auf dem Feld.
-import { done, hasNukes } from './forces';
+import { done, hasNukes, levelOf } from './forces';
+import { formatDay } from './calendar';
 import { mail } from './mail';
 import { report } from './actions';
 import { clamp } from './relations';
@@ -20,8 +21,16 @@ export type Project = keyof typeof PROJECTS;
 
 export const researchOf = (w: World, id: string) => (w.research[id] ??= { active: null, progress: 0, done: [] });
 
+/** Militärprojekte veralten: Nach zehn Jahren ist die nächste Stufe möglich. */
+export const RENEW = 3650;
+export const nextStage = (w: World, id: string, p: Project) => (w.research[id]?.at?.[p] ?? 0) + RENEW;
+export const costOf = (w: World, id: string, p: Project) => Math.round(PROJECTS[p].cost * (1 + 0.5 * levelOf(w, id, p)));
+
 export function mayResearch(w: World, id: string, p: Project): string | null {
-  if (done(w, id, p)) return 'Abgeschlossen.';
+  if (done(w, id, p)) {
+    if (p === 'nuclear') return 'Abgeschlossen.';
+    if (w.day < nextStage(w, id, p)) return `Stufe ${levelOf(w, id, p)} erreicht. Nächste Stufe ab ${formatDay(nextStage(w, id, p))}.`;
+  }
   if (p === 'robotics' && w.epoch === 1936) return 'Noch nicht denkbar.';
   if (p === 'nuclear' && hasNukes(w, id)) return 'Du hast bereits Atomwaffen.';
   if (p === 'nuclear' && w.nations[id].tech < 60) return 'Technik mindestens 60.';
@@ -51,8 +60,10 @@ export function researchMonth(w: World) {
     if (!r.active) continue;
     r.progress += pace(w, id);
     const p = r.active as Project;
-    if (r.progress < PROJECTS[p].cost) continue;
-    r.done.push(p);
+    if (r.progress < costOf(w, id, p)) continue;
+    (r.level ??= {})[p] = levelOf(w, id, p) + 1;
+    (r.at ??= {})[p] = w.day;
+    if (!r.done.includes(p)) r.done.push(p);
     r.active = null;
     r.progress = 0;
     w.nations[id].tech = clamp(w.nations[id].tech + 3, 0, 100);
@@ -60,6 +71,6 @@ export function researchMonth(w: World) {
       w.nukes.push(id);
       report(w, 'krise', `${w.nations[id].name} verfügt jetzt über Atomwaffen.`, [id]);
     }
-    if (id === w.player) mail(w, 'in', 'Forschung', `${PROJECTS[p].name} abgeschlossen`, `${PROJECTS[p].text} Wähle unter „Kriege“ das nächste Projekt.`);
+    if (id === w.player) mail(w, 'in', 'Forschung', `${PROJECTS[p].name} abgeschlossen (Stufe ${r.level[p]})`, `${PROJECTS[p].text}${p === 'nuclear' ? '' : ' In zehn Jahren ist die nächste Stufe möglich.'} Wähle unter „Kriege“ das nächste Projekt.`);
   }
 }
