@@ -1,3 +1,4 @@
+import { peaceWait } from '../sim/war';
 import { Surges, Zones } from './Extra';
 import { Campaign } from './Strategy';
 import { alliedAdvice } from '../sim/advice';
@@ -131,8 +132,9 @@ export function Wars({ world, send, onCountry, onShow, front }: { world: World; 
               <div className="actions">
                 {own[0] === world.player ? PEACE.map(([kind, label]) => {
                   const c = peaceChance(world, war, world.player!, kind);
-                  return <button key={kind} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'peace', war: war.id, kind })}>{label} ({c.percent} %)</button>;
+                  return <button key={kind} disabled={peaceWait(world, war) > 0} title={c.reasons.map(([l, v]) => `${l}: ${v > 0 ? '+' : ''}${v}`).join('\n')} onClick={() => send({ type: 'peace', war: war.id, kind })}>{label} ({c.percent} %)</button>;
                 }).concat(<Negotiation key="terms" world={world} war={war} send={send} />) : <small>Über den Frieden entscheidet {world.nations[own[0]].name}.</small>}
+                {peaceWait(world, war) > 0 && <small>Angebot abgelehnt. Neue Verhandlungen in {peaceWait(world, war)} Tagen.</small>}
                 <small>Eigene Marke auf der Karte anklicken, Anzahl wählen, dann das Ziel.</small>
               </div>
             )}

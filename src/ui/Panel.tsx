@@ -9,9 +9,9 @@ import { citiesOf, countries, inWikidata, sitesNear, stateInfo, type City } from
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const people = (n: number) => (n >= 1e6 ? `${num.format(n / 1e6)} Mio.` : num.format(n));
 
-interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void; newGovernment?: number | null; members?: Record<string, string[]>; ownBlocs?: World['ownBlocs']; name?: string; pop?: number; children?: ReactNode }
+interface Props { countryId: string; city: City | null; onCity: (c: City) => void; onCountry: (id: string) => void; onClose: () => void; newGovernment?: number | null; members?: Record<string, string[]>; ownBlocs?: World['ownBlocs']; name?: string; pop?: number; children?: ReactNode; cityExtra?: ReactNode }
 
-export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, members, ownBlocs, name, pop, children }: Props) {
+export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernment, members, ownBlocs, name, pop, children, cityExtra }: Props) {
   const country = countries.get(countryId);
   // 1936 gibt es eine eigene Liste; heutige Quellen gelten dafür nicht.
   const then = epoch() === 1936;
@@ -24,6 +24,7 @@ export function Panel({ countryId, city, onCity, onCountry, onClose, newGovernme
         <h2>{city.name}</h2>
         {country && <button className="link" onClick={() => onCountry(countryId)}>{country.name}</button>}
         <dl><dt>Einwohner</dt><dd>{people(city.pop)}</dd><dt>Rang</dt><dd>{city.capital ? 'Hauptstadt' : 'Stadt'}</dd></dl>
+        {cityExtra}
         <h3>Schlüsselobjekte im Umkreis von 40 km</h3>
         {sites.length ? <ul>{sites.map((s, i) => <li key={i}><span className="tag">{s.kind}</span> {s.name}</li>)}</ul> : <p className="muted">Keine Häfen oder Flughäfen erfasst.</p>}
       </aside>

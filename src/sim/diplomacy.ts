@@ -44,6 +44,30 @@ export function aidFriend(w: World, war: War, me: string, friend: string, how: '
   return true;
 }
 
+/** Von sich aus Hilfe anbieten: Das Land entscheidet, ob es sie will. */
+export type Offer = 'troops' | 'aid' | 'relief';
+export const offerWait = (w: World, friend: string) => Math.max(0, (w.treaties[`offer|${friend}`] ?? -999) + 60 - w.day);
+export function offerChance(w: World, me: string, friend: string, how: Offer): number {
+  const r = peek(w, me, friend);
+  return Math.round(clamp({ troops: 45, aid: 70, relief: 85 }[how] + r.value * 0.8 + (r.pact ? 25 : 0), 5, 98));
+}
+export function offerHelp(w: World, war: War, me: string, friend: string, how: Offer): boolean {
+  if (offerWait(w, friend) > 0 || !mayJoin(w, war, me, friend)) return false;
+  w.treaties[`offer|${friend}`] = w.day;
+  const ok = random(w) * 100 < offerChance(w, me, friend, how);
+  const n = w.nations[friend];
+  const what = { troops: 'den Kriegsbeitritt', aid: 'die Waffenhilfe', relief: 'die humanitäre Hilfe' }[how];
+  if (!ok) shift(w, me, friend, 2);
+  else if (how === 'relief') {
+    w.nations[me].treasury -= w.nations[me].gdp * 0.001;
+    n.stability = clamp(n.stability + 4, 0, 100);
+    w.nations[me].prestige = clamp(w.nations[me].prestige + 1, 0, 100);
+    shift(w, me, friend, 10);
+  } else aidFriend(w, war, me, friend, how);
+  mail(w, 'aus', friend, ok ? 'Hilfe angenommen' : 'Hilfe abgelehnt', ok ? `${n.name} nimmt ${what} dankbar an.` : `${n.name} lehnt ${what} ab, dankt aber für das Angebot.`, { other: friend });
+  return ok;
+}
+
 // ---------- Zusagen vor dem Krieg ----------
 
 export function pledgeChance(w: World, me: string, friend: string, target: string): number {

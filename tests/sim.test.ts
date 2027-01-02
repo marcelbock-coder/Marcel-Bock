@@ -1,8 +1,9 @@
 import { dissolve, leaderOf, motion } from '../src/sim/blocs';
+import { METROS, storm } from '../src/sim/metros';
 import { contaminate, falloutMonth, neighborsOfZone, seize, SETTLE_AFTER, zones } from '../src/sim/fallout';
 import { ZONE_CARDS } from '../src/sim/zoneCards';
 import { attackFactor, maySurge, startSurge, surgeOf } from '../src/sim/surge';
-import { capital } from '../src/sim/war';
+import { capital, defendersOf, peaceWait } from '../src/sim/war';
 import { distribute } from '../src/sim/transfer';
 import { answerMail, askPledge, callsFor, diplomacyMonth, found, aidFriend, pruneMails } from '../src/sim/diplomacy';
 import { integrate, integrationMonth, mayIntegrate } from '../src/sim/integrate';
@@ -937,5 +938,71 @@ describe('Bündnisregeln', () => {
     command(w, { type: 'action', target: 'POL', kind: 'endPact' });
     expect(w.blocs.nato).not.toContain('DEU');
     expect(w.mails.some((m) => m.title === 'Bündnisbruch')).toBe(true);
+  });
+});
+
+describe('Ministerien und Metropolen', () => {
+  it('Wehrpflicht vergrößert Personal und Armee, Abschaffen nimmt es zurück', () => {
+    const w = make(1, 'DEU');
+    const { manpower, military, stability } = w.nations.DEU;
+    command(w, { type: 'measure', key: 'draft' });
+    expect(w.nations.DEU.manpower).toBeGreaterThan(manpower * 2.9);
+    expect(w.nations.DEU.military).toBeGreaterThan(military * 1.5);
+    expect(w.nations.DEU.stability).toBeLessThan(stability);
+    for (let i = 0; i < 365; i++) step(w);
+    expect(w.nations.DEU.military).toBeGreaterThan(military * 1.4);
+    command(w, { type: 'measure', key: 'draft' });
+    expect(w.laws).toEqual([]);
+  });
+  it('Rüstungspaket wirkt sofort und erst nach einem Jahr wieder', () => {
+    const w = make(1, 'POL');
+    const before = w.nations.POL.military;
+    command(w, { type: 'measure', key: 'arms' });
+    expect(w.nations.POL.military).toBeCloseTo(before * 1.25);
+    command(w, { type: 'measure', key: 'arms' });
+    expect(w.nations.POL.military).toBeCloseTo(before * 1.25);
+  });
+  it('eine Metropole fällt erst nach Tagen, der Sturm geht schneller', () => {
+    const days = (tactic: 'ring' | 'sturm') => {
+      const w = make(1, 'DEU');
+      const minsk = METROS.find((m) => m.name === 'Minsk')!;
+      w.tactics[minsk.p] = tactic;
+      let n = 0;
+      while (!storm(w, minsk.p, 'DEU', true).fallen) { w.day++; n++; }
+      return n;
+    };
+    expect(days('sturm')).toBeLessThan(days('ring'));
+    expect(days('sturm')).toBeGreaterThan(3);
+  });
+});
+
+describe('Hilfe, Frieden und Keile', () => {
+  it('Friedensangebote lassen sich nicht spammen', () => {
+    const w = make(1, 'RUS');
+    const war = w.wars.find((x) => x.attackers[0] === 'RUS')!;
+    w.treaties[`peace|${war.id}`] = w.day;
+    for (let i = 0; i < 200; i++) command(w, { type: 'peace', war: war.id, kind: 'ceasefire' });
+    expect(w.wars).toContain(war);
+    expect(peaceWait(w, war)).toBe(60);
+  });
+  it('angebotene Hilfe stärkt die Beziehung und hat eine Wartezeit', () => {
+    const w = make(1, 'POL');
+    const war = w.wars.find((x) => x.defenders.includes('UKR'))!;
+    relation(w, 'POL', 'UKR').value = 60;
+    command(w, { type: 'offer', war: war.id, friend: 'UKR', how: 'relief' });
+    expect(peek(w, 'POL', 'UKR').value).toBeGreaterThan(60);
+    const after = peek(w, 'POL', 'UKR').value;
+    command(w, { type: 'offer', war: war.id, friend: 'UKR', how: 'relief' });
+    expect(peek(w, 'POL', 'UKR').value).toBe(after);
+  });
+  it('ein Keil hält ein Mitglied aus dem Bündnisfall heraus', () => {
+    const w = make(1, 'RUS');
+    expect(defendersOf(w, 'RUS', 'EST')).toContain('HUN');
+    w.wedges['nato|HUN'] = 60;
+    expect(defendersOf(w, 'RUS', 'EST')).not.toContain('HUN');
+    const before = w.wedges['nato|HUN'];
+    command(w, { type: 'wedge', bloc: 'nato', target: 'HUN', how: 'offer' });
+    expect(w.treaties['wedge|HUN']).toBe(w.day);
+    expect(w.wedges['nato|HUN']).toBeGreaterThanOrEqual(before);
   });
 });

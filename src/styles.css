@@ -177,3 +177,7 @@ button:disabled { opacity: .45; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .bell.ring svg { animation: none; } }
 @media (max-width: 1100px) { .bell { top: 112px; } }
 @media (max-width: 700px) { .bell { top: 214px; } }
+.ministries { display: grid; gap: 2px; margin-bottom: 10px; }
+.recruit.advised { border-left: 2px solid var(--gold); padding-left: 6px; }
+.nation-war { border-left: 2px solid var(--gold); padding-left: 8px; margin-bottom: 8px; }
+.nation-war .link { margin-right: 6px; }

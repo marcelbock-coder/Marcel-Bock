@@ -1,3 +1,5 @@
+import { lawFactor, lawSum } from './measures';
+import { cityStanding } from './metros';
 import { rules } from './levels';
 import { clamp, partners } from './relations';
 import { exhaustion, warOf } from './war';
@@ -24,13 +26,16 @@ function update(w: World, n: Nation, links: [string, Relation][]) {
   const cover = Math.min(0.85, trading * 0.17);
   const shortage = (gap(n.energy) + gap(n.materials)) * (1 - cover);
   const b = n.budget;
+  const cities = cityStanding(w, n.id);
   const catchUp = clamp((60 - n.tech) / 25, -0.5, 1.5);
   const debt = Math.max(0, -n.treasury / n.gdp);
 
   n.growthFactors = [
     { label: 'Grundwachstum', value: 1 + catchUp },
-    { label: 'Investitionen in Industrie', value: (b.industry - 25) * 0.04 },
-    { label: 'Forschung', value: (b.research - 15) * 0.02 },
+    { label: 'Investitionen in Industrie', value: (b.industry - 25) * 0.08 },
+    { label: 'Gesetze', value: lawSum(w, n.id, 'growth') },
+    { label: 'Metropolen', value: cities.built('industrie') * 0.25 + cities.role('industrie') * 0.2 - cities.lost.length * 0.8 },
+    { label: 'Forschung', value: (b.research - 15) * 0.04 },
     { label: 'Handel', value: Math.min(1, trading * 0.12) },
     { label: 'Sanktionen', value: -sanctions },
     { label: 'Engpässe', value: -shortage * 2 },
@@ -45,7 +50,7 @@ function update(w: World, n: Nation, links: [string, Relation][]) {
 
   // Haushalt: Ausgaben über 100 % des Plans erzeugen Schulden.
   const spent = b.industry + b.social + b.military + b.research;
-  n.treasury += (n.gdp * 0.2 * (100 * rules(w, n.id).income - spent)) / 100 / 12 - (debt * n.gdp * 0.03) / 12;
+  n.treasury += (n.gdp * 0.2 * (100 * (rules(w, n.id).income + lawSum(w, n.id, 'income')) - spent)) / 100 / 12 - (debt * n.gdp * 0.03) / 12;
   n.treasury = Math.max(n.treasury, -n.gdp * 1.5);
   if (n.treasury > n.gdp * 0.3) n.treasury = n.gdp * 0.3;
 
@@ -53,15 +58,17 @@ function update(w: World, n: Nation, links: [string, Relation][]) {
   n.energy.use = n.materials.use = n.industry;
   n.energy.out *= 1 + (b.industry * 0.00004 + b.research * 0.00005);
   n.materials.out *= 1 + b.industry * 0.00006;
-  n.tech = clamp(n.tech + (b.research - 8) * 0.008 * (1 - n.tech / 110), 0, 100);
-  const strength = ((n.gdp / 1000) * b.military) / 15;
-  n.military += (strength - n.military) * 0.02;
-  n.manpower = Math.round(n.pop * (war ? 0.012 : 0.004));
+  n.tech = clamp(n.tech + (b.research - 8) * 0.014 * (1 - n.tech / 110) + lawSum(w, n.id, 'tech'), 0, 100);
+  const strength = (((n.gdp / 1000) * b.military) / 15) * lawFactor(w, n.id, 'military');
+  n.military += (strength - n.military) * 0.05;
+  n.manpower = Math.round(n.pop * (war ? 0.012 : 0.004) * lawFactor(w, n.id, 'manpower'));
 
   n.stabilityFactors = [
     { label: 'Grundvertrauen', value: n.trust },
     { label: 'Wirtschaftslage', value: clamp(n.growth * 4, -20, 16) },
-    { label: 'Sozialausgaben', value: (b.social - 35) * 0.5 },
+    { label: 'Sozialausgaben', value: (b.social - 35) * 0.7 },
+    { label: 'Gesetze', value: lawSum(w, n.id, 'stability') },
+    { label: 'Verlorene Metropolen', value: -cities.lost.length * 4 },
     { label: 'Versorgungslücken', value: -shortage * 15 },
     { label: 'Sanktionen', value: -sanctions * 3 },
     { label: 'Krieg', value: war ? -5 - weary * 0.2 : 0 },

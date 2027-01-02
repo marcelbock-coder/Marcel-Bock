@@ -1,3 +1,4 @@
+import { MetroPanel } from './City';
 import { Hud } from './Hud';
 import { allBlocs } from '../sim/blocs';
 import { useMemo, useState } from 'react';
@@ -121,7 +122,8 @@ export function App() {
       {noStreets && level === 3 && <div className="notice">Straßenkarte nicht erreichbar. Bitte Internetverbindung prüfen.</div>}
       {countryId && countries.has(countryId) && (
         <Panel countryId={countryId} city={city} onCity={openCity} onCountry={openCountry} onClose={() => { setCountry(null); setCity(null); }}
-          newGovernment={world?.nations[countryId]?.newGovernment} members={world?.blocs} ownBlocs={world?.ownBlocs} name={world?.nations[countryId]?.name} pop={world?.nations[countryId]?.pop}>
+          newGovernment={world?.nations[countryId]?.newGovernment} members={world?.blocs} ownBlocs={world?.ownBlocs} name={world?.nations[countryId]?.name} pop={world?.nations[countryId]?.pop}
+          cityExtra={world && city ? <MetroPanel world={world} name={city.name} send={sim.send} /> : null}>
           {world?.nations[countryId] && <NationView world={world} id={countryId} send={sim.send} onCountry={openCountry} />}
         </Panel>
       )}

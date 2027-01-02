@@ -69,6 +69,18 @@ wer 90 Tage nicht entscheidet, verliert Vertrauen.
 **Bündnisregeln:** Der Anführer kann ein Bündnis auflösen. Jedes Mitglied kann einen Ausschluss beantragen (zwei Drittel
 nötig). Bündnisbruch (Angriff, gekündigter Pakt, enttarnte Sabotage, verweigerter Beistand) führt zum sofortigen Rauswurf.
 
+**Ministerien:** Unter „Berater“ bieten acht Ressorts Maßnahmen an, etwa Wehrpflicht, Rüstungspakete, Steuern oder
+Wohnungsbau, mit Empfehlung zur Lage.
+
+**Kriegshilfe und Frieden:** Das Landesfenster zeigt laufende Kriege. Dort lassen sich Kriegsbeitritt, Waffen oder
+humanitäre Hilfe anbieten. Nach einem abgelehnten Friedensangebot ruhen die Gespräche 60 Tage.
+
+**Keile:** Fremde Bündnismitglieder lassen sich entfremden. Ab 50 % Abstand bleiben sie im Bündnisfall draußen, ab 85 %
+können sie austreten.
+
+**Metropolen:** Große Städte bringen Vorteile, lassen sich ausbauen und müssen im Krieg erkämpft werden (einschließen,
+vorrücken oder stürmen).
+
 **Truppen verlegen:** Neutrale Länder darf niemand betreten; ohne Landweg geht es per Schiff oder Flug.
 
 **Widerstand:** Verlorene Länder bleiben drei Jahre ruhig, danach wächst der Widerstand langsam. Bei einem Aufstand muss

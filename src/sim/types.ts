@@ -1,3 +1,5 @@
+import type { Wedge } from './wedge';
+import type { Tactic, Upgrade } from './metros';
 import type { Surge } from './surge';
 import type { Integration } from './integrate';
 import type { Kind } from './forces';
@@ -112,6 +114,14 @@ export interface World {
   mails: Mail[];
   /** Sperrzonen nach Atomschlägen: Region -> Tag und früherer Staat. */
   dead: Record<number, Dead>;
+  /** Abstand eines Mitglieds zu seinem Bündnis, `Bündnis|Staat` → 0 bis 100. */
+  wedges: Record<string, number>;
+  /** Geltende Gesetze der eigenen Regierung. */
+  laws: string[];
+  /** Ausbau der Metropolen, laufende Stadtkämpfe und gewählte Kampfweise, je Region. */
+  upgrades: Record<number, string[]>;
+  sieges: Record<number, { progress: number; day: number; by: string }>;
+  tactics: Record<number, Tactic>;
   /** Nachwirkungen von Entscheidungen auf die Stabilität. */
   legacy: { label: string; value: number; until: number }[];
   /** Ohne Absprache besetzte Zonen: Region -> Tag. */
@@ -146,6 +156,11 @@ export type Command =
   | { type: 'research'; project: Project | null }
   | { type: 'dissolve'; bloc: string }
   | { type: 'expel'; bloc: string; target: string }
+  | { type: 'measure'; key: string }
+  | { type: 'wedge'; bloc: string; target: string; how: Wedge }
+  | { type: 'offer'; war: number; friend: string; how: 'troops' | 'aid' | 'relief' }
+  | { type: 'upgrade'; province: number; upgrade: Upgrade }
+  | { type: 'tactic'; province: number; tactic: Tactic }
   | { type: 'seize'; province: number }
   | { type: 'surge'; kind: Surge }
   | { type: 'nuke'; target: string }

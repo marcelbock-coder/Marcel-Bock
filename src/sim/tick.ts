@@ -1,3 +1,8 @@
+import { offerHelp } from './diplomacy';
+import { PEACE_WAIT, peaceWait } from './war';
+import { drive, wedgeMonth } from './wedge';
+import { enact } from './measures';
+import { upgrade } from './metros';
 import { dissolve, motion, voteMonth } from './blocs';
 import { pruneMails } from './diplomacy';
 import { borders, falloutMonth, seize, zones } from './fallout';
@@ -99,6 +104,7 @@ export function tick(w: World) {
     integrationMonth(w);
     diplomacyMonth(w);
     voteMonth(w);
+    wedgeMonth(w);
     nukeMonth(w);
     falloutMonth(w);
     zoneMonth(w);
@@ -142,6 +148,11 @@ function run(w: World, c: Command) {
   if (!player) return;
   if (c.type === 'dissolve') { dissolve(w, player, c.bloc); return; }
   if (c.type === 'expel') { motion(w, player, c.bloc, c.target); return; }
+  if (c.type === 'wedge') { drive(w, player, c.bloc, c.target, c.how); return; }
+  if (c.type === 'offer') { const war = w.wars.find((x) => x.id === c.war); if (war) offerHelp(w, war, player, c.friend, c.how); return; }
+  if (c.type === 'measure') { enact(w, player, c.key); return; }
+  if (c.type === 'upgrade') { upgrade(w, player, c.province, c.upgrade); return; }
+  if (c.type === 'tactic') { w.tactics[c.province] = c.tactic; return; }
   if (c.type === 'seize') { seize(w, player, c.province); return; }
   if (c.type === 'surge') { startSurge(w, player, c.kind); return; }
   if (c.type === 'action') act(w, player, c.target, c.kind, random(w));
@@ -156,7 +167,9 @@ function run(w: World, c: Command) {
   else if (c.type === 'bloc') { if (c.move === 'apply') apply(w, player, c.bloc); else leave(w, player, c.bloc); }
   else if (c.type === 'terms') {
     const war = w.wars.find((x) => x.id === c.war);
-    if (war) offerTerms(w, war, player, c.terms);
+    if (!war || peaceWait(w, war) > 0) return;
+    offerTerms(w, war, player, c.terms);
+    if (w.wars.includes(war)) w.treaties[`peace|${war.id}`] = w.day;
   }
   else if (c.type === 'cede') offerCession(w, player, c.target, c.pay);
   // Eigenes besetztes Land verkaufen: Der Besatzer zahlt, die Grenze verschiebt sich.
@@ -209,8 +222,11 @@ function run(w: World, c: Command) {
     });
   } else {
     const war = w.wars.find((x) => x.id === c.war);
-    if (!war || !sideOf(war, player)) return;
+    if (!war || !sideOf(war, player) || peaceWait(w, war) > 0) return;
     if (random(w) * 100 < peaceChance(w, war, player, c.kind).percent) makePeace(w, war, c.kind, player);
-    else w.news.push({ day: w.day, kind: 'krieg', text: 'Dein Friedensangebot wurde abgelehnt.', ids: [player] });
+    else {
+      w.treaties[`peace|${war.id}`] = w.day;
+      w.news.push({ day: w.day, kind: 'krieg', text: `Dein Friedensangebot wurde abgelehnt. Die Gegenseite verhandelt erst in ${PEACE_WAIT} Tagen wieder.`, ids: [player] });
+    }
   }
 }

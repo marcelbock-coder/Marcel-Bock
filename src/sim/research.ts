@@ -1,3 +1,5 @@
+import { lawSum } from './measures';
+import { cityStanding } from './metros';
 // Forschung: Ein Projekt zur Zeit; im Krieg geht es schneller, und es wirkt sofort auf dem Feld.
 import { done, hasNukes } from './forces';
 import { mail } from './mail';
@@ -29,7 +31,8 @@ export function mayResearch(w: World, id: string, p: Project): string | null {
 /** Punkte je Monat. */
 export function pace(w: World, id: string): number {
   const n = w.nations[id];
-  return (n.budget.research / 20) * (0.4 + n.tech / 80) * (warOf(w, id) ? 1.5 : 1);
+  return (n.budget.research / 20) * (0.4 + n.tech / 80) * (warOf(w, id) ? 1.5 : 1)
+    * (1 + lawSum(w, id, 'research') + cityStanding(w, id).built('uni') * 0.05 + cityStanding(w, id).role('forschung') * 0.1);
 }
 
 export function startResearch(w: World, id: string, p: Project | null) {

@@ -1,3 +1,5 @@
+import { NationWars, WedgePanel } from './NationWars';
+import { Ministries } from './Ministries';
 import { Estimate } from './Strategy';
 import { Mailbox, unread } from './Mailbox';
 import { Pledges } from './Pledges';
@@ -90,6 +92,8 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
           </div>
         </section>
       )}
+      <NationWars world={world} id={id} send={send} onCountry={onCountry} />
+      {me && !own && <WedgePanel key={id} world={world} id={id} send={send} />}
       {own && <Blocs world={world} send={send} />}
       {own && <StateForm world={world} send={send} />}
       {own && <Zones world={world} send={send} />}
@@ -154,7 +158,7 @@ export function Newspaper({ world, onCountry, send, onShow, front }: { world: Wo
         ))}
       </div>
       {open && tab === 'mail' && <Mailbox world={world} send={send} onCountry={onCountry} />}
-      {open && tab === 'advisors' && <Cabinet world={world} send={send} />}
+      {open && tab === 'advisors' && <><Ministries world={world} send={send} /><Cabinet world={world} send={send} /></>}
       {open && tab === 'chronicle' && <Chronicle world={world} />}
       {open && tab === 'wars' && <Wars world={world} send={send} onCountry={onCountry} onShow={onShow} front={front} />}
       {open && tab === 'news' && (

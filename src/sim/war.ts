@@ -1,3 +1,5 @@
+import { lawSum } from './measures';
+import { cityStandingToday, metroAt, storm, upgraded } from './metros';
 import { LEVELS, rules } from './levels';
 // Krieg: Armeen ziehen von Provinz zu Provinz, Nachschub läuft von der Hauptstadt aus.
 import { report } from './actions';
@@ -22,7 +24,7 @@ function setController(w: World, p: number, id: string) {
 }
 export const warOf = (w: World, id: string) => w.wars.find((x) => x.attackers.includes(id) || x.defenders.includes(id));
 export const sideOf = (war: War, id: string) => (war.attackers.includes(id) ? war.attackers : war.defenders.includes(id) ? war.defenders : null);
-const enemiesOf = (war: War, id: string) => (war.attackers.includes(id) ? war.defenders : war.attackers);
+export const enemiesOf = (war: War, id: string) => (war.attackers.includes(id) ? war.defenders : war.attackers);
 export const warsOf = (w: World, id: string) => w.wars.filter((x) => sideOf(x, id));
 export const warBetween = (w: World, a: string, b: string) => w.wars.find((x) => sideOf(x, a) && enemiesOf(x, a).includes(b));
 /** Alle Gegner eines Staates über alle seine Kriege. */
@@ -111,8 +113,14 @@ export const canDeclare = (w: World, a: string, b: string) =>
   && !peek(w, a, b).pact && coreOf(a).length > 0 && coreOf(b).length > 0;
 
 /** Wer dem Verteidiger laut Bündnis beisteht. */
+/** Bleibt dieser Partner dem Bündnisfall fern, weil er sich vom gemeinsamen Bündnis entfremdet hat? */
+const estranged = (w: World, id: string, target: string) => {
+  const shared = Object.keys(w.blocs).filter((b) => w.blocs[b].includes(id) && w.blocs[b].includes(target));
+  return shared.some((b) => (w.wedges[`${b}|${id}`] ?? 0) >= 50);
+};
+
 export const defendersOf = (w: World, attacker: string, target: string) =>
-  [target, ...partners(w, target).filter(([id, r]) => r.pact && !peek(w, attacker, id).pact && warsOf(w, id).length < 3 && id !== attacker && !friendsOf(w, attacker).includes(id)).map(([id]) => id)];
+  [target, ...partners(w, target).filter(([id, r]) => r.pact && !estranged(w, id, target) && !peek(w, attacker, id).pact && warsOf(w, id).length < 3 && id !== attacker && !friendsOf(w, attacker).includes(id)).map(([id]) => id)];
 
 /**
  * Bündnisfall für den Angreifer: Steht hinter dem Ziel ein Bündnis, zieht das eigene Bündnis mit.
@@ -293,7 +301,7 @@ export function setupUkraine(w: World) {
 /** Waffenhilfe von Freunden stärkt die Armeen. */
 function support(w: World, id: string) {
   const friends = 0.1 * Math.min(5, partners(w, id).filter(([, r]) => r.value > 50 && !r.pact).length);
-  return (1 + friends + 0.1 * Math.min(4, warsOf(w, id).reduce((s, x) => s + (x.aid?.[id] ?? 0), 0))) * rules(w, id).combat;
+  return (1 + lawSum(w, id, 'combat') + friends + 0.1 * Math.min(4, warsOf(w, id).reduce((s, x) => s + (x.aid?.[id] ?? 0), 0))) * rules(w, id).combat;
 }
 export function loseStrength(w: World, war: War, a: Army, amount: number) {
   const lost = Math.min(a.strength, amount);
@@ -349,7 +357,7 @@ const inTransit = (w: World, id: string, via: 'ship' | 'air') => w.armies.filter
 /** Wie viele Verbände gleichzeitig unterwegs sein können. */
 export const capacity = (w: World, id: string, via: 'ship' | 'air') =>
   (via === 'ship' ? 2 + w.armies.filter((a) => a.nation === id && a.kind === 'sea').length : 1) + (done(w, id, 'logistics') ? (via === 'ship' ? 3 : 2) : 0)
-  + (id === w.player ? 0 : via === 'ship' ? 4 : 2);
+  + (id === w.player ? 0 : via === 'ship' ? 4 : 2) + (via === 'ship' ? cityStandingToday(w, id).role('hafen') : 0);
 
 /**
  * Befehl an einen Verband. Liefert null oder den Grund, warum es nicht geht.
@@ -442,7 +450,8 @@ function fight(w: World) {
     const key = side.join();
     const supply = supplies.get(key) ?? supplies.set(key, supplyMap(w, side)).get(key)!;
     const steps = supply.get(a.at);
-    const floor = done(w, a.nation, 'logistics') ? 0.7 : 0.4;
+    const cities = cityStandingToday(w, a.nation);
+    const floor = done(w, a.nation, 'logistics') || cities.built('verkehr') + cities.role('verkehr') > 0 ? 0.7 : 0.4;
     // Schiffe und Flugzeuge versorgen sich aus ihren Häfen und Basen.
     a.supply = !marches(a) ? 1 : steps === undefined ? (provinces()[a.at].c ? 0.6 : 0.25) : clamp(1 - Math.max(0, steps - 6) * 0.05, floor, 1);
     if (!foesOf(w, a.nation).includes(controllerOf(w, a.at)) && !side.includes(controllerOf(w, a.at))) a.supply = 1;
@@ -461,6 +470,14 @@ function fight(w: World) {
     const there = w.armies.filter((x) => x.at === next && x.strength > 0 && foes.includes(x.nation) && (!x.path.length || x.wait > 0));
     const ground = there.filter(marches);
     if (ground.length === 0) {
+      if (metroAt(next) && foes.includes(holder) && marches(a)) {
+        const fight = storm(w, next, sideOf(warBetween(w, a.nation, holder)!, a.nation)![0], a.nation === w.player || friendsOf(w, w.player ?? '').includes(a.nation));
+        const war = warBetween(w, a.nation, holder)!;
+        a.fighting = true;
+        if (!w.battles.some((b) => b.to === next && b.day === w.day)) w.battles.push({ war: war.id, from: a.at, to: next, nation: a.nation, day: w.day });
+        loseStrength(w, war, a, fight.loss);
+        if (!fight.fallen) { if (a.strength < 35) { a.path = []; a.via = undefined; } continue; }
+      }
       // Wer überraschend auf Flugzeuge oder Schiffe trifft, vertreibt sie.
       if (marches(a)) for (const x of there) retreat(w, x);
       // Eine Luftlandung beim Gegner ist verlustreich; bei Freunden kommt alles an.
@@ -485,7 +502,7 @@ function fight(w: World) {
     const landing = a.via ? (a.via === 'air' ? 0.7 : 0.8) : 1;
     const attack = power(w, a) * attackFactor(w, a.nation) * support(w, a.nation) * operationOf(war, a.nation).attack * (1 + cover(w, side, enemySide, next)) * landing * (0.75 + random(w) * 0.5);
     // Wer eigenes Land verteidigt, kennt das Gelände.
-    const home = ownerOf(w, next) !== foe.nation ? 1 : capital(w, foe.nation) === next ? 1.8 : 1.3;
+    const home = ownerOf(w, next) !== foe.nation ? 1 : (capital(w, foe.nation) === next ? 1.8 : 1.3) * (metroAt(next) ? (upgraded(w, next, 'festung') ? 1.7 : 1.25) : 1);
     const defence = (ground.reduce((s, f) => s + power(w, f) * support(w, f.nation), 0) / ground.length) * home * operationOf(war, foe.nation).defence * defenceFactor(w, foe.nation) * (surgeOf(w, a.nation) === 'blackout' ? 0.6 : 1) * (1 + cover(w, enemySide, side, next));
     loseStrength(w, war, foe, ((attack * 2.5) / home) * operationOf(war, foe.nation).losses);
     loseStrength(w, war, a, defence * 3.6 * operationOf(war, a.nation).losses);
@@ -675,6 +692,10 @@ export function peaceChance(w: World, war: War, from: string, kind: PeaceKind): 
   if (rules(w, from).peace) reasons.push(['Schwierigkeit', rules(w, from).peace]);
   return { percent: clamp(reasons.reduce((s, [, v]) => s + v, 0), 0, 95), reasons };
 }
+
+/** Nach einer Ablehnung redet die Gegenseite eine Weile nicht mehr. */
+export const PEACE_WAIT = 60;
+export const peaceWait = (w: World, war: War) => Math.max(0, (w.treaties[`peace|${war.id}`] ?? -999) + PEACE_WAIT - w.day);
 
 /** Räumt Armeen und Kriegszustand ab; die Gebiete regelt der Aufrufer. */
 export function endWar(w: World, war: War) {
