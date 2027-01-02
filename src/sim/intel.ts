@@ -1,3 +1,4 @@
+import { breach } from './blocs';
 // Geheimdienste: aufklären, stehlen, sabotieren, beeinflussen, abwehren. Alle Vorgänge sind erfunden und bewusst abstrakt.
 import { epoch } from './epoch';
 import { SERVICES_1936 } from '../data/epoch1936';
@@ -65,6 +66,7 @@ export function operate(w: World, from: string, to: string, op: Op): boolean {
   }
   if (mine) report(w, 'geheim', `${OPS[op].name} gegen ${b.name}: ${result}`, [from, to]);
   if (exposed) {
+    if (op !== 'recon') breach(w, from, to, 'Agenten gegen ein Mitglied enttarnt');
     shift(w, from, to, op === 'recon' ? -8 : -20);
     a.prestige = clamp(a.prestige - 3, 0, 100);
     if (from === w.player || to === w.player) report(w, 'geheim', `Agenten aus ${a.name} in ${b.name} enttarnt. Das Verhältnis leidet.`, [from, to]);

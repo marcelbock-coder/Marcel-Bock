@@ -1,3 +1,4 @@
+import { breach } from './blocs';
 import { clamp, partners, peek, relation, shift } from './relations';
 import { note } from './chronicle';
 import type { ActionKind, News, World } from './types';
@@ -101,6 +102,7 @@ export function act(w: World, from: string, to: string, kind: ActionKind, roll: 
     r.pact = false;
     shift(w, from, to, -15);
     say(`${a.name} kündigt das Bündnis mit ${b.name}.`);
+    breach(w, from, to, 'Beistandspakt einseitig gekündigt');
   }
   return true;
 }

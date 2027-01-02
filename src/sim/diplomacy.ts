@@ -1,3 +1,4 @@
+import { breach, motion } from './blocs';
 import { decide } from './cards';
 import { settle } from './fallout';
 // Diplomatie mit dem Spieler: Angebote und Hilferufe im Postfach, Zusagen vor dem Krieg, eigene Bündnisse.
@@ -156,6 +157,7 @@ export function answerMail(w: World, id: number, choice: number) {
     else {
       shift(w, me, other, peek(w, me, other).pact ? -35 : -15);
       m.answer = 'Abgelehnt';
+      if (war.defenders.includes(other)) breach(w, me, other, 'Beistand verweigert');
     }
   } else if (m.kind === 'draft') {
     const war = w.wars.find((x) => x.id === m.war);
@@ -166,6 +168,9 @@ export function answerMail(w: World, id: number, choice: number) {
     const war = w.wars.find((x) => x.id === m.war);
     if (yes && war) makePeace(w, war, 'white');
     m.answer = war ? (yes ? 'Angenommen' : 'Abgelehnt') : 'Der Krieg ist vorbei';
+  } else if (m.kind === 'vote') {
+    if (!w.blocs[m.bloc!]?.includes(m.target!)) m.answer = 'Erledigt';
+    else m.answer = motion(w, other, m.bloc!, m.target!, yes) ? 'Ausschluss beschlossen' : 'Ausschluss abgelehnt';
   } else if (m.kind === 'bloc') {
     const members = m.bloc ? w.blocs[m.bloc] : undefined;
     if (yes && members && !members.includes(me)) { bind(w, me, members); members.push(me); report(w, 'diplomatie', `${w.nations[me].name} tritt ${w.ownBlocs[m.bloc!].name} bei.`, [me, other]); }
@@ -234,6 +239,7 @@ export function pruneMails(w: World) {
     if (m.kind === 'peace' || m.kind === 'draft') return !!war && !!sideOf(war, me);
     if (m.kind === 'trade') return !r.trade && !r.war;
     if (m.kind === 'pact') return !r.pact && !r.war;
+    if (m.kind === 'vote') return !!w.blocs[m.bloc!]?.includes(me) && w.blocs[m.bloc!].includes(m.target!);
     return !!w.blocs[m.bloc!] && !w.blocs[m.bloc!].includes(me);
   });
 }

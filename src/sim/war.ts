@@ -8,7 +8,7 @@ import { armyCount, composition, hasNukes, homeBase, KINDS, marches, mayRaise, p
 import { annex, distribute } from './transfer';
 import { attackFactor, defenceFactor, surgeDay, surgeOf } from './surge';
 import { reunite } from './civil';
-import { outrage } from './blocs';
+import { breach, outrage } from './blocs';
 import { capitalOf, coreOf, km, provinces } from './geo';
 import { random } from './rng';
 import { clamp, partners, peek, relation, shift } from './relations';
@@ -249,6 +249,7 @@ export function declareWar(w: World, attacker: string, target: string, armies?: 
     if (w.nations[friend] && !war.defenders.includes(friend) && !peek(w, friend, target).pact) joinWar(w, war, attacker, friend);
   }
   delete w.pledges[`${attacker}>${target}`];
+  if (!armies) breach(w, attacker, target, 'Angriff auf ein Mitglied');
   for (const ally of call.join) joinWar(w, war, attacker, ally);
   for (const { id, why } of call.exempt) {
     const text = `${w.nations[id].name} gibt eine Sondererklärung ab und nimmt nicht teil: ${why}.`;

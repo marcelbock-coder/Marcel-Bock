@@ -1,3 +1,4 @@
+import { dissolve, leaderOf, motion } from '../src/sim/blocs';
 import { contaminate, falloutMonth, neighborsOfZone, seize, SETTLE_AFTER, zones } from '../src/sim/fallout';
 import { ZONE_CARDS } from '../src/sim/zoneCards';
 import { attackFactor, maySurge, startSurge, surgeOf } from '../src/sim/surge';
@@ -909,5 +910,32 @@ describe('Veraltete Post', () => {
     makePeace(w, warOf(w, 'PRY')!, 'white');
     pruneMails(w);
     expect(call()).toBe(false);
+  });
+});
+
+describe('Bündnisregeln', () => {
+  it('nur der Anführer kann auflösen', () => {
+    const w = make(1, 'USA');
+    expect(leaderOf(w, 'nato')).toBe('USA');
+    expect(dissolve(w, 'DEU', 'nato')).toBe(false);
+    expect(dissolve(w, 'USA', 'nato')).toBe(true);
+    expect(w.blocs.nato).toEqual([]);
+    expect(peek(w, 'USA', 'CAN').pact).toBe(false);
+    for (let i = 0; i < 40; i++) step(w);
+  });
+  it('ein Ausschluss braucht zwei Drittel', () => {
+    const w = make(1, 'DEU');
+    expect(motion(w, 'DEU', 'nato', 'TUR')).toBe(false);
+    for (const m of w.blocs.nato) if (m !== 'TUR') relation(w, m, 'TUR').value = -50;
+    w.day += 200;
+    expect(motion(w, 'DEU', 'nato', 'TUR')).toBe(true);
+    expect(w.blocs.nato).not.toContain('TUR');
+    expect(w.mails.some((m) => m.title === 'Ausschluss beschlossen')).toBe(true);
+  });
+  it('wer das Bündnis bricht, fliegt sofort raus und es gibt Post', () => {
+    const w = make(1, 'DEU');
+    command(w, { type: 'action', target: 'POL', kind: 'endPact' });
+    expect(w.blocs.nato).not.toContain('DEU');
+    expect(w.mails.some((m) => m.title === 'Bündnisbruch')).toBe(true);
   });
 });

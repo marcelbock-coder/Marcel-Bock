@@ -1,3 +1,4 @@
+import { blocsOf } from '../sim/blocs';
 import { ZONE_ANSWERS } from '../sim/fallout';
 // Postfach: Nachrichten aus dem Ausland und aus den eigenen Ressorts.
 import { useEffect, useState } from 'react';
@@ -7,9 +8,12 @@ import type { Box, Mail } from '../sim/mail';
 import type { Command, World } from '../sim/types';
 
 const ANSWERS: Record<Exclude<NonNullable<Mail['kind']>, 'card'>, string[]> = {
-  trade: ['Annehmen', 'Ablehnen'], pact: ['Annehmen', 'Ablehnen'], peace: ['Annehmen', 'Ablehnen'], bloc: ['Beitreten', 'Ablehnen'], draft: ['Mitkämpfen', 'Sondererklärung abgeben'], zone: ZONE_ANSWERS,
+  trade: ['Annehmen', 'Ablehnen'], pact: ['Annehmen', 'Ablehnen'], peace: ['Annehmen', 'Ablehnen'], bloc: ['Beitreten', 'Ablehnen'], vote: ['Für den Ausschluss', 'Dagegen'], draft: ['Mitkämpfen', 'Sondererklärung abgeben'], zone: ZONE_ANSWERS,
   help: ['Truppen schicken', 'Waffen schicken', 'Ablehnen'],
 };
+const allied = (world: World, friend: string, war: number) =>
+  !!world.wars.find((x) => x.id === war)?.defenders.includes(friend)
+  && blocsOf(world, world.player!).some((a) => a.id !== 'brics' && world.blocs[a.id].includes(friend));
 export const unread = (world: World) => world.mails.filter((m) => !m.read).length;
 
 export function Mailbox({ world, send, onCountry }: { world: World; send: (c: Command) => void; onCountry: (id: string) => void }) {
@@ -39,7 +43,11 @@ export function Mailbox({ world, send, onCountry }: { world: World; send: (c: Co
             </div>
           ) : m.kind && (
             <div className="actions-row">
-              {ANSWERS[m.kind].map((label: string, i: number) => <button key={label} className={i === ANSWERS[m.kind as keyof typeof ANSWERS].length - 1 ? 'quiet' : ''} onClick={() => send({ type: 'mail', id: m.id, choice: i })}>{label}</button>)}
+              {ANSWERS[m.kind].map((label: string, i: number) => <button key={label} className={i === ANSWERS[m.kind as keyof typeof ANSWERS].length - 1 ? 'quiet' : ''} onClick={() => {
+                // Die Ablehnung eines angegriffenen Bündnispartners ist ein Bündnisbruch.
+                if (m.kind === 'help' && i === 2 && allied(world, m.other!, m.war!) && !window.confirm('Beistand verweigern? Das ist ein Bündnisbruch: Du wirst aus dem gemeinsamen Bündnis ausgeschlossen.')) return;
+                send({ type: 'mail', id: m.id, choice: i });
+              }}>{label}</button>)}
             </div>
           )}
         </article>

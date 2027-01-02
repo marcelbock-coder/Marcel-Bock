@@ -1,6 +1,7 @@
 // Bündnisse beitreten und verlassen, und wie die Welt auf Angriffe antwortet.
 import { ALLIANCES } from '../data/states2026';
 import { report } from './actions';
+import { mail } from './mail';
 import { random } from './rng';
 import { clamp, peek, relation, shift } from './relations';
 import type { World } from './types';
@@ -112,4 +113,101 @@ export function outrage(w: World, attacker: string, target: string, involved: st
     }
   }
   if (sanctions || pacts) report(w, 'krise', `Empörung über ${w.nations[attacker].name}. Neue Sanktionen: ${sanctions}, gekündigte Bündnisse: ${pacts}.`, [attacker, target]);
+}
+
+/** Wer ein Bündnis führt: der Gründer, sonst das wirtschaftlich stärkste Mitglied. */
+export function leaderOf(w: World, bloc: string): string | undefined {
+  const members = w.blocs[bloc].filter((m) => w.nations[m]);
+  const founder = w.ownBlocs[bloc]?.founder;
+  return founder && members.includes(founder) ? founder : members.sort((a, b) => w.nations[b].gdp - w.nations[a].gdp)[0];
+}
+
+/** Nimmt einen Staat aus dem Bündnis und löst die Beistandspflicht zu den Mitgliedern. */
+function remove(w: World, bloc: string, id: string) {
+  w.blocs[bloc] = w.blocs[bloc].filter((m) => m !== id);
+  w.left[`${id}|${bloc}`] = w.day;
+  for (const m of w.blocs[bloc]) {
+    if (!w.nations[m]) continue;
+    const r = relation(w, id, m);
+    if (defends(w, bloc) && !stillAllied(w, id, m)) { r.pact = false; r.base = Math.min(r.base, 10); }
+    shift(w, id, m, -15);
+  }
+}
+
+/** Nachricht an den Spieler, wenn es ihn oder ein Bündnis von ihm betrifft. */
+function tell(w: World, bloc: string, out: string, title: string, text: string) {
+  if (w.player && (w.player === out || w.blocs[bloc].includes(w.player))) mail(w, 'aus', leaderOf(w, bloc) ?? out, title, text);
+}
+
+/** Bündnisbruch: sofortiger Rauswurf aus allen Beistandsbündnissen, die beide teilen. */
+export function breach(w: World, offender: string, victim: string, reason: string) {
+  for (const a of blocsOf(w, offender)) {
+    if (!defends(w, a.id) || !w.blocs[a.id].includes(victim)) continue;
+    const text = `${w.nations[offender].name} wurde aus dem Bündnis „${a.name}“ ausgeschlossen: ${reason}.`;
+    tell(w, a.id, offender, 'Bündnisbruch', text);
+    remove(w, a.id, offender);
+    report(w, 'diplomatie', text, [offender, victim]);
+  }
+}
+
+export const mayDissolve = (w: World, id: string, bloc: string) => w.blocs[bloc].includes(id) && leaderOf(w, bloc) === id;
+
+export function dissolve(w: World, id: string, bloc: string): boolean {
+  if (!mayDissolve(w, id, bloc)) return false;
+  const title = name(w, bloc);
+  const members = w.blocs[bloc].filter((m) => w.nations[m]);
+  const text = `${w.nations[id].name} löst das Bündnis „${title}“ auf.`;
+  tell(w, bloc, id, 'Bündnis aufgelöst', text);
+  w.blocs[bloc] = [];
+  for (const a of members) for (const b of members) {
+    if (a >= b) continue;
+    const r = relation(w, a, b);
+    if (defends(w, bloc) && !stillAllied(w, a, b)) r.pact = false;
+    if (a === id || b === id) shift(w, a, b, -12);
+  }
+  delete w.ownBlocs[bloc];
+  if (!ALLIANCES.some((x) => x.id === bloc)) delete w.blocs[bloc];
+  w.nations[id].prestige = clamp(w.nations[id].prestige - 10, 0, 100);
+  report(w, 'diplomatie', text, [id]);
+  return true;
+}
+
+/** Würde dieser Staat für den Ausschluss stimmen? */
+const against = (w: World, voter: string, target: string, mover: string) =>
+  peek(w, voter, target).value < 15 || peek(w, voter, mover).value - peek(w, voter, target).value > 25;
+
+export const mayMove = (w: World, id: string, bloc: string, target: string) =>
+  id !== target && w.blocs[bloc].includes(id) && w.blocs[bloc].includes(target) && w.blocs[bloc].length > 2
+  && w.day >= (w.treaties[`expel|${bloc}|${target}`] ?? -999) + 180;
+
+/** Antrag auf Ausschluss: Alle Mitglieder außer dem betroffenen stimmen ab, zwei Drittel sind nötig. */
+export function motion(w: World, mover: string, bloc: string, target: string, playerVote?: boolean): boolean {
+  if (playerVote === undefined && !mayMove(w, mover, bloc, target)) return false;
+  w.treaties[`expel|${bloc}|${target}`] = w.day;
+  const voters = w.blocs[bloc].filter((m) => m !== target && w.nations[m]);
+  const yes = voters.filter((v) => (v === mover ? true : v === w.player && playerVote !== undefined ? playerVote : against(w, v, target, mover))).length;
+  const passed = yes * 3 >= voters.length * 2;
+  const title = name(w, bloc);
+  const text = `Abstimmung im Bündnis „${title}“ über den Ausschluss von ${w.nations[target].name}: ${yes} von ${voters.length} dafür. ${passed ? 'Der Staat muss gehen.' : 'Abgelehnt.'}`;
+  tell(w, bloc, target, passed ? 'Ausschluss beschlossen' : 'Ausschluss abgelehnt', text);
+  if (passed) remove(w, bloc, target);
+  else shift(w, mover, target, -20);
+  report(w, 'diplomatie', text, [target, mover]);
+  return passed;
+}
+
+/** Gelegentlich verlangt ein Mitglied einen Ausschluss; dann ist auch deine Stimme gefragt. */
+export function voteMonth(w: World) {
+  const me = w.player;
+  if (!me || w.delegate || random(w) > 0.06 || w.mails.some((m) => m.kind === 'vote' && !m.answer)) return;
+  for (const a of blocsOf(w, me)) {
+    const members = w.blocs[a.id].filter((m) => m !== me && w.nations[m]);
+    for (const target of members) {
+      if (!mayMove(w, me, a.id, target)) continue;
+      const mover = members.find((m) => m !== target && peek(w, m, target).value < -10);
+      if (!mover) continue;
+      mail(w, 'aus', mover, 'Abstimmung: Ausschluss', `${w.nations[mover].name} beantragt, ${w.nations[target].name} aus dem Bündnis „${a.name}“ auszuschließen. Wie stimmst du?`, { kind: 'vote', other: mover, bloc: a.id, target });
+      return;
+    }
+  }
 }

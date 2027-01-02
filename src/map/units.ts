@@ -1,4 +1,4 @@
-// Einheitenmarken nach Art der Kriegsspiel-Karten: Rahmen in Seitenfarbe, Zeichen je Gattung.
+// Einheitenmarken als Stecknadel: Die Spitze zeigt genau auf die Region, Farbe = Seite, Zeichen = Gattung.
 import type { Kind } from '../sim/forces';
 
 export const unitImage = (kind: Kind, color: string) => `unit:${kind}:${color}`;
@@ -7,22 +7,23 @@ export function drawUnit(id: string): ImageData | null {
   const [tag, kind, color] = id.split(':');
   if (tag !== 'unit') return null;
   const c = document.createElement('canvas');
-  c.width = 64; c.height = 44;
+  c.width = 44; c.height = 56;
   const g = c.getContext('2d')!;
-  g.fillStyle = color; g.fillRect(2, 2, 60, 40);
-  g.strokeStyle = '#0b0f0a'; g.lineWidth = 4; g.strokeRect(2, 2, 60, 40);
-  g.fillStyle = 'rgba(8,12,8,.35)'; g.fillRect(8, 8, 48, 28);
+  // Tropfenform mit Spitze nach unten.
+  g.beginPath(); g.arc(22, 22, 19, Math.PI * 0.75, Math.PI * 0.25); g.lineTo(22, 54); g.closePath();
+  g.fillStyle = color; g.fill();
+  g.strokeStyle = '#0b0f0a'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
   g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 3.5; g.lineCap = 'round';
   g.beginPath();
-  if (kind === 'land') { g.moveTo(9, 9); g.lineTo(55, 35); g.moveTo(55, 9); g.lineTo(9, 35); g.stroke(); }
+  if (kind === 'land') { g.moveTo(13, 15); g.lineTo(31, 29); g.moveTo(31, 15); g.lineTo(13, 29); g.stroke(); }
   else if (kind === 'air') {
-    g.ellipse(21, 22, 11, 6, 0, 0, 7); g.ellipse(43, 22, 11, 6, 0, 0, 7); g.fill();
+    g.moveTo(22, 11); g.lineTo(22, 33); g.moveTo(10, 24); g.lineTo(22, 18); g.lineTo(34, 24); g.moveTo(16, 33); g.lineTo(28, 33); g.stroke();
   } else if (kind === 'sea') {
-    g.arc(32, 13, 4, 0, 7); g.moveTo(32, 17); g.lineTo(32, 35); g.moveTo(24, 21); g.lineTo(40, 21);
-    g.moveTo(19, 27); g.quadraticCurveTo(21, 36, 32, 36); g.quadraticCurveTo(43, 36, 45, 27); g.stroke();
+    g.arc(22, 13, 3.5, 0, 7); g.moveTo(22, 17); g.lineTo(22, 32); g.moveTo(16, 21); g.lineTo(28, 21);
+    g.moveTo(11, 24); g.quadraticCurveTo(13, 33, 22, 33); g.quadraticCurveTo(31, 33, 33, 24); g.stroke();
   } else {
-    for (let i = 0; i < 6; i++) g.lineTo(32 + 14 * Math.cos((i * Math.PI) / 3), 22 + 13 * Math.sin((i * Math.PI) / 3));
-    g.closePath(); g.stroke(); g.beginPath(); g.arc(32, 22, 4, 0, 7); g.fill();
+    for (let i = 0; i < 6; i++) g.lineTo(22 + 11 * Math.cos((i * Math.PI) / 3), 22 + 11 * Math.sin((i * Math.PI) / 3));
+    g.closePath(); g.stroke(); g.beginPath(); g.arc(22, 22, 3.5, 0, 7); g.fill();
   }
-  return g.getImageData(0, 0, 64, 44);
+  return g.getImageData(0, 0, 44, 56);
 }

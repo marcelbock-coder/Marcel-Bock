@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { allBlocs, conditions, mayApply } from '../sim/blocs';
+import { allBlocs, conditions, leaderOf, mayApply, mayMove } from '../sim/blocs';
 import { joinChance } from '../sim/diplomacy';
 import { peek } from '../sim/relations';
 import { formatDay } from '../sim/calendar';
@@ -10,7 +10,7 @@ export function Blocs({ world, send }: { world: World; send: (c: Command) => voi
   return (
     <section className="blocs">
       <h3>Bündnisse</h3>
-      {allBlocs(world).map((a) => {
+      {allBlocs(world).filter((a) => world.blocs[a.id].length > 0).map((a) => {
         const member = world.blocs[a.id].includes(me);
         const own = world.ownBlocs[a.id];
         const pending = world.applications.find((x) => x.id === me && x.bloc === a.id);
@@ -20,6 +20,15 @@ export function Blocs({ world, send }: { world: World; send: (c: Command) => voi
             {member ? (
               <>
                 <button onClick={() => { if (window.confirm(`${a.name} wirklich verlassen? Die Mitglieder werden das übel nehmen.`)) send({ type: 'bloc', bloc: a.id, move: 'leave' }); }}>Austreten</button>
+                <small>Anführer: {world.nations[leaderOf(world, a.id)!]?.name}</small>
+                <select aria-label={`Aus ${a.name} ausschließen`} value="" onChange={(e) => {
+                  const target = e.target.value;
+                  if (window.confirm(`Über den Ausschluss von ${world.nations[target].name} abstimmen lassen? Nötig sind zwei Drittel der übrigen Mitglieder.`)) send({ type: 'expel', bloc: a.id, target });
+                }}>
+                  <option value="">Ausschluss beantragen …</option>
+                  {world.blocs[a.id].filter((id) => world.nations[id] && mayMove(world, me, a.id, id)).map((id) => <option key={id} value={id}>{world.nations[id].name}</option>)}
+                </select>
+                {leaderOf(world, a.id) === me && <button className="danger" onClick={() => { if (window.confirm(`${a.name} wirklich auflösen? Alle Beistandspflichten darin enden.`)) send({ type: 'dissolve', bloc: a.id }); }}>Bündnis auflösen</button>}
                 {own && (
                   <>
                     <small>Mitglieder: {world.blocs[a.id].map((m) => world.nations[m]?.name).join(', ')}</small>

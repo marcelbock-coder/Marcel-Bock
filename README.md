@@ -66,6 +66,9 @@ wer 90 Tage nicht entscheidet, verliert Vertrauen.
 
 **Glocke:** Neue Post meldet eine Glocke oben rechts. Erledigte Anfragen, etwa Hilferufe aus beendeten Kriegen, verschwinden.
 
+**Bündnisregeln:** Der Anführer kann ein Bündnis auflösen. Jedes Mitglied kann einen Ausschluss beantragen (zwei Drittel
+nötig). Bündnisbruch (Angriff, gekündigter Pakt, enttarnte Sabotage, verweigerter Beistand) führt zum sofortigen Rauswurf.
+
 **Truppen verlegen:** Neutrale Länder darf niemand betreten; ohne Landweg geht es per Schiff oder Flug.
 
 **Widerstand:** Verlorene Länder bleiben drei Jahre ruhig, danach wächst der Widerstand langsam. Bei einem Aufstand muss

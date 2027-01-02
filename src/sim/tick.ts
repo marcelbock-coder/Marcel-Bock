@@ -1,3 +1,4 @@
+import { dissolve, motion, voteMonth } from './blocs';
 import { pruneMails } from './diplomacy';
 import { borders, falloutMonth, seize, zones } from './fallout';
 import { annex } from './transfer';
@@ -97,6 +98,7 @@ export function tick(w: World) {
     civilMonth(w);
     integrationMonth(w);
     diplomacyMonth(w);
+    voteMonth(w);
     nukeMonth(w);
     falloutMonth(w);
     zoneMonth(w);
@@ -138,6 +140,8 @@ export function command(w: World, c: Command) {
 function run(w: World, c: Command) {
   const player = w.player;
   if (!player) return;
+  if (c.type === 'dissolve') { dissolve(w, player, c.bloc); return; }
+  if (c.type === 'expel') { motion(w, player, c.bloc, c.target); return; }
   if (c.type === 'seize') { seize(w, player, c.province); return; }
   if (c.type === 'surge') { startSurge(w, player, c.kind); return; }
   if (c.type === 'action') act(w, player, c.target, c.kind, random(w));

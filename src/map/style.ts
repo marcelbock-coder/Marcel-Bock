@@ -88,9 +88,9 @@ export function buildStyle(): StyleSpecification {
       { id: 'arrows', type: 'line', source: 'arrows', minzoom: 2.5, paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': 0.8, 'line-dasharray': [2, 1.5] } },
       { id: 'armies', type: 'symbol', source: 'armies', minzoom: 2.2,
         layout: {
-          'icon-image': ['get', 'icon'], 'icon-offset': ['get', 'offset'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-          'icon-size': ['interpolate', ['linear'], ['zoom'], 2.2, 0.7, 5, 1.1],
-          'text-field': ['get', 'label'], 'text-font': FONT, 'text-size': 13, 'text-offset': ['get', 'textOffset'], 'text-allow-overlap': true, 'text-ignore-placement': true,
+          'icon-image': ['get', 'icon'], 'icon-offset': ['get', 'offset'], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 2.2, 0.6, 5, 1],
+          'text-field': ['get', 'label'], 'text-font': FONT, 'text-size': 11, 'text-offset': ['get', 'textOffset'], 'text-allow-overlap': true, 'text-ignore-placement': true,
         },
         paint: {
           'icon-opacity': ['+', 0.45, ['/', ['get', 'strength'], 182]],

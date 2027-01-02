@@ -144,6 +144,8 @@ export type Command =
   | { type: 'order'; armies: number[]; to: number; via?: 'ship' | 'air' }
   | { type: 'recruit'; kind: Kind }
   | { type: 'research'; project: Project | null }
+  | { type: 'dissolve'; bloc: string }
+  | { type: 'expel'; bloc: string; target: string }
   | { type: 'seize'; province: number }
   | { type: 'surge'; kind: Surge }
   | { type: 'nuke'; target: string }

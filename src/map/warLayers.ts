@@ -42,33 +42,41 @@ export function warMap(w: World | null, selected: number[]): WarMap {
     return { i, holder, occupied: fought, mine: fought && holder === w.player };
   });
 
-  // Verbände desselben Staates und derselben Gattung in einer Provinz werden zu einer Marke.
+  // Je Ort höchstens eine Marke pro Seite: eigene, verbündete, gegnerische, übrige.
+  const friends = w.player ? friendsOf(w, w.player) : [];
+  const foes = w.player ? foesOf(w, w.player) : [];
+  const toneOf = (nation: string) => {
+    const war = warOf(w, nation);
+    return nation === w.player ? '#c89b2c'
+      : friends.includes(nation) && war ? '#2f6db5' : foes.includes(nation) ? '#b3362c'
+      : war?.attackers.includes(nation) ? '#b3362c' : war ? '#2f6db5' : '#5d6650';
+  };
   const groups = new Map<string, typeof w.armies>();
   for (const a of w.armies) {
-    const k = `${a.at}:${a.nation}:${a.kind}`;
+    const k = `${a.at}:${toneOf(a.nation)}`;
     (groups.get(k) ?? groups.set(k, []).get(k)!).push(a);
   }
   const seen = new Map<number, number>();
   const armies: FeatureCollection['features'] = [];
   const arrows: FeatureCollection['features'] = [];
-  const friends = w.player ? friendsOf(w, w.player) : [];
-  const foes = w.player ? foesOf(w, w.player) : [];
   for (const group of groups.values()) {
-    const { at, nation, kind } = group[0];
+    const { at, nation } = group[0];
     const p = provinces()[at];
     const slot = seen.get(at) ?? 0;
     seen.set(at, slot + 1);
-    const war = warOf(w, nation);
-    const tone = nation === w.player ? '#c89b2c'
-      : friends.includes(nation) && war ? '#2f6db5' : foes.includes(nation) ? '#b3362c'
-      : war?.attackers.includes(nation) ? '#b3362c' : war ? '#2f6db5' : '#5d6650';
+    const tone = toneOf(nation);
+    // Das Zeichen zeigt die häufigste Gattung.
+    const count = (kind: string) => group.filter((a) => a.kind === kind).length;
+    const kind = (['land', 'robot', 'air', 'sea'] as const).reduce((best, k) => (count(k) > count(best) ? k : best), group[0].kind);
     const strength = Math.round(group.reduce((s, a) => s + a.strength, 0) / group.length);
+    // Weitere Seiten am selben Ort stehen dicht daneben.
+    const shift = [0, 1, -1, 2][slot % 4];
     armies.push({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [p.x, p.y] },
       properties: {
-        ids: JSON.stringify(group.map((a) => a.id)), nation, icon: unitImage(kind, tone), label: String(group.length), strength,
-        offset: [(slot % 2) * 40, Math.floor(slot / 2) * 28], textOffset: [(slot % 2) * 3.3 + 1.5, Math.floor(slot / 2) * 2.3],
+        ids: JSON.stringify(group.map((a) => a.id)), nation, icon: unitImage(kind, tone), label: group.length > 1 ? String(group.length) : '', strength,
+        offset: [shift * 38, 0], textOffset: [shift * 1.15 + 0.75, -0.45],
         selected: group.some((a) => selected.includes(a.id)) ? 1 : 0, fighting: group.some((a) => a.fighting) ? 1 : 0,
       },
     });
