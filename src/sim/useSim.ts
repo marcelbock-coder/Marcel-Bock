@@ -1,3 +1,4 @@
+import { freshMind } from './mind';
 import { standingArmy } from './war';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import neighbors from '../data/neighbors.json';
@@ -18,6 +19,8 @@ import type { ToWorker } from './worker';
 const SAVE = 'zeitenwende.save';
 // Ironman hat einen eigenen Platz, damit normales Speichern ihn nie überschreibt.
 const IRON = 'zeitenwende.ironman';
+// Das Wissen der lernenden KI gilt über alle Partien hinweg.
+const MIND = 'zeitenwende.ki';
 
 export const seeds = (era: Epoch = 2026): Seed[] =>
   [...countries.values()]
@@ -45,6 +48,7 @@ export function useSim() {
   const latest = useRef<World | null>(null);
   const paused = useRef(true);
   const savedMonth = useRef('');
+  const savedMind = useRef('');
 
   // Ironman speichert selbst: bei jedem Monatswechsel, in der Pause und beim Verlassen.
   const autosave = useCallback((force: boolean) => {
@@ -62,6 +66,11 @@ export function useSim() {
       // Nachzügler aus dem vorigen Zeiteinstieg verwerfen.
       if (e.data.epoch !== epoch()) return;
       latest.current = e.data; autosave(paused.current); setWorld(e.data);
+      const known = `${e.data.seed}|${Math.floor(e.data.day / 90)}|${e.data.mind.made}|${Object.keys(e.data.mind.stats).length}`;
+      if (known !== savedMind.current) {
+        savedMind.current = known;
+        try { localStorage.setItem(MIND, JSON.stringify(e.data.mind)); } catch { /* ohne Speicher lernt sie nur in dieser Partie */ }
+      }
     };
     worker.current = w;
     w.postMessage({ type: 'epoch', epoch: 2026 } satisfies ToWorker);
@@ -84,7 +93,7 @@ export function useSim() {
       paused.current = true;
       savedMonth.current = '';
       setSpeedState(0);
-      post({ type: 'new', seeds: seeds(era), neighbors: neighborsOf(era), seed: Date.now() % 2147483647, player, level, ironman });
+      post({ type: 'new', seeds: seeds(era), neighbors: neighborsOf(era), seed: Date.now() % 2147483647, player, level, ironman, mind: readMind() });
     },
     send: (command: Command) => post({ type: 'command', command }),
     save: () => { try { localStorage.setItem(SAVE, JSON.stringify(world)); return true; } catch { return false; } },
@@ -128,6 +137,7 @@ export function useSim() {
       saved.builds ??= [];
       saved.loot ??= 0;
       saved.conference ??= null;
+      saved.mind ??= readMind() ?? freshMind();
       saved.fallen ??= 0;
       saved.mood ??= {};
       saved.policies ??= {};
@@ -158,4 +168,5 @@ export function useSim() {
     hasSave: (ironman = false) => readSave(ironman ? IRON : SAVE) !== null,
   };
 }
+const readMind = () => { try { return JSON.parse(readSave(MIND) ?? 'null'); } catch { return null; } };
 const readSave = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };

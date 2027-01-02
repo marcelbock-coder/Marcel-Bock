@@ -1,3 +1,4 @@
+import type { Mind } from './mind';
 import type { Conference } from './conference';
 import type { Build } from './arms';
 import type { Deal, Politic } from './help';
@@ -127,6 +128,7 @@ export interface World {
   /** Rüstung des Spielers: Werke je Region, Bauliste, Beutewaffen und Gefallene. */
   plants: Record<number, Partial<Record<Kind, number>>>;
   builds: Build[];
+  mind: Mind; // was die lernende KI weiß
   conference: Conference | null; // läuft, bis der Spieler unterzeichnet
   loot: number;
   fallen: number;
@@ -206,6 +208,8 @@ export type Command =
   | { type: 'conference'; act: 'shift'; from: string; to: string; count: number }
   | { type: 'conference'; act: 'sign' }
   | { type: 'conference'; act: 'convene'; origin: string }
+  | { type: 'doctrine'; war: number; doctrine: string | null }
+  | { type: 'forget' }
   | { type: 'garrison'; origin: string; count: number }
   | { type: 'build'; kind: Kind; count: number }
   | { type: 'cancelBuild'; id: number }

@@ -1,3 +1,5 @@
+import { adopt, allyValue, assess, budgetStyle, carry, effectOf, freshMind, mindMonth, ranking, rivals } from '../src/sim/mind';
+import { operationOf } from '../src/sim/plan';
 import { conclude, conferenceDay, moveBorder, openConference, opinion, prepare } from '../src/sim/conference';
 import { build, buildDay, levy, mayBuild, plant, serving, unitCost } from '../src/sim/arms';
 import { garrisonNeed, hold, setGarrison } from '../src/sim/resistance';
@@ -1222,5 +1224,54 @@ describe('Siegerkonferenz', () => {
     w.day = w.conference!.due;
     conferenceDay(w);
     expect(w.conference).toBeNull();
+  });
+});
+
+describe('Lernende KI', () => {
+  it('sammelt Erfahrung, entwickelt Neues und nimmt es in die nächste Partie mit', () => {
+    const w = make(3, null);
+    for (let i = 0; i < 3 * 365; i++) step(w);
+    expect(w.mind.doctrines.some((d) => d.generation > 0)).toBe(true);
+    expect(Object.values(w.mind.stats).reduce((s, x) => s + x.n, 0)).toBeGreaterThan(50);
+    for (const d of w.mind.doctrines) { const e = effectOf(d); expect(e.attack).toBeLessThan(1.45); expect(e.defence).toBeLessThan(1.45); expect(e.losses).toBeGreaterThan(0.7); }
+    const next = carry(JSON.parse(JSON.stringify(w.mind)));
+    expect(next.doctrines.length).toBe(w.mind.doctrines.length);
+    expect(next.trials).toEqual([]);
+    expect(carry(null).doctrines.length).toBe(freshMind().doctrines.length);
+  });
+  it('bevorzugt, was gewirkt hat', () => {
+    const w = make(1, 'DEU');
+    const s = 'gleich-wartet';
+    w.mind.stats = { stoss: { n: 30, v: -0.5 }, [`stoss|${s}`]: { n: 30, v: -0.5 }, graben: { n: 30, v: 0.6 }, [`graben|${s}`]: { n: 30, v: 0.6 } };
+    expect(ranking(w, s)[0].d.id).toBe('graben');
+    let worse = 0;
+    for (const k of ['ausgleich', 'wirtschaft', 'forschung', 'ruestung', 'soziales']) w.mind.stats[`haushalt:${k}`] = { n: 200, v: k === 'forschung' ? 0.8 : -0.5 };
+    for (const id of ['FRA', 'ITA', 'ESP', 'POL']) if (budgetStyle(w, id).research !== 8) worse++;
+    expect(worse).toBe(0);
+  });
+  it('bewertet Partner nach dem Ausgang gemeinsamer Kriege', () => {
+    const w = make(1, 'POL');
+    declareWar(w, 'POL', 'BLR');
+    const war = warOf(w, 'POL')!;
+    expect(war.attackers).toContain('DEU');
+    for (const p of coreOf('BLR').slice(0, 5)) w.control[p] = 'POL';
+    mindMonth(w);
+    makePeace(w, war, 'white');
+    mindMonth(w);
+    expect(w.mind.stats['partner:nachbar'].v).toBeGreaterThan(0);
+    expect(allyValue(w, 'POL', 'DEU')).toBeGreaterThan(0);
+  });
+  it('der Spieler kann Kampfweisen übernehmen, nur in eigenen Kriegen', () => {
+    const w = make(1, 'POL');
+    declareWar(w, 'POL', 'BLR');
+    const war = warOf(w, 'POL')!;
+    const before = operationOf(war, 'POL').attack;
+    adopt(w, war, 'POL', 'panzer');
+    expect(operationOf(war, 'POL').attack).toBeGreaterThan(before);
+    mindMonth(w);
+    expect(war.plan!.POL.doctrine).toBe('panzer');
+    expect(war.plan!.BLR.doctrine).toBeDefined();
+    expect(rivals(w, 'POL')[0]).toBe('BLR');
+    expect(assess(w, 'POL', 'BLR').danger).toBeGreaterThanOrEqual(0);
   });
 });

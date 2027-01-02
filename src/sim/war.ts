@@ -937,7 +937,7 @@ export function setOperation(war: War, from: string, op: Operation) {
 /** Schwerpunkt: Alle Generäle der Seite drängen dorthin. */
 export function setFocus(war: War, from: string, province: number | null) {
   if (sideOf(war, from)?.[0] !== from) return;
-  (war.plan ??= {})[from] = { op: war.plan?.[from]?.op ?? 'standard', focus: province ?? undefined };
+  (war.plan ??= {})[from] = { ...war.plan?.[from], op: war.plan?.[from]?.op ?? 'standard', focus: province ?? undefined };
 }
 
 /** Eingriff an einem Abschnitt: die zwei nächsten freien Armeen dorthin, oder alle Angreifer dort zurück. */

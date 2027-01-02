@@ -1,3 +1,4 @@
+import { adopt, budgetStyle, freshMind, mindMonth } from './mind';
 import { claim, conclude, conferenceDay, convene, moveBorder, redraw } from './conference';
 import { armsMonth, build, buildDay, cancelBuild, levy, plant, volunteers } from './arms';
 import { handOver, negotiate, politic, reclaim } from './help';
@@ -95,6 +96,7 @@ export function tick(w: World) {
     }
     monthlyEconomy(w);
     monthlyEvents(w);
+    mindMonth(w);
     warMonth(w);
     driftSupport(w);
     advisorMonth(w);
@@ -137,6 +139,8 @@ export function tick(w: World) {
     if (id === w.player && !w.delegate) return;
     const threatened = (w.neighbors[id] ?? []).some((x) => (w.relations[id < x ? `${id}|${x}` : `${x}|${id}`]?.value ?? 0) < -55);
     aiBudget(n, threatened);
+    // Was sich bei anderen bewährt hat, färbt den Haushalt.
+    for (const [k, v] of Object.entries(budgetStyle(w, id))) n.budget[k as keyof typeof n.budget] += v!;
     // Die regierende Richtung färbt den Haushalt.
     const family = rulingFamily(n);
     if (family) for (const [k, v] of Object.entries(FAMILIES[family].budget)) n.budget[k as keyof typeof n.budget] += v;
@@ -168,6 +172,8 @@ function run(w: World, c: Command) {
     if (why) w.news.push({ day: w.day, kind: 'krieg', text: why, ids: [player] });
     return;
   }
+  if (c.type === 'doctrine') { const war = w.wars.find((x) => x.id === c.war); if (war) adopt(w, war, player, c.doctrine); return; }
+  if (c.type === 'forget') { w.mind = freshMind(); for (const x of w.wars) for (const p of Object.values(x.plan ?? {})) { p.doctrine = undefined; p.effect = undefined; } return; }
   if (c.type === 'conference') {
     if (c.act === 'claim') claim(w, c.regions, c.to);
     else if (c.act === 'redraw') redraw(w, c.how);

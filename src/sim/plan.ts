@@ -11,14 +11,21 @@ export const OPERATIONS = {
   drones: { name: 'Drohnenkrieg', text: 'Zermürbt feindliche Armeen entlang der Front, auch ohne Angriff.', attack: 1, defence: 1, losses: 1, cost: 0.0015 },
 } as const;
 export type Operation = keyof typeof OPERATIONS;
-export interface Plan { op: Operation; focus?: number }
+/** Wirkung auf die Kämpfe der eigenen Seite, als Faktoren; cost ist der Anteil am BIP im Monat. */
+export interface Effect { name: string; attack: number; defence: number; losses: number; cost: number }
+export interface Plan { op: Operation; focus?: number; doctrine?: string; effect?: Effect }
 
 /** Der Plan gilt für die ganze Seite, die der Staat anführt oder unterstützt. */
 export function planOf(war: War, id: string): Plan {
   const lead = war.attackers.includes(id) ? war.attackers[0] : war.defenders[0];
   return war.plan?.[lead] ?? { op: 'standard' };
 }
-export const operationOf = (war: War, id: string) => OPERATIONS[planOf(war, id).op];
+/** Operation und gewählte Kampfweise zusammen. */
+export function operationOf(war: War, id: string): Effect {
+  const { op, effect: e } = planOf(war, id);
+  const o = OPERATIONS[op];
+  return e ? { name: o.name, attack: o.attack * e.attack, defence: o.defence * e.defence, losses: o.losses * e.losses, cost: o.cost + e.cost } : o;
+}
 
 /** Umkämpfte Abschnitte mit Beteiligung dieses Staates, je Zielprovinz einer. */
 export function sectors(w: World, war: War, id: string) {

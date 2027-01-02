@@ -84,6 +84,9 @@ Partner oder Kriegsgegner ist, sonst geht es außen herum (Netz: `scripts/build-
 **Aufrüsten:** Ohne feste Obergrenze; es zählen Einwohner, Geld, Bauzeit und Unterhalt. Werke in Metropolen bauen nach
 Bauliste. Weitere Quellen: Gesetze, Truppen aus eroberten Ländern, Freiwillige von Verbündeten, Beutewaffen.
 
+**Lernende KI:** Sie bewertet Kampfweisen, Partner und Haushalte nach ihrem Erfolg, kreuzt die besten Kampfweisen zu neuen
+und nutzt das Wissen in allen KI-Staaten. Regelbasiert, ohne Server; gespeichert im Browser (`zeitenwende.ki`).
+
 **Siegerkonferenz:** Haben mehrere Staaten gesiegt, verteilen sie das Land nach Anteil am Sieg. Dazu gehören Verschiebungen wie
 1945: Ein Sieger gibt Land ab und wird beim Verlierer entschädigt. Siegt der Gegner, teilt er nach denselben Regeln.
 

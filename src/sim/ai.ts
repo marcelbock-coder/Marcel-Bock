@@ -1,3 +1,4 @@
+import { pactFactor } from './mind';
 import { act, available, chance, improveCost } from './actions';
 import { offer } from './diplomacy';
 import { random } from './rng';
@@ -29,7 +30,7 @@ export function aiTurn(w: World, id: string, big: string[]) {
     const noise = random(w) * 20;
     const weight = Math.min(20, Math.log10(other.gdp) * 3);
     if (r.value > 5) consider(to, 'trade', (chance(w, id, to, 'trade').percent * 0.5 + weight) * n.traits.trade + noise);
-    if (r.value > 45) consider(to, 'pact', (chance(w, id, to, 'pact').percent * 0.6) * n.traits.caution + noise - 5);
+    if (r.value > 45) consider(to, 'pact', (chance(w, id, to, 'pact').percent * 0.6) * n.traits.caution * pactFactor(w, id, to) + noise - 5);
     if (r.value > -30 && r.value < 60 && n.treasury > improveCost(w, id)) consider(to, 'improve', 10 + weight * n.traits.trade + noise);
     if (r.value < -50 && n.gdp > other.gdp * 0.4) consider(to, 'sanction', -r.value * n.traits.aggression * 0.5 + noise - 5);
     if (r.value > -20) consider(to, 'endSanction', 30 + r.value + noise);

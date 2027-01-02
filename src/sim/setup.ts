@@ -1,3 +1,4 @@
+import { carry, type Mind } from './mind';
 // Ausgangswerte 2026. Alle Zahlen außer Bevölkerung und BIP sind Spielwerte, keine Messungen.
 import { ALLIANCES } from '../data/states2026';
 import { dayOf } from './calendar';
@@ -83,10 +84,10 @@ function setup2026(w: World, set: Set_, neighbors: World['neighbors']) {
   setupUkraine(w);
 }
 
-export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: number, player: string | null, level: Level = 'offizier', ironman = false): World {
+export function createWorld(seeds: Seed[], neighbors: World['neighbors'], seed: number, player: string | null, level: Level = 'offizier', ironman = false, mind?: Mind | null): World {
   const era = epoch();
   const then = era === 1936 ? new Map(STATES_1936.map((s) => [s[0], s])) : null;
-  const w: World = { epoch: era, seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, intel: {}, battles: [], captures: [], treaties: {}, born: {}, resistance: {}, nukes: [], research: {}, pledges: {}, capitals: {}, lost: {}, mails: [], dead: {}, laws: [], wedges: {}, plants: {}, builds: [], conference: null, loot: 0, fallen: 0, mood: {}, policies: {}, upgrades: {}, sieges: {}, tactics: {}, legacy: [], seized: {}, surges: [], ownBlocs: {}, integrations: [], exclaves: [], renamed: {}, referendum: {}, blocs: createBlocs(), applications: [], left: {}, tributes: [], nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: false, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
+  const w: World = { epoch: era, seed, rng: seed | 0, day: 0, player, delegate: false, level, ironman, intel: {}, battles: [], captures: [], treaties: {}, born: {}, resistance: {}, nukes: [], research: {}, pledges: {}, capitals: {}, lost: {}, mails: [], dead: {}, laws: [], wedges: {}, plants: {}, builds: [], conference: null, mind: carry(mind), loot: 0, fallen: 0, mood: {}, policies: {}, upgrades: {}, sieges: {}, tactics: {}, legacy: [], seized: {}, surges: [], ownBlocs: {}, integrations: [], exclaves: [], renamed: {}, referendum: {}, blocs: createBlocs(), applications: [], left: {}, tributes: [], nations: {}, relations: {}, neighbors, news: [], wars: [], armies: [], control: {}, owner: {}, generals: false, nextId: 1, advisors: [], seen: [], chronicle: [], history: [], baseline: null, attacked: false };
   for (const s of seeds) {
     const pop = Math.max(s.pop, 10000);
     const gdp = Math.max(s.gdp, 200);

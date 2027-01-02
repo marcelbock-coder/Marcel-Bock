@@ -1,3 +1,4 @@
+import type { Mind } from './mind';
 import { setEpoch, type Epoch } from './epoch';
 import { createWorld } from './setup';
 import { command, tick } from './tick';
@@ -6,7 +7,7 @@ import type { Command, Seed, World } from './types';
 
 export type ToWorker =
   | { type: 'epoch'; epoch: Epoch }
-  | { type: 'new'; seeds: Seed[]; neighbors: World['neighbors']; seed: number; player: string | null; level: Level; ironman: boolean }
+  | { type: 'new'; seeds: Seed[]; neighbors: World['neighbors']; seed: number; player: string | null; level: Level; ironman: boolean; mind: Mind | null }
   | { type: 'load'; world: World }
   | { type: 'speed'; daysPerSecond: number }
   | { type: 'command'; command: Command };
@@ -19,7 +20,7 @@ const send = () => world && postMessage(world);
 onmessage = (e: MessageEvent<ToWorker>) => {
   const m = e.data;
   if (m.type === 'epoch') { setEpoch(m.epoch); return; }
-  else if (m.type === 'new') { world = createWorld(m.seeds, m.neighbors, m.seed, m.player, m.level, m.ironman); speed = 0; }
+  else if (m.type === 'new') { world = createWorld(m.seeds, m.neighbors, m.seed, m.player, m.level, m.ironman, m.mind); speed = 0; }
   else if (m.type === 'load') { world = m.world; speed = 0; }
   else if (m.type === 'speed') speed = m.daysPerSecond;
   else if (world) command(world, m.command);

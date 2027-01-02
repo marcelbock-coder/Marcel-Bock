@@ -195,3 +195,6 @@ button:disabled { opacity: .45; cursor: default; }
 .arming button:disabled { opacity: .5; cursor: default; }
 .conference .seat > button.active, .conference button.primary { background: linear-gradient(#e9c768, #c79c34) !important; color: #1a170a !important; border-color: #f0d488; font-weight: 600; }
 .conference { background: #14150f; }
+.arming .option { border-top: 1px solid rgba(255,255,255,.08); padding: 6px 0; }
+.arming .option small, .arming .recruit small { display: block; }
+.arming button[aria-pressed=true] { border-color: #e9b949 !important; color: #e9c768 !important; }
