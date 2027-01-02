@@ -55,6 +55,7 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
 
   return (
     <>
+      <NationWars world={world} id={id} send={send} onCountry={onCountry} />
       {rel && (
         <section>
           <h3>Verhältnis zu dir</h3>
@@ -93,7 +94,6 @@ export function NationView({ world, id, send, onCountry }: { world: World; id: s
           </div>
         </section>
       )}
-      <NationWars world={world} id={id} send={send} onCountry={onCountry} />
       {me && !own && <PoliticalHelp world={world} id={id} send={send} />}
       {me && <HandOver world={world} id={id} send={send} />}
       {me && <LostLand world={world} id={id} send={send} />}
